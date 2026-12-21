@@ -1,0 +1,9 @@
+{
+  "example_only": "Change existing signals' source_id to home_assistant and replace binding with the appropriate values below; do not duplicate a signal on MQTT and Home Assistant. Entity names are placeholders.",
+  "signals": [
+    {"id":"living.temperature","source_id":"home_assistant","binding":{"entity_id":"climate.living_room","attribute":"current_temperature","unit":"°F"}},
+    {"id":"living.setpoint","source_id":"home_assistant","binding":{"entity_id":"climate.living_room","attribute":"temperature","unit":"°F"}},
+    {"id":"living.call","source_id":"home_assistant","binding":{"entity_id":"climate.living_room","attribute":"hvac_action","value_map":{"heating":true,"idle":false,"off":false}}},
+    {"id":"living.end_switch","source_id":"home_assistant","binding":{"entity_id":"binary_sensor.living_valve_end_switch","value_map":{"on":true,"off":false}}}
+  ]
+}

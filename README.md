@@ -1,0 +1,170 @@
+# Niagara Hydronics — foundation v0.1
+
+A read-only local monitoring system, with a provisional device/port topology and a dashboard inspired by network-operations consoles. It does not change boiler, thermostats, pumps, zone valves or equipment configuration.
+
+## Start on your NAS or Docker host
+
+The package requires Docker Engine + Docker Compose, with network reachability to your MQTT broker and to the official Viessmann API. Extract it into a new folder. These commands apply on your NAS, not on the hosted design-preview site.
+
+1. Copy `.env.example` to `.env`. Set a unique strong `POSTGRES_PASSWORD` and `NIAGARA_ADMIN_TOKEN` (e.g. using `openssl rand -hex 32`). Set your Viessmann client ID and **exact redirect URI registered in the developer portal**. Do not publish this file.
+2. Configure MQTT connection parameters and update `local/config/mqtt-bindings.json` to the exact ESPHome topics. The initial topics are illustrative. Leave `MQTT_HOST` blank until the bridge is ready.
+3. Choose a host network exposure. The default is loopback, 127.0.0.1:8080, because the read endpoints contain household telemetry. For remote access, use SSH forwarding or an authenticated HTTPS reverse proxy; only bind to the LAN after evaluating its security. No database port is published.
+4. Start and authorize:
+
+```sh
+docker compose up -d --build
+docker compose run --rm --no-deps collector python oauth.py
+docker compose logs -f collector
+```
+
+The OAuth helper prints the official login URL; authenticate directly with Viessmann and paste the complete callback URL into the terminal. The PKCE verifier is ephemeral, the callback state and redirect are checked, and the access/refresh tokens are stored in a private Docker volume with file mode 0600. The collector will load that file on its next poll. You can alternatively set a short-lived `VIESSMANN_ACCESS_TOKEN` in your protected .env for an initial test. Never put credentials in the dashboard or a Git repository.
+
+5. Visit `http://127.0.0.1:8080` on the host (or your protected reverse-proxy address) and choose Local live. The UI automatically chooses local mode if it discovers the collector and no data mode preference has been saved.
+
+The API provider uses the official `https://api.viessmann-climatesolutions.com/iot/v2/equipment/installations`, v2 gateway/device discovery and `/iot/v2/features/installations/{installation}/gateways/{gateway}/devices/{device}/features`. One features request per 120 seconds is the default. Discovery requires a unique installation, gateway, and heating device; set explicit ID environment variables if multiple devices exist. HTTP 401 invokes refresh once, with failures surfaced as source health. OAuth refresh endpoint is `https://iam.viessmann-climatesolutions.com/idp/v3/token`.
+
+## Data architecture
+
+```text
+Viessmann IoT API ─ OAuth PKCE/refresh ───────┐
+                                              ├── collector ─── TimescaleDB
+TM1 meters ─ RS485/Modbus ─ Waveshare ESP32 ───┤      │               │
+ESPHome temp sensors / valve end switches ─ MQTT      ├── state events │
+Thermostat adapters ─ MQTT normalized topics ┘      └── derived heat  │
+                                                                       │
+                               Local dashboard ◄── REST API (config writes only) ┘
+```
+
+* **Asset**: equipment identity (boiler, manifold, meter, controller, valve, emitter, thermostat, gateway), independent of its address or source.
+* **Port**: named water, control or telemetry connection with direction.
+* **Connection**: physical supply/return, control wiring, or measurement association. All unverified plumbing and room mappings are provisional.
+* **Room / zone**: independent room identity, thermostat, valve and manifold. No per-zone water-side heat estimate without a separate appropriate measurement.
+* **Signal**: stable ID, label, source, asset or zone, type, unit, expected cadence and binding.
+* **Observation**: Timescale hypertable with timestamp, source timestamp, receipt time, typed value and quality. Duplicate timestamp/signal/source keys are ignored. Time-series queries aggregate into bounded buckets. Source time is distinguished from poll/receive time.
+* **State event**: transitions for burner, thermostat call, valve end switch. Start-counter discontinuities/missed starts are recorded.
+* **Firing cycle**: inferred from polling edges. Gaps and the opening in-progress cycle are partial; only complete observed cycles enter cycle averages. Transition times are approximate to poll cadence and the source's update cadence, not exact ignition timestamps.
+* **Derived signals**: every 30 seconds, water-side heat = 500 × US gal/min × supply-return °F, with source freshness and join-window checks. Do not treat as a calibrated heat meter. The 500 factor assumes water; verify fluid composition and physical calibration. If either manifold lacks fresh data, combined secondary BTU/h is unknown, not zero.
+* No automatic data deletion, data retention, or compression policies are enabled in this starter. Add lifecycle policies only after verifying volume growth, backup and analysis needs. Pin tested image/package versions before production.
+
+### MQTT contract (test wiring only)
+
+The Waveshare ESP32-S3-RS485-CAN is a separate gateway asset. The two TM1 flow meters are separate Modbus devices; their signal values must be normalized before publish. The actual meter register addresses, word order, scaling, baud/parity and bus addresses remain to be verified. Do not flash guessed registers or assume the meter is suitable for a smaller pipe. Advertised TM1 DN50–700 mm range warrants checking the actual pipe OD/material and sensor compatibility.
+
+| Topic | Example payload | Canonical unit |
+|---|---|---|
+| niagara/rad/flow | 1.65 | US gpm |
+| niagara/rad/supply | 108.8 | °F |
+| niagara/rad/return | 95.8 | °F |
+| niagara/uf/flow | 1.10 | US gpm |
+| niagara/uf/supply | 92.3 | °F |
+| niagara/uf/return | 84.3 | °F |
+| niagara/boiler/supply | 109.7 | °F |
+| niagara/boiler/return | 98.8 | °F |
+| niagara/living/call | ON | bool |
+| niagara/living/end_switch | ON | bool |
+| niagara/living/temperature | 70.8 | °F |
+| niagara/living/setpoint | 71 | °F |
+
+Each mapped topic can alternatively carry JSON `{"value":1.65,"ts":"2026-12-21T20:00:00Z"}`. The mapping permits a custom `field` and optional numeric `scale`, `offset`. For flow meters reporting m³/h, a scale of approximately 4.402867 converts to US gpm; confirm actual register unit first. Use unique Modbus slave addresses on a shared bus, verified serial settings, and appropriate RS485 termination per hardware documentation. Use MQTT heartbeat publishing for call/end-switch state (on change plus periodic status), not only one retained message. Retained values without a source timestamp are marked stale. Nonfinite numbers and invalid types are not treated as valid data.
+
+The collector subscribes only to configured exact topics; it never publishes commands. Thermostat web adapters (Nest/Ecobee or other) should publish to the same MQTT contract; direct provider OAuth adapters aren't implemented yet. A boiler flow signal is optional and has no assumed physical measurement.
+
+## Local API
+
+See the shared OpenAPI contract below. Configuration creates and scoped updates use `POST /api/{collection}` and
+`PATCH /api/{collection}/{id}`. Hosted writes persist in SQLite behind private Site access; local writes require the admin bearer token. `simulate=true` validates without writes.
+
+Use `local/config/system.json` to review and revise the initial test model before first boot. The hosted preview supports persisted connection edits and JSON export. Copy the reviewed export into the local config **before first startup**. Once the local DB is initialized, stable IDs/relationships are preserved; edits to the JSON seed alone do not overwrite existing database records. Model edits in the local UI persist to the database. Export a backup before reinitializing. The preview contains one real Dec 21 Viessmann snapshot and reported counter deltas, but never inserts those or synthetic readings into the live database.
+
+## Validation status
+
+Unit tests exercise model referential integrity and topic ownership, normalization, heat transfer calculations, boolean/type validation, and missed-start classification. Run:
+
+```sh
+python -m unittest discover -s local/tests -v
+node --check dist/app.js
+```
+
+The web interface was opened and its overview, graph, layers, drawer and recorded-only mode were exercised. Real Viessmann v2 API was previously verified against the residence boiler with a read-only bearer, including burner hours, starts, modulation, outdoor and supply values. Docker/TimescaleDB and MQTT hardware were not available in the build environment, so **end-to-end local database migration, OAuth renewal, Modbus/ESPHome, and NAS deployment must still be tested**. This is a development foundation, not a commissioned control system. The hosted preview is read-only and does not have access to NAS hardware.
+
+## References
+- Viessmann developer portal: https://developer.viessmann-climatesolutions.com/start/api-products.html
+- Viessmann authentication: https://api.viessmann-climatesolutions.com/documentation/static/authentication
+- Waveshare board: https://www.waveshare.com/wiki/ESP32-S3-RS485-CAN
+- Timescale: https://docs.timescale.com/
+
+## Hosted SQLite prototype (v0.2)
+
+The private hosted site is a separate read-only Viessmann collector, using D1 (SQLite) rather than the NAS TimescaleDB. Connect your Viessmann client by registering the displayed HTTPS callback and completing the OAuth PKCE flow in Data Sources; the server encrypts renewable credentials with a runtime secret. Credentials and equipment identifiers are runtime environment settings, never part of browser JS. The prototype uses a single combined feature GET at most once every 120 seconds, with a database lease preventing duplicate simultaneous polls and a 429 backoff. It polls when the dashboard is open (or its private `/api/poll` writer is triggered); there is no deployed background timer. Use the Docker collector for continuous high-resolution sampling. If using both collectors, share the vendor's request quota deliberately. Records use the same observation fields (time, signal/source IDs, source time, received time, typed value and quality) as the production schema; the SQLite time columns are Unix milliseconds. No demo data goes to storage. Cycle boundaries inferred from polls are approximate; gaps and counter changes prevent treating missed starts as complete cycles.
+
+The system map now defaults to conceptual primary/secondary circuits with paired manifold headers; the control and telemetry tabs are separate layers. The editable port-connection graph remains the source of truth for as-built changes. The conceptual graphic is provisional; edits to raw links do not automatically re-layout it.
+
+## Composable API
+
+One resource API at `/api`; generated contract at `/openapi.json` and `/openapi.yaml`.
+All resource IDs remain independently addressable. Relationships expand one level by default; `include=none` returns only the resource.
+
+| Primitive | Endpoint |
+| --- | --- |
+| Equipment and owned ports | `GET /api/assets/boiler`, `GET /api/assets/boiler/ports` |
+| Room and zones | `GET /api/rooms/room_living/zones` |
+| Connections and endpoint ports | `GET /api/connections?kind=supply` |
+| Individual signal | `GET /api/signals/boiler.active` |
+| Latest states | `GET /api/signal_states?signal_id=boiler.active,boiler.modulation` |
+| Observations | `GET /api/observations?signal_id=boiler.active` |
+| Aggregate series | `GET /api/observation_series?signal_id=boiler.modulation` |
+| Interval summary | `GET /api/interval_profiles/burner/summary` |
+| Source health | `GET /api/source_statuses`, `GET /api/collector` |
+
+Cursor page sizes 1–100; range operators and query limits in OpenAPI. No device writes.
+Hosted edits persist in D1; local writes require an admin token. No DELETE operations.
+
+### Grafana
+
+Use `docker compose -f compose.yaml -f compose.grafana.yaml up -d` for native Grafana charts.
+Set `GRAFANA_DB_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`, and browser-accessible `GRAFANA_PUBLIC_URL`
+(default http://localhost:3000/). Use the same HTTPS origin or an authenticated trusted LAN reverse proxy
+for remote browser embedding; sign in to Grafana before opening Niagara. Anonymous access is disabled.
+The hosted Site has SQLite but cannot run Grafana or access the NAS database. Its chart panels show a
+connection state until configured with a reachable Grafana instance. No custom or synthetic graphs.
+
+### Composition
+
+- Assets own typed ports; connections reference ports. Zones relate rooms, valves,
+  thermostats and manifolds. Circuit collections group members and bind signal roles.
+- Signals specify unit, value type, source binding, freshness and semantic roles.
+- Calculation definitions declare output ID, operation, input IDs, quality policy,
+  age and skew limits. The local collector evaluates differences, water-side BTU/h,
+  and sums in declared dependency order, with stale inputs producing stale outputs.
+  The hosted prototype stores Viessmann data only; local/MQTT-derived readings are
+  unavailable here until inputs arrive through a local collector.
+- Interval profiles bind a boolean state, optional counter, maximum gap, and short
+  interval threshold. Counter-backed inference requires time-aligned samples;
+  open or gapped observations are not counted as complete cycles.
+- Views bind resource collections and signal IDs into reusable metric, allocation,
+  demand, table, chart, source-panel, and schematic glyph renderers. Spatial layout
+  is a separate view resource that carries positions, port coordinates and routing
+  hints. Newly added equipment appears in an unpositioned area until placed.
+- Assets, ports, connections, rooms, zones, signals, sources, circuits, calculations and interval profiles support GET/POST/PATCH. Observations, events, status, series, interval summaries and built-in UI definitions remain read-only.
+- Mutations use client-assigned stable IDs (optional for derived connection IDs), typed input schemas, reference validation, duplicate detection, no device writes, and no hard deletion. Immutable signal source, type and unit prevent historical reinterpretation; create a new signal for incompatible changes. PATCH replaces only supplied fields; nested metadata and binding objects are replaced as a whole.
+- Hosted configuration uses a revision-guarded SQLite model document; local transactions mirror physical configuration to relational tables, preserving telemetry IDs and foreign keys. Local adapter and calculation changes require restarting the collector (`docker compose restart collector`); API reads reflect saved configuration immediately. The hosted Viessmann adapter reads the saved config on each poll. New source records do not automatically implement a vendor adapter.
+- Source secrets stay in environment/credential storage, never in configuration bodies. Layout definitions are still maintained in source.
+
+
+The SQLite implementation is tested against an in-memory database, with simulated
+OAuth responses. The NAS endpoint implementation and pure projection tests are
+included, but no running Timescale database was available for integration testing.
+
+## API validation
+
+```sh
+python -m pip install -r scripts/requirements.txt
+python scripts/generate-openapi.py
+python scripts/build-worker.py
+CONTRACT_FIXTURES=/tmp/niagara-fixtures.json node scripts/test-worker.mjs
+python scripts/validate-openapi.py /tmp/niagara-fixtures.json
+node scripts/test-ui.mjs
+python -m unittest discover -s local/tests
+```
+
+The validator rejects aliases/anchors, null enums, broken refs and duplicate operations/parameters; an installed openapi-spec-validator additionally performs formal OpenAPI validation.

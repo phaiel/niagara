@@ -1,0 +1,3801 @@
+{
+  "assets": [
+    {
+      "id": "boiler",
+      "name": "Vitodens 100-W",
+      "kind": "boiler",
+      "provisional": false,
+      "meta": {
+        "x": 40,
+        "y": 206,
+        "description": "Viessmann B1HE-120; 11–113 MBH rated output.",
+        "model": "B1HE-120"
+      }
+    },
+    {
+      "id": "separator",
+      "name": "Caleffi SEP4",
+      "kind": "separator",
+      "provisional": false,
+      "meta": {
+        "x": 230,
+        "y": 206,
+        "description": "Hydraulic separation; verify as-built ports.",
+        "model": "SEP4 1 inch"
+      }
+    },
+    {
+      "id": "dirtmag",
+      "name": "Discal DirtMag",
+      "kind": "filter",
+      "provisional": false,
+      "meta": {
+        "x": 40,
+        "y": 328,
+        "description": "Magnetic dirt/air separation. Position provisional.",
+        "model": "Caleffi"
+      }
+    },
+    {
+      "id": "strainer",
+      "name": "Y-strainer",
+      "kind": "filter",
+      "provisional": false,
+      "meta": {
+        "x": 230,
+        "y": 328,
+        "description": "20 mesh; position provisional.",
+        "model": "20 mesh"
+      }
+    },
+    {
+      "id": "radpump",
+      "name": "Grundfos ALPHA 15",
+      "kind": "pump",
+      "provisional": false,
+      "meta": {
+        "x": 420,
+        "y": 78,
+        "description": "Secondary circulation — manifold assignment provisional."
+      }
+    },
+    {
+      "id": "mixing",
+      "name": "Taco RMB-1",
+      "kind": "mixing",
+      "provisional": false,
+      "meta": {
+        "x": 420,
+        "y": 310,
+        "description": "Radiant mixing and circulator; confirm return and injection ports."
+      }
+    },
+    {
+      "id": "radman",
+      "name": "Cast iron manifold",
+      "kind": "manifold",
+      "provisional": false,
+      "meta": {
+        "x": 610,
+        "y": 78,
+        "description": "Eight cast-iron radiators on six provisional zones."
+      }
+    },
+    {
+      "id": "ufman",
+      "name": "Underfloor manifold",
+      "kind": "manifold",
+      "provisional": false,
+      "meta": {
+        "x": 610,
+        "y": 310,
+        "description": "Two radiant areas: Warmboard and mortar bed."
+      }
+    },
+    {
+      "id": "zvc",
+      "name": "Taco ZVC 6-zone",
+      "kind": "controller",
+      "provisional": false,
+      "meta": {
+        "x": 230,
+        "y": 535,
+        "description": "Zone-controller primary; channels provisional."
+      }
+    },
+    {
+      "id": "zvcslave",
+      "name": "Taco ZVC 4-zone",
+      "kind": "controller",
+      "provisional": false,
+      "meta": {
+        "x": 420,
+        "y": 535,
+        "description": "Expansion/secondary zone controller."
+      }
+    },
+    {
+      "id": "radmeter",
+      "name": "CI ultrasonic meter",
+      "kind": "flow_meter",
+      "provisional": false,
+      "meta": {
+        "x": 610,
+        "y": 166,
+        "description": "TM1 clamp-on ultrasonic flow meter; Modbus RTU over RS485; pipe range and registers to verify.",
+        "model": "Ultrasonic TM1",
+        "protocol": "Modbus RTU / RS485"
+      }
+    },
+    {
+      "id": "ufmeter",
+      "name": "Radiant ultrasonic meter",
+      "kind": "flow_meter",
+      "provisional": false,
+      "meta": {
+        "x": 610,
+        "y": 398,
+        "description": "TM1 clamp-on ultrasonic flow meter; Modbus RTU over RS485; pipe range and registers to verify.",
+        "model": "Ultrasonic TM1",
+        "protocol": "Modbus RTU / RS485"
+      }
+    },
+    {
+      "id": "rs485",
+      "name": "Waveshare ESP32-S3",
+      "kind": "gateway",
+      "provisional": false,
+      "meta": {
+        "x": 610,
+        "y": 535,
+        "description": "Industrial ESP32-S3-RS485-CAN; read-only Modbus RTU to MQTT. Confirm meter register map.",
+        "protocol": "RS485 / MQTT",
+        "model": "ESP32-S3-RS485-CAN"
+      }
+    },
+    {
+      "id": "weather",
+      "name": "Outdoor sensor",
+      "kind": "sensor",
+      "provisional": false,
+      "meta": {
+        "x": 40,
+        "y": 78,
+        "description": "Viessmann outdoor temperature."
+      }
+    },
+    {
+      "id": "therm_living",
+      "name": "Living room thermostat",
+      "kind": "thermostat",
+      "provisional": true,
+      "meta": {
+        "x": 995,
+        "y": 20,
+        "description": "Provisional room assignment; Nest/Ecobee/web integration to confirm."
+      }
+    },
+    {
+      "id": "valve_living",
+      "name": "Living room valve",
+      "kind": "valve",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 20,
+        "description": "Zone actuator with end-switch indication."
+      }
+    },
+    {
+      "id": "emit_living",
+      "name": "Living room emitters",
+      "kind": "emitter",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 51,
+        "description": "3 cast-iron radiator(s)",
+        "count": 3,
+        "manifold": "radman"
+      }
+    },
+    {
+      "id": "therm_dining",
+      "name": "Dining room thermostat",
+      "kind": "thermostat",
+      "provisional": true,
+      "meta": {
+        "x": 995,
+        "y": 99,
+        "description": "Provisional room assignment; Nest/Ecobee/web integration to confirm."
+      }
+    },
+    {
+      "id": "valve_dining",
+      "name": "Dining room valve",
+      "kind": "valve",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 99,
+        "description": "Zone actuator with end-switch indication."
+      }
+    },
+    {
+      "id": "emit_dining",
+      "name": "Dining room emitters",
+      "kind": "emitter",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 130,
+        "description": "1 cast-iron radiator(s)",
+        "count": 1,
+        "manifold": "radman"
+      }
+    },
+    {
+      "id": "therm_bed1",
+      "name": "Bedroom A thermostat",
+      "kind": "thermostat",
+      "provisional": true,
+      "meta": {
+        "x": 995,
+        "y": 178,
+        "description": "Provisional room assignment; Nest/Ecobee/web integration to confirm."
+      }
+    },
+    {
+      "id": "valve_bed1",
+      "name": "Bedroom A valve",
+      "kind": "valve",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 178,
+        "description": "Zone actuator with end-switch indication."
+      }
+    },
+    {
+      "id": "emit_bed1",
+      "name": "Bedroom A emitters",
+      "kind": "emitter",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 209,
+        "description": "1 cast-iron radiator(s)",
+        "count": 1,
+        "manifold": "radman"
+      }
+    },
+    {
+      "id": "therm_bed2",
+      "name": "Bedroom B thermostat",
+      "kind": "thermostat",
+      "provisional": true,
+      "meta": {
+        "x": 995,
+        "y": 257,
+        "description": "Provisional room assignment; Nest/Ecobee/web integration to confirm."
+      }
+    },
+    {
+      "id": "valve_bed2",
+      "name": "Bedroom B valve",
+      "kind": "valve",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 257,
+        "description": "Zone actuator with end-switch indication."
+      }
+    },
+    {
+      "id": "emit_bed2",
+      "name": "Bedroom B emitters",
+      "kind": "emitter",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 288,
+        "description": "1 cast-iron radiator(s)",
+        "count": 1,
+        "manifold": "radman"
+      }
+    },
+    {
+      "id": "therm_bed3",
+      "name": "Bedroom C thermostat",
+      "kind": "thermostat",
+      "provisional": true,
+      "meta": {
+        "x": 995,
+        "y": 336,
+        "description": "Provisional room assignment; Nest/Ecobee/web integration to confirm."
+      }
+    },
+    {
+      "id": "valve_bed3",
+      "name": "Bedroom C valve",
+      "kind": "valve",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 336,
+        "description": "Zone actuator with end-switch indication."
+      }
+    },
+    {
+      "id": "emit_bed3",
+      "name": "Bedroom C emitters",
+      "kind": "emitter",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 367,
+        "description": "1 cast-iron radiator(s)",
+        "count": 1,
+        "manifold": "radman"
+      }
+    },
+    {
+      "id": "therm_other_ci",
+      "name": "Other radiator room thermostat",
+      "kind": "thermostat",
+      "provisional": true,
+      "meta": {
+        "x": 995,
+        "y": 415,
+        "description": "Provisional room assignment; Nest/Ecobee/web integration to confirm."
+      }
+    },
+    {
+      "id": "valve_other_ci",
+      "name": "Other radiator room valve",
+      "kind": "valve",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 415,
+        "description": "Zone actuator with end-switch indication."
+      }
+    },
+    {
+      "id": "emit_other_ci",
+      "name": "Other radiator room emitters",
+      "kind": "emitter",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 446,
+        "description": "1 cast-iron radiator(s)",
+        "count": 1,
+        "manifold": "radman"
+      }
+    },
+    {
+      "id": "therm_warmboard",
+      "name": "Warmboard area thermostat",
+      "kind": "thermostat",
+      "provisional": true,
+      "meta": {
+        "x": 995,
+        "y": 494,
+        "description": "Provisional room assignment; Nest/Ecobee/web integration to confirm."
+      }
+    },
+    {
+      "id": "valve_warmboard",
+      "name": "Warmboard area valve",
+      "kind": "valve",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 494,
+        "description": "Zone actuator with end-switch indication."
+      }
+    },
+    {
+      "id": "emit_warmboard",
+      "name": "Warmboard area emitters",
+      "kind": "emitter",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 525,
+        "description": "1 radiant area",
+        "count": 1,
+        "manifold": "ufman"
+      }
+    },
+    {
+      "id": "therm_bath",
+      "name": "Mortar-bed bathroom thermostat",
+      "kind": "thermostat",
+      "provisional": true,
+      "meta": {
+        "x": 995,
+        "y": 573,
+        "description": "Provisional room assignment; Nest/Ecobee/web integration to confirm."
+      }
+    },
+    {
+      "id": "valve_bath",
+      "name": "Mortar-bed bathroom valve",
+      "kind": "valve",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 573,
+        "description": "Zone actuator with end-switch indication."
+      }
+    },
+    {
+      "id": "emit_bath",
+      "name": "Mortar-bed bathroom emitters",
+      "kind": "emitter",
+      "provisional": true,
+      "meta": {
+        "x": 810,
+        "y": 604,
+        "description": "1 radiant area",
+        "count": 1,
+        "manifold": "ufman"
+      }
+    }
+  ],
+  "ports": [
+    {
+      "id": "boiler.supply",
+      "asset_id": "boiler",
+      "name": "Supply",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "separator.primary_supply",
+      "asset_id": "separator",
+      "name": "Primary Supply",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "separator.primary_return",
+      "asset_id": "separator",
+      "name": "Primary Return",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "dirtmag.in",
+      "asset_id": "dirtmag",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "dirtmag.out",
+      "asset_id": "dirtmag",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "strainer.in",
+      "asset_id": "strainer",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "strainer.out",
+      "asset_id": "strainer",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "boiler.return",
+      "asset_id": "boiler",
+      "name": "Return",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "separator.secondary_supply_ci",
+      "asset_id": "separator",
+      "name": "Secondary Supply Ci",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "radpump.in",
+      "asset_id": "radpump",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "radpump.out",
+      "asset_id": "radpump",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "radman.supply",
+      "asset_id": "radman",
+      "name": "Supply",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "radman.return",
+      "asset_id": "radman",
+      "name": "Return",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "separator.secondary_return_ci",
+      "asset_id": "separator",
+      "name": "Secondary Return Ci",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "separator.secondary_supply_uf",
+      "asset_id": "separator",
+      "name": "Secondary Supply Uf",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "mixing.primary_supply",
+      "asset_id": "mixing",
+      "name": "Primary Supply",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "mixing.mixed_supply",
+      "asset_id": "mixing",
+      "name": "Mixed Supply",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "ufman.supply",
+      "asset_id": "ufman",
+      "name": "Supply",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "ufman.return",
+      "asset_id": "ufman",
+      "name": "Return",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "mixing.mixed_return",
+      "asset_id": "mixing",
+      "name": "Mixed Return",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "mixing.primary_return",
+      "asset_id": "mixing",
+      "name": "Primary Return",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "separator.secondary_return_uf",
+      "asset_id": "separator",
+      "name": "Secondary Return Uf",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "radman.feed_measurement",
+      "asset_id": "radman",
+      "name": "Feed Measurement",
+      "medium": "telemetry",
+      "direction": "out"
+    },
+    {
+      "id": "radmeter.pipe_association",
+      "asset_id": "radmeter",
+      "name": "Pipe Association",
+      "medium": "telemetry",
+      "direction": "in"
+    },
+    {
+      "id": "ufman.feed_measurement",
+      "asset_id": "ufman",
+      "name": "Feed Measurement",
+      "medium": "telemetry",
+      "direction": "out"
+    },
+    {
+      "id": "ufmeter.pipe_association",
+      "asset_id": "ufmeter",
+      "name": "Pipe Association",
+      "medium": "telemetry",
+      "direction": "in"
+    },
+    {
+      "id": "radmeter.rs485",
+      "asset_id": "radmeter",
+      "name": "Rs485",
+      "medium": "telemetry",
+      "direction": "out"
+    },
+    {
+      "id": "rs485.bus_ci",
+      "asset_id": "rs485",
+      "name": "Bus Ci",
+      "medium": "telemetry",
+      "direction": "in"
+    },
+    {
+      "id": "ufmeter.rs485",
+      "asset_id": "ufmeter",
+      "name": "Rs485",
+      "medium": "telemetry",
+      "direction": "out"
+    },
+    {
+      "id": "rs485.bus_uf",
+      "asset_id": "rs485",
+      "name": "Bus Uf",
+      "medium": "telemetry",
+      "direction": "in"
+    },
+    {
+      "id": "weather.data",
+      "asset_id": "weather",
+      "name": "Data",
+      "medium": "telemetry",
+      "direction": "out"
+    },
+    {
+      "id": "boiler.outdoor_input",
+      "asset_id": "boiler",
+      "name": "Outdoor Input",
+      "medium": "telemetry",
+      "direction": "in"
+    },
+    {
+      "id": "zvc.end_switch",
+      "asset_id": "zvc",
+      "name": "End Switch",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "boiler.heat_demand",
+      "asset_id": "boiler",
+      "name": "Heat Demand",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "zvcslave.expansion",
+      "asset_id": "zvcslave",
+      "name": "Expansion",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.expansion",
+      "asset_id": "zvc",
+      "name": "Expansion",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "radman.supply_living",
+      "asset_id": "radman",
+      "name": "Supply Living",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "valve_living.in",
+      "asset_id": "valve_living",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "valve_living.out",
+      "asset_id": "valve_living",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "emit_living.in",
+      "asset_id": "emit_living",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "emit_living.out",
+      "asset_id": "emit_living",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "radman.return_living",
+      "asset_id": "radman",
+      "name": "Return Living",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "therm_living.demand",
+      "asset_id": "therm_living",
+      "name": "Demand",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.call_living",
+      "asset_id": "zvc",
+      "name": "Call Living",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "zvc.actuator_living",
+      "asset_id": "zvc",
+      "name": "Actuator Living",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "valve_living.actuator",
+      "asset_id": "valve_living",
+      "name": "Actuator",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "valve_living.end_switch",
+      "asset_id": "valve_living",
+      "name": "End Switch",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.proof_living",
+      "asset_id": "zvc",
+      "name": "Proof Living",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "radman.supply_dining",
+      "asset_id": "radman",
+      "name": "Supply Dining",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "valve_dining.in",
+      "asset_id": "valve_dining",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "valve_dining.out",
+      "asset_id": "valve_dining",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "emit_dining.in",
+      "asset_id": "emit_dining",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "emit_dining.out",
+      "asset_id": "emit_dining",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "radman.return_dining",
+      "asset_id": "radman",
+      "name": "Return Dining",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "therm_dining.demand",
+      "asset_id": "therm_dining",
+      "name": "Demand",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.call_dining",
+      "asset_id": "zvc",
+      "name": "Call Dining",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "zvc.actuator_dining",
+      "asset_id": "zvc",
+      "name": "Actuator Dining",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "valve_dining.actuator",
+      "asset_id": "valve_dining",
+      "name": "Actuator",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "valve_dining.end_switch",
+      "asset_id": "valve_dining",
+      "name": "End Switch",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.proof_dining",
+      "asset_id": "zvc",
+      "name": "Proof Dining",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "radman.supply_bed1",
+      "asset_id": "radman",
+      "name": "Supply Bed1",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "valve_bed1.in",
+      "asset_id": "valve_bed1",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "valve_bed1.out",
+      "asset_id": "valve_bed1",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "emit_bed1.in",
+      "asset_id": "emit_bed1",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "emit_bed1.out",
+      "asset_id": "emit_bed1",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "radman.return_bed1",
+      "asset_id": "radman",
+      "name": "Return Bed1",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "therm_bed1.demand",
+      "asset_id": "therm_bed1",
+      "name": "Demand",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.call_bed1",
+      "asset_id": "zvc",
+      "name": "Call Bed1",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "zvc.actuator_bed1",
+      "asset_id": "zvc",
+      "name": "Actuator Bed1",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "valve_bed1.actuator",
+      "asset_id": "valve_bed1",
+      "name": "Actuator",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "valve_bed1.end_switch",
+      "asset_id": "valve_bed1",
+      "name": "End Switch",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.proof_bed1",
+      "asset_id": "zvc",
+      "name": "Proof Bed1",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "radman.supply_bed2",
+      "asset_id": "radman",
+      "name": "Supply Bed2",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "valve_bed2.in",
+      "asset_id": "valve_bed2",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "valve_bed2.out",
+      "asset_id": "valve_bed2",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "emit_bed2.in",
+      "asset_id": "emit_bed2",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "emit_bed2.out",
+      "asset_id": "emit_bed2",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "radman.return_bed2",
+      "asset_id": "radman",
+      "name": "Return Bed2",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "therm_bed2.demand",
+      "asset_id": "therm_bed2",
+      "name": "Demand",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.call_bed2",
+      "asset_id": "zvc",
+      "name": "Call Bed2",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "zvc.actuator_bed2",
+      "asset_id": "zvc",
+      "name": "Actuator Bed2",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "valve_bed2.actuator",
+      "asset_id": "valve_bed2",
+      "name": "Actuator",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "valve_bed2.end_switch",
+      "asset_id": "valve_bed2",
+      "name": "End Switch",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.proof_bed2",
+      "asset_id": "zvc",
+      "name": "Proof Bed2",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "radman.supply_bed3",
+      "asset_id": "radman",
+      "name": "Supply Bed3",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "valve_bed3.in",
+      "asset_id": "valve_bed3",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "valve_bed3.out",
+      "asset_id": "valve_bed3",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "emit_bed3.in",
+      "asset_id": "emit_bed3",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "emit_bed3.out",
+      "asset_id": "emit_bed3",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "radman.return_bed3",
+      "asset_id": "radman",
+      "name": "Return Bed3",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "therm_bed3.demand",
+      "asset_id": "therm_bed3",
+      "name": "Demand",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.call_bed3",
+      "asset_id": "zvc",
+      "name": "Call Bed3",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "zvc.actuator_bed3",
+      "asset_id": "zvc",
+      "name": "Actuator Bed3",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "valve_bed3.actuator",
+      "asset_id": "valve_bed3",
+      "name": "Actuator",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "valve_bed3.end_switch",
+      "asset_id": "valve_bed3",
+      "name": "End Switch",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.proof_bed3",
+      "asset_id": "zvc",
+      "name": "Proof Bed3",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "radman.supply_other_ci",
+      "asset_id": "radman",
+      "name": "Supply Other Ci",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "valve_other_ci.in",
+      "asset_id": "valve_other_ci",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "valve_other_ci.out",
+      "asset_id": "valve_other_ci",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "emit_other_ci.in",
+      "asset_id": "emit_other_ci",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "emit_other_ci.out",
+      "asset_id": "emit_other_ci",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "radman.return_other_ci",
+      "asset_id": "radman",
+      "name": "Return Other Ci",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "therm_other_ci.demand",
+      "asset_id": "therm_other_ci",
+      "name": "Demand",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.call_other_ci",
+      "asset_id": "zvc",
+      "name": "Call Other Ci",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "zvc.actuator_other_ci",
+      "asset_id": "zvc",
+      "name": "Actuator Other Ci",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "valve_other_ci.actuator",
+      "asset_id": "valve_other_ci",
+      "name": "Actuator",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "valve_other_ci.end_switch",
+      "asset_id": "valve_other_ci",
+      "name": "End Switch",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvc.proof_other_ci",
+      "asset_id": "zvc",
+      "name": "Proof Other Ci",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "ufman.supply_warmboard",
+      "asset_id": "ufman",
+      "name": "Supply Warmboard",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "valve_warmboard.in",
+      "asset_id": "valve_warmboard",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "valve_warmboard.out",
+      "asset_id": "valve_warmboard",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "emit_warmboard.in",
+      "asset_id": "emit_warmboard",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "emit_warmboard.out",
+      "asset_id": "emit_warmboard",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "ufman.return_warmboard",
+      "asset_id": "ufman",
+      "name": "Return Warmboard",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "therm_warmboard.demand",
+      "asset_id": "therm_warmboard",
+      "name": "Demand",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvcslave.call_warmboard",
+      "asset_id": "zvcslave",
+      "name": "Call Warmboard",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "zvcslave.actuator_warmboard",
+      "asset_id": "zvcslave",
+      "name": "Actuator Warmboard",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "valve_warmboard.actuator",
+      "asset_id": "valve_warmboard",
+      "name": "Actuator",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "valve_warmboard.end_switch",
+      "asset_id": "valve_warmboard",
+      "name": "End Switch",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvcslave.proof_warmboard",
+      "asset_id": "zvcslave",
+      "name": "Proof Warmboard",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "ufman.supply_bath",
+      "asset_id": "ufman",
+      "name": "Supply Bath",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "valve_bath.in",
+      "asset_id": "valve_bath",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "valve_bath.out",
+      "asset_id": "valve_bath",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "emit_bath.in",
+      "asset_id": "emit_bath",
+      "name": "In",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "emit_bath.out",
+      "asset_id": "emit_bath",
+      "name": "Out",
+      "medium": "water",
+      "direction": "out"
+    },
+    {
+      "id": "ufman.return_bath",
+      "asset_id": "ufman",
+      "name": "Return Bath",
+      "medium": "water",
+      "direction": "in"
+    },
+    {
+      "id": "therm_bath.demand",
+      "asset_id": "therm_bath",
+      "name": "Demand",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvcslave.call_bath",
+      "asset_id": "zvcslave",
+      "name": "Call Bath",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "zvcslave.actuator_bath",
+      "asset_id": "zvcslave",
+      "name": "Actuator Bath",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "valve_bath.actuator",
+      "asset_id": "valve_bath",
+      "name": "Actuator",
+      "medium": "control",
+      "direction": "in"
+    },
+    {
+      "id": "valve_bath.end_switch",
+      "asset_id": "valve_bath",
+      "name": "End Switch",
+      "medium": "control",
+      "direction": "out"
+    },
+    {
+      "id": "zvcslave.proof_bath",
+      "asset_id": "zvcslave",
+      "name": "Proof Bath",
+      "medium": "control",
+      "direction": "in"
+    }
+  ],
+  "connections": [
+    {
+      "id": "boiler.supply>separator.primary_supply",
+      "from_port": "boiler.supply",
+      "to_port": "separator.primary_supply",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "separator.primary_return>dirtmag.in",
+      "from_port": "separator.primary_return",
+      "to_port": "dirtmag.in",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "dirtmag.out>strainer.in",
+      "from_port": "dirtmag.out",
+      "to_port": "strainer.in",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "strainer.out>boiler.return",
+      "from_port": "strainer.out",
+      "to_port": "boiler.return",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "separator.secondary_supply_ci>radpump.in",
+      "from_port": "separator.secondary_supply_ci",
+      "to_port": "radpump.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "radpump.out>radman.supply",
+      "from_port": "radpump.out",
+      "to_port": "radman.supply",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "radman.return>separator.secondary_return_ci",
+      "from_port": "radman.return",
+      "to_port": "separator.secondary_return_ci",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "separator.secondary_supply_uf>mixing.primary_supply",
+      "from_port": "separator.secondary_supply_uf",
+      "to_port": "mixing.primary_supply",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "mixing.mixed_supply>ufman.supply",
+      "from_port": "mixing.mixed_supply",
+      "to_port": "ufman.supply",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "ufman.return>mixing.mixed_return",
+      "from_port": "ufman.return",
+      "to_port": "mixing.mixed_return",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "mixing.primary_return>separator.secondary_return_uf",
+      "from_port": "mixing.primary_return",
+      "to_port": "separator.secondary_return_uf",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "radman.feed_measurement>radmeter.pipe_association",
+      "from_port": "radman.feed_measurement",
+      "to_port": "radmeter.pipe_association",
+      "kind": "measurement",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "ufman.feed_measurement>ufmeter.pipe_association",
+      "from_port": "ufman.feed_measurement",
+      "to_port": "ufmeter.pipe_association",
+      "kind": "measurement",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "radmeter.rs485>rs485.bus_ci",
+      "from_port": "radmeter.rs485",
+      "to_port": "rs485.bus_ci",
+      "kind": "measurement",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "ufmeter.rs485>rs485.bus_uf",
+      "from_port": "ufmeter.rs485",
+      "to_port": "rs485.bus_uf",
+      "kind": "measurement",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "weather.data>boiler.outdoor_input",
+      "from_port": "weather.data",
+      "to_port": "boiler.outdoor_input",
+      "kind": "measurement",
+      "provisional": false,
+      "meta": {}
+    },
+    {
+      "id": "zvc.end_switch>boiler.heat_demand",
+      "from_port": "zvc.end_switch",
+      "to_port": "boiler.heat_demand",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "zvcslave.expansion>zvc.expansion",
+      "from_port": "zvcslave.expansion",
+      "to_port": "zvc.expansion",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "radman.supply_living>valve_living.in",
+      "from_port": "radman.supply_living",
+      "to_port": "valve_living.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_living.out>emit_living.in",
+      "from_port": "valve_living.out",
+      "to_port": "emit_living.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "emit_living.out>radman.return_living",
+      "from_port": "emit_living.out",
+      "to_port": "radman.return_living",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "therm_living.demand>zvc.call_living",
+      "from_port": "therm_living.demand",
+      "to_port": "zvc.call_living",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "zvc.actuator_living>valve_living.actuator",
+      "from_port": "zvc.actuator_living",
+      "to_port": "valve_living.actuator",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_living.end_switch>zvc.proof_living",
+      "from_port": "valve_living.end_switch",
+      "to_port": "zvc.proof_living",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "radman.supply_dining>valve_dining.in",
+      "from_port": "radman.supply_dining",
+      "to_port": "valve_dining.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_dining.out>emit_dining.in",
+      "from_port": "valve_dining.out",
+      "to_port": "emit_dining.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "emit_dining.out>radman.return_dining",
+      "from_port": "emit_dining.out",
+      "to_port": "radman.return_dining",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "therm_dining.demand>zvc.call_dining",
+      "from_port": "therm_dining.demand",
+      "to_port": "zvc.call_dining",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "zvc.actuator_dining>valve_dining.actuator",
+      "from_port": "zvc.actuator_dining",
+      "to_port": "valve_dining.actuator",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_dining.end_switch>zvc.proof_dining",
+      "from_port": "valve_dining.end_switch",
+      "to_port": "zvc.proof_dining",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "radman.supply_bed1>valve_bed1.in",
+      "from_port": "radman.supply_bed1",
+      "to_port": "valve_bed1.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_bed1.out>emit_bed1.in",
+      "from_port": "valve_bed1.out",
+      "to_port": "emit_bed1.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "emit_bed1.out>radman.return_bed1",
+      "from_port": "emit_bed1.out",
+      "to_port": "radman.return_bed1",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "therm_bed1.demand>zvc.call_bed1",
+      "from_port": "therm_bed1.demand",
+      "to_port": "zvc.call_bed1",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "zvc.actuator_bed1>valve_bed1.actuator",
+      "from_port": "zvc.actuator_bed1",
+      "to_port": "valve_bed1.actuator",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_bed1.end_switch>zvc.proof_bed1",
+      "from_port": "valve_bed1.end_switch",
+      "to_port": "zvc.proof_bed1",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "radman.supply_bed2>valve_bed2.in",
+      "from_port": "radman.supply_bed2",
+      "to_port": "valve_bed2.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_bed2.out>emit_bed2.in",
+      "from_port": "valve_bed2.out",
+      "to_port": "emit_bed2.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "emit_bed2.out>radman.return_bed2",
+      "from_port": "emit_bed2.out",
+      "to_port": "radman.return_bed2",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "therm_bed2.demand>zvc.call_bed2",
+      "from_port": "therm_bed2.demand",
+      "to_port": "zvc.call_bed2",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "zvc.actuator_bed2>valve_bed2.actuator",
+      "from_port": "zvc.actuator_bed2",
+      "to_port": "valve_bed2.actuator",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_bed2.end_switch>zvc.proof_bed2",
+      "from_port": "valve_bed2.end_switch",
+      "to_port": "zvc.proof_bed2",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "radman.supply_bed3>valve_bed3.in",
+      "from_port": "radman.supply_bed3",
+      "to_port": "valve_bed3.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_bed3.out>emit_bed3.in",
+      "from_port": "valve_bed3.out",
+      "to_port": "emit_bed3.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "emit_bed3.out>radman.return_bed3",
+      "from_port": "emit_bed3.out",
+      "to_port": "radman.return_bed3",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "therm_bed3.demand>zvc.call_bed3",
+      "from_port": "therm_bed3.demand",
+      "to_port": "zvc.call_bed3",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "zvc.actuator_bed3>valve_bed3.actuator",
+      "from_port": "zvc.actuator_bed3",
+      "to_port": "valve_bed3.actuator",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_bed3.end_switch>zvc.proof_bed3",
+      "from_port": "valve_bed3.end_switch",
+      "to_port": "zvc.proof_bed3",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "radman.supply_other_ci>valve_other_ci.in",
+      "from_port": "radman.supply_other_ci",
+      "to_port": "valve_other_ci.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_other_ci.out>emit_other_ci.in",
+      "from_port": "valve_other_ci.out",
+      "to_port": "emit_other_ci.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "emit_other_ci.out>radman.return_other_ci",
+      "from_port": "emit_other_ci.out",
+      "to_port": "radman.return_other_ci",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "therm_other_ci.demand>zvc.call_other_ci",
+      "from_port": "therm_other_ci.demand",
+      "to_port": "zvc.call_other_ci",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "zvc.actuator_other_ci>valve_other_ci.actuator",
+      "from_port": "zvc.actuator_other_ci",
+      "to_port": "valve_other_ci.actuator",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_other_ci.end_switch>zvc.proof_other_ci",
+      "from_port": "valve_other_ci.end_switch",
+      "to_port": "zvc.proof_other_ci",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "ufman.supply_warmboard>valve_warmboard.in",
+      "from_port": "ufman.supply_warmboard",
+      "to_port": "valve_warmboard.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_warmboard.out>emit_warmboard.in",
+      "from_port": "valve_warmboard.out",
+      "to_port": "emit_warmboard.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "emit_warmboard.out>ufman.return_warmboard",
+      "from_port": "emit_warmboard.out",
+      "to_port": "ufman.return_warmboard",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "therm_warmboard.demand>zvcslave.call_warmboard",
+      "from_port": "therm_warmboard.demand",
+      "to_port": "zvcslave.call_warmboard",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "zvcslave.actuator_warmboard>valve_warmboard.actuator",
+      "from_port": "zvcslave.actuator_warmboard",
+      "to_port": "valve_warmboard.actuator",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_warmboard.end_switch>zvcslave.proof_warmboard",
+      "from_port": "valve_warmboard.end_switch",
+      "to_port": "zvcslave.proof_warmboard",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "ufman.supply_bath>valve_bath.in",
+      "from_port": "ufman.supply_bath",
+      "to_port": "valve_bath.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_bath.out>emit_bath.in",
+      "from_port": "valve_bath.out",
+      "to_port": "emit_bath.in",
+      "kind": "supply",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "emit_bath.out>ufman.return_bath",
+      "from_port": "emit_bath.out",
+      "to_port": "ufman.return_bath",
+      "kind": "return",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "therm_bath.demand>zvcslave.call_bath",
+      "from_port": "therm_bath.demand",
+      "to_port": "zvcslave.call_bath",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "zvcslave.actuator_bath>valve_bath.actuator",
+      "from_port": "zvcslave.actuator_bath",
+      "to_port": "valve_bath.actuator",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    },
+    {
+      "id": "valve_bath.end_switch>zvcslave.proof_bath",
+      "from_port": "valve_bath.end_switch",
+      "to_port": "zvcslave.proof_bath",
+      "kind": "control",
+      "provisional": true,
+      "meta": {}
+    }
+  ],
+  "rooms": [
+    {
+      "id": "room_living",
+      "name": "Living room",
+      "floor": "First floor",
+      "meta": {},
+      "provisional": true
+    },
+    {
+      "id": "room_dining",
+      "name": "Dining room",
+      "floor": "First floor",
+      "meta": {},
+      "provisional": true
+    },
+    {
+      "id": "room_bed1",
+      "name": "Bedroom A",
+      "floor": "Second floor",
+      "meta": {},
+      "provisional": true
+    },
+    {
+      "id": "room_bed2",
+      "name": "Bedroom B",
+      "floor": "Second floor",
+      "meta": {},
+      "provisional": true
+    },
+    {
+      "id": "room_bed3",
+      "name": "Bedroom C",
+      "floor": "Second floor",
+      "meta": {},
+      "provisional": true
+    },
+    {
+      "id": "room_other_ci",
+      "name": "Other radiator room",
+      "floor": "Unassigned",
+      "meta": {},
+      "provisional": true
+    },
+    {
+      "id": "room_warmboard",
+      "name": "Warmboard area",
+      "floor": "First floor",
+      "meta": {},
+      "provisional": true
+    },
+    {
+      "id": "room_bath",
+      "name": "Mortar-bed bathroom",
+      "floor": "Unassigned",
+      "meta": {},
+      "provisional": true
+    }
+  ],
+  "zones": [
+    {
+      "id": "living",
+      "name": "Living room",
+      "room_id": "room_living",
+      "manifold_id": "radman",
+      "thermostat_id": "therm_living",
+      "valve_id": "valve_living",
+      "meta": {
+        "emitter_id": "emit_living",
+        "emitter_count": 3
+      },
+      "provisional": true
+    },
+    {
+      "id": "dining",
+      "name": "Dining room",
+      "room_id": "room_dining",
+      "manifold_id": "radman",
+      "thermostat_id": "therm_dining",
+      "valve_id": "valve_dining",
+      "meta": {
+        "emitter_id": "emit_dining",
+        "emitter_count": 1
+      },
+      "provisional": true
+    },
+    {
+      "id": "bed1",
+      "name": "Bedroom A",
+      "room_id": "room_bed1",
+      "manifold_id": "radman",
+      "thermostat_id": "therm_bed1",
+      "valve_id": "valve_bed1",
+      "meta": {
+        "emitter_id": "emit_bed1",
+        "emitter_count": 1
+      },
+      "provisional": true
+    },
+    {
+      "id": "bed2",
+      "name": "Bedroom B",
+      "room_id": "room_bed2",
+      "manifold_id": "radman",
+      "thermostat_id": "therm_bed2",
+      "valve_id": "valve_bed2",
+      "meta": {
+        "emitter_id": "emit_bed2",
+        "emitter_count": 1
+      },
+      "provisional": true
+    },
+    {
+      "id": "bed3",
+      "name": "Bedroom C",
+      "room_id": "room_bed3",
+      "manifold_id": "radman",
+      "thermostat_id": "therm_bed3",
+      "valve_id": "valve_bed3",
+      "meta": {
+        "emitter_id": "emit_bed3",
+        "emitter_count": 1
+      },
+      "provisional": true
+    },
+    {
+      "id": "other_ci",
+      "name": "Other radiator room",
+      "room_id": "room_other_ci",
+      "manifold_id": "radman",
+      "thermostat_id": "therm_other_ci",
+      "valve_id": "valve_other_ci",
+      "meta": {
+        "emitter_id": "emit_other_ci",
+        "emitter_count": 1
+      },
+      "provisional": true
+    },
+    {
+      "id": "warmboard",
+      "name": "Warmboard area",
+      "room_id": "room_warmboard",
+      "manifold_id": "ufman",
+      "thermostat_id": "therm_warmboard",
+      "valve_id": "valve_warmboard",
+      "meta": {
+        "emitter_id": "emit_warmboard",
+        "emitter_count": 1
+      },
+      "provisional": true
+    },
+    {
+      "id": "bath",
+      "name": "Mortar-bed bathroom",
+      "room_id": "room_bath",
+      "manifold_id": "ufman",
+      "thermostat_id": "therm_bath",
+      "valve_id": "valve_bath",
+      "meta": {
+        "emitter_id": "emit_bath",
+        "emitter_count": 1
+      },
+      "provisional": true
+    }
+  ],
+  "signals": [
+    {
+      "id": "living.temperature",
+      "label": "Room temperature",
+      "asset_id": "therm_living",
+      "zone_id": "living",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/living/temperature",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "temperature"
+      }
+    },
+    {
+      "id": "living.setpoint",
+      "label": "Thermostat setpoint",
+      "asset_id": "therm_living",
+      "zone_id": "living",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/living/setpoint",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "setpoint"
+      }
+    },
+    {
+      "id": "living.call",
+      "label": "Thermostat heat call",
+      "asset_id": "therm_living",
+      "zone_id": "living",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/living/call",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "call"
+      }
+    },
+    {
+      "id": "living.end_switch",
+      "label": "Valve end switch",
+      "asset_id": "valve_living",
+      "zone_id": "living",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/living/end_switch",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "end_switch"
+      }
+    },
+    {
+      "id": "dining.temperature",
+      "label": "Room temperature",
+      "asset_id": "therm_dining",
+      "zone_id": "dining",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/dining/temperature",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "temperature"
+      }
+    },
+    {
+      "id": "dining.setpoint",
+      "label": "Thermostat setpoint",
+      "asset_id": "therm_dining",
+      "zone_id": "dining",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/dining/setpoint",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "setpoint"
+      }
+    },
+    {
+      "id": "dining.call",
+      "label": "Thermostat heat call",
+      "asset_id": "therm_dining",
+      "zone_id": "dining",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/dining/call",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "call"
+      }
+    },
+    {
+      "id": "dining.end_switch",
+      "label": "Valve end switch",
+      "asset_id": "valve_dining",
+      "zone_id": "dining",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/dining/end_switch",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "end_switch"
+      }
+    },
+    {
+      "id": "bed1.temperature",
+      "label": "Room temperature",
+      "asset_id": "therm_bed1",
+      "zone_id": "bed1",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bed1/temperature",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "temperature"
+      }
+    },
+    {
+      "id": "bed1.setpoint",
+      "label": "Thermostat setpoint",
+      "asset_id": "therm_bed1",
+      "zone_id": "bed1",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bed1/setpoint",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "setpoint"
+      }
+    },
+    {
+      "id": "bed1.call",
+      "label": "Thermostat heat call",
+      "asset_id": "therm_bed1",
+      "zone_id": "bed1",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bed1/call",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "call"
+      }
+    },
+    {
+      "id": "bed1.end_switch",
+      "label": "Valve end switch",
+      "asset_id": "valve_bed1",
+      "zone_id": "bed1",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bed1/end_switch",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "end_switch"
+      }
+    },
+    {
+      "id": "bed2.temperature",
+      "label": "Room temperature",
+      "asset_id": "therm_bed2",
+      "zone_id": "bed2",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bed2/temperature",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "temperature"
+      }
+    },
+    {
+      "id": "bed2.setpoint",
+      "label": "Thermostat setpoint",
+      "asset_id": "therm_bed2",
+      "zone_id": "bed2",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bed2/setpoint",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "setpoint"
+      }
+    },
+    {
+      "id": "bed2.call",
+      "label": "Thermostat heat call",
+      "asset_id": "therm_bed2",
+      "zone_id": "bed2",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bed2/call",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "call"
+      }
+    },
+    {
+      "id": "bed2.end_switch",
+      "label": "Valve end switch",
+      "asset_id": "valve_bed2",
+      "zone_id": "bed2",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bed2/end_switch",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "end_switch"
+      }
+    },
+    {
+      "id": "bed3.temperature",
+      "label": "Room temperature",
+      "asset_id": "therm_bed3",
+      "zone_id": "bed3",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bed3/temperature",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "temperature"
+      }
+    },
+    {
+      "id": "bed3.setpoint",
+      "label": "Thermostat setpoint",
+      "asset_id": "therm_bed3",
+      "zone_id": "bed3",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bed3/setpoint",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "setpoint"
+      }
+    },
+    {
+      "id": "bed3.call",
+      "label": "Thermostat heat call",
+      "asset_id": "therm_bed3",
+      "zone_id": "bed3",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bed3/call",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "call"
+      }
+    },
+    {
+      "id": "bed3.end_switch",
+      "label": "Valve end switch",
+      "asset_id": "valve_bed3",
+      "zone_id": "bed3",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bed3/end_switch",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "end_switch"
+      }
+    },
+    {
+      "id": "other_ci.temperature",
+      "label": "Room temperature",
+      "asset_id": "therm_other_ci",
+      "zone_id": "other_ci",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/other_ci/temperature",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "temperature"
+      }
+    },
+    {
+      "id": "other_ci.setpoint",
+      "label": "Thermostat setpoint",
+      "asset_id": "therm_other_ci",
+      "zone_id": "other_ci",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/other_ci/setpoint",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "setpoint"
+      }
+    },
+    {
+      "id": "other_ci.call",
+      "label": "Thermostat heat call",
+      "asset_id": "therm_other_ci",
+      "zone_id": "other_ci",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/other_ci/call",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "call"
+      }
+    },
+    {
+      "id": "other_ci.end_switch",
+      "label": "Valve end switch",
+      "asset_id": "valve_other_ci",
+      "zone_id": "other_ci",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/other_ci/end_switch",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "end_switch"
+      }
+    },
+    {
+      "id": "warmboard.temperature",
+      "label": "Room temperature",
+      "asset_id": "therm_warmboard",
+      "zone_id": "warmboard",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/warmboard/temperature",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "temperature"
+      }
+    },
+    {
+      "id": "warmboard.setpoint",
+      "label": "Thermostat setpoint",
+      "asset_id": "therm_warmboard",
+      "zone_id": "warmboard",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/warmboard/setpoint",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "setpoint"
+      }
+    },
+    {
+      "id": "warmboard.call",
+      "label": "Thermostat heat call",
+      "asset_id": "therm_warmboard",
+      "zone_id": "warmboard",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/warmboard/call",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "call"
+      }
+    },
+    {
+      "id": "warmboard.end_switch",
+      "label": "Valve end switch",
+      "asset_id": "valve_warmboard",
+      "zone_id": "warmboard",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/warmboard/end_switch",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "end_switch"
+      }
+    },
+    {
+      "id": "bath.temperature",
+      "label": "Room temperature",
+      "asset_id": "therm_bath",
+      "zone_id": "bath",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bath/temperature",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "temperature"
+      }
+    },
+    {
+      "id": "bath.setpoint",
+      "label": "Thermostat setpoint",
+      "asset_id": "therm_bath",
+      "zone_id": "bath",
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 180,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bath/setpoint",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "setpoint"
+      }
+    },
+    {
+      "id": "bath.call",
+      "label": "Thermostat heat call",
+      "asset_id": "therm_bath",
+      "zone_id": "bath",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bath/call",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "call"
+      }
+    },
+    {
+      "id": "bath.end_switch",
+      "label": "Valve end switch",
+      "asset_id": "valve_bath",
+      "zone_id": "bath",
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 120,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/bath/end_switch",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "role": "end_switch"
+      }
+    },
+    {
+      "id": "boiler.active",
+      "label": "Burner firing",
+      "asset_id": "boiler",
+      "zone_id": null,
+      "data_type": "boolean",
+      "unit": "",
+      "expected_seconds": 240,
+      "source_id": "viessmann",
+      "binding": {},
+      "meta": {
+        "feature": "heating.burners.0|active"
+      }
+    },
+    {
+      "id": "boiler.modulation",
+      "label": "Burner modulation",
+      "asset_id": "boiler",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "%",
+      "expected_seconds": 240,
+      "source_id": "viessmann",
+      "binding": {},
+      "meta": {
+        "feature": "heating.burners.0.modulation|value"
+      }
+    },
+    {
+      "id": "boiler.hours",
+      "label": "Burner operating hours",
+      "asset_id": "boiler",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "h",
+      "expected_seconds": 240,
+      "source_id": "viessmann",
+      "binding": {},
+      "meta": {
+        "feature": "heating.burners.0.statistics|hours",
+        "semantic": "counter"
+      }
+    },
+    {
+      "id": "boiler.starts",
+      "label": "Burner starts",
+      "asset_id": "boiler",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "starts",
+      "expected_seconds": 240,
+      "source_id": "viessmann",
+      "binding": {},
+      "meta": {
+        "feature": "heating.burners.0.statistics|starts",
+        "semantic": "counter"
+      }
+    },
+    {
+      "id": "boiler.api_supply",
+      "label": "API common supply temperature",
+      "asset_id": "boiler",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 240,
+      "source_id": "viessmann",
+      "binding": {},
+      "meta": {
+        "feature": "heating.boiler.sensors.temperature.commonSupply|value"
+      }
+    },
+    {
+      "id": "weather.outdoor",
+      "label": "Outdoor temperature",
+      "asset_id": "weather",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 240,
+      "source_id": "viessmann",
+      "binding": {},
+      "meta": {
+        "feature": "heating.sensors.temperature.outside|value"
+      }
+    },
+    {
+      "id": "boiler.gas_day",
+      "label": "Heating gas today",
+      "asset_id": "boiler",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "m³",
+      "expected_seconds": 240,
+      "source_id": "viessmann",
+      "binding": {},
+      "meta": {
+        "feature": "heating.gas.consumption.summary.heating|currentDay"
+      }
+    },
+    {
+      "id": "boiler.gas_year",
+      "label": "Heating gas year",
+      "asset_id": "boiler",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "m³",
+      "expected_seconds": 240,
+      "source_id": "viessmann",
+      "binding": {},
+      "meta": {
+        "feature": "heating.gas.consumption.summary.heating|currentYear"
+      }
+    },
+    {
+      "id": "boiler.supply",
+      "label": "Supply temperature",
+      "asset_id": "boiler",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 60,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/boiler/supply",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "optional": false
+      }
+    },
+    {
+      "id": "boiler.return",
+      "label": "Return temperature",
+      "asset_id": "boiler",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 60,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/boiler/return",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "optional": false
+      }
+    },
+    {
+      "id": "boiler.flow",
+      "label": "Flow",
+      "asset_id": "boiler",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "gpm",
+      "expected_seconds": 60,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/boiler/flow",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "optional": true
+      }
+    },
+    {
+      "id": "boiler.delta",
+      "label": "Supply − return",
+      "asset_id": "boiler",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 90,
+      "source_id": "derived",
+      "binding": {},
+      "meta": {}
+    },
+    {
+      "id": "boiler.btu",
+      "label": "Delivered heat rate",
+      "asset_id": "boiler",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "BTU/h",
+      "expected_seconds": 90,
+      "source_id": "derived",
+      "binding": {},
+      "meta": {}
+    },
+    {
+      "id": "rad.supply",
+      "label": "Supply temperature",
+      "asset_id": "radman",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 60,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/rad/supply",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "optional": false
+      }
+    },
+    {
+      "id": "rad.return",
+      "label": "Return temperature",
+      "asset_id": "radman",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 60,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/rad/return",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "optional": false
+      }
+    },
+    {
+      "id": "rad.flow",
+      "label": "Flow",
+      "asset_id": "radmeter",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "gpm",
+      "expected_seconds": 60,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/rad/flow",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "optional": false
+      }
+    },
+    {
+      "id": "rad.delta",
+      "label": "Supply − return",
+      "asset_id": "radman",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 90,
+      "source_id": "derived",
+      "binding": {},
+      "meta": {}
+    },
+    {
+      "id": "rad.btu",
+      "label": "Delivered heat rate",
+      "asset_id": "radman",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "BTU/h",
+      "expected_seconds": 90,
+      "source_id": "derived",
+      "binding": {},
+      "meta": {}
+    },
+    {
+      "id": "uf.supply",
+      "label": "Supply temperature",
+      "asset_id": "ufman",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 60,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/uf/supply",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "optional": false
+      }
+    },
+    {
+      "id": "uf.return",
+      "label": "Return temperature",
+      "asset_id": "ufman",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 60,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/uf/return",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "optional": false
+      }
+    },
+    {
+      "id": "uf.flow",
+      "label": "Flow",
+      "asset_id": "ufmeter",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "gpm",
+      "expected_seconds": 60,
+      "source_id": "mqtt",
+      "binding": {
+        "topic": "niagara/uf/flow",
+        "encoding": "scalar"
+      },
+      "meta": {
+        "optional": false
+      }
+    },
+    {
+      "id": "uf.delta",
+      "label": "Supply − return",
+      "asset_id": "ufman",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "°F",
+      "expected_seconds": 90,
+      "source_id": "derived",
+      "binding": {},
+      "meta": {}
+    },
+    {
+      "id": "uf.btu",
+      "label": "Delivered heat rate",
+      "asset_id": "ufman",
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "BTU/h",
+      "expected_seconds": 90,
+      "source_id": "derived",
+      "binding": {},
+      "meta": {}
+    },
+    {
+      "id": "system.btu",
+      "label": "Total secondary heat rate",
+      "asset_id": null,
+      "zone_id": null,
+      "data_type": "number",
+      "unit": "BTU/h",
+      "expected_seconds": 90,
+      "source_id": "derived",
+      "binding": {},
+      "meta": {}
+    }
+  ],
+  "sources": [
+    {
+      "id": "viessmann",
+      "label": "Viessmann IoT API",
+      "kind": "oauth2"
+    },
+    {
+      "id": "mqtt",
+      "label": "ESPHome / MQTT",
+      "kind": "mqtt"
+    },
+    {
+      "id": "derived",
+      "label": "Derived hydronic measurements",
+      "kind": "derived"
+    },
+    {
+      "id": "home_assistant",
+      "label": "Home Assistant",
+      "kind": "home_assistant"
+    }
+  ],
+  "circuits": [
+    {
+      "id": "primary",
+      "label": "Primary",
+      "asset_id": "boiler",
+      "members": [
+        "boiler",
+        "separator",
+        "dirtmag",
+        "strainer",
+        "weather"
+      ]
+    },
+    {
+      "id": "radiators",
+      "label": "Cast iron",
+      "asset_id": "radman",
+      "members": [
+        "radman",
+        "radpump",
+        "radmeter",
+        "zvc"
+      ],
+      "color": "#d18745",
+      "signals": {
+        "supply": "rad.supply",
+        "return": "rad.return",
+        "delta": "rad.delta",
+        "flow": "rad.flow",
+        "btu": "rad.btu"
+      }
+    },
+    {
+      "id": "radiant",
+      "label": "Underfloor",
+      "asset_id": "ufman",
+      "members": [
+        "ufman",
+        "mixing",
+        "ufmeter",
+        "zvcslave"
+      ],
+      "color": "#438dc1",
+      "signals": {
+        "supply": "uf.supply",
+        "return": "uf.return",
+        "delta": "uf.delta",
+        "flow": "uf.flow",
+        "btu": "uf.btu"
+      }
+    }
+  ],
+  "calculations": [
+    {
+      "id": "boiler.delta",
+      "operation": "difference",
+      "inputs": [
+        "boiler.supply",
+        "boiler.return"
+      ],
+      "max_age_seconds": 120,
+      "max_skew_seconds": 90,
+      "quality": "good"
+    },
+    {
+      "id": "boiler.btu",
+      "operation": "water_heat",
+      "inputs": [
+        "boiler.flow",
+        "boiler.supply",
+        "boiler.return"
+      ],
+      "max_age_seconds": 120,
+      "max_skew_seconds": 90,
+      "quality": "estimated"
+    },
+    {
+      "id": "rad.delta",
+      "operation": "difference",
+      "inputs": [
+        "rad.supply",
+        "rad.return"
+      ],
+      "max_age_seconds": 120,
+      "max_skew_seconds": 90,
+      "quality": "good"
+    },
+    {
+      "id": "rad.btu",
+      "operation": "water_heat",
+      "inputs": [
+        "rad.flow",
+        "rad.supply",
+        "rad.return"
+      ],
+      "max_age_seconds": 120,
+      "max_skew_seconds": 90,
+      "quality": "estimated"
+    },
+    {
+      "id": "uf.delta",
+      "operation": "difference",
+      "inputs": [
+        "uf.supply",
+        "uf.return"
+      ],
+      "max_age_seconds": 120,
+      "max_skew_seconds": 90,
+      "quality": "good"
+    },
+    {
+      "id": "uf.btu",
+      "operation": "water_heat",
+      "inputs": [
+        "uf.flow",
+        "uf.supply",
+        "uf.return"
+      ],
+      "max_age_seconds": 120,
+      "max_skew_seconds": 90,
+      "quality": "estimated"
+    },
+    {
+      "id": "system.btu",
+      "operation": "sum",
+      "inputs": [
+        "rad.btu",
+        "uf.btu"
+      ],
+      "max_age_seconds": 120,
+      "max_skew_seconds": 90,
+      "quality": "estimated"
+    }
+  ],
+  "interval_profiles": [
+    {
+      "id": "burner",
+      "label": "Burner",
+      "state_signal": "boiler.active",
+      "counter_signal": "boiler.starts",
+      "max_gap_seconds": 300,
+      "short_seconds": 600,
+      "context_signal": "weather.outdoor"
+    }
+  ],
+  "views": [
+    {
+      "id": "overview",
+      "summary": [
+        {
+          "kind": "device",
+          "asset_id": "boiler",
+          "metrics": [
+            {
+              "label": "Burner",
+              "signal": "boiler.active",
+              "display": "state",
+              "on": "Firing",
+              "off": "Standby"
+            },
+            {
+              "label": "Modulation",
+              "signal": "boiler.modulation",
+              "display": "progress",
+              "precision": 1
+            },
+            {
+              "label": "Common supply",
+              "signal": "boiler.api_supply",
+              "precision": 1
+            },
+            {
+              "label": "Boiler return",
+              "signal": "boiler.return",
+              "precision": 1
+            },
+            {
+              "label": "Operating hours",
+              "signal": "boiler.hours",
+              "precision": 0
+            },
+            {
+              "label": "Burner starts",
+              "signal": "boiler.starts",
+              "precision": 0,
+              "unit": ""
+            }
+          ],
+          "secondary": {
+            "asset_id": "weather",
+            "label": "Outdoor temperature",
+            "signal": "weather.outdoor"
+          }
+        },
+        {
+          "kind": "allocation",
+          "label": "Heat delivery",
+          "signal": "system.btu",
+          "collection": "circuits",
+          "role": "btu"
+        },
+        {
+          "kind": "demand",
+          "label": "Heat demand",
+          "collection": "zones",
+          "role": "call"
+        }
+      ],
+      "table": {
+        "label": "Distribution",
+        "collection": "circuits",
+        "columns": [
+          {
+            "label": "Supply",
+            "role": "supply",
+            "precision": 1,
+            "color": "heat-color"
+          },
+          {
+            "label": "Return",
+            "role": "return",
+            "precision": 1,
+            "color": "return-color"
+          },
+          {
+            "label": "ΔT",
+            "role": "delta",
+            "precision": 1
+          },
+          {
+            "label": "Flow",
+            "role": "flow",
+            "precision": 2
+          },
+          {
+            "label": "Demand",
+            "role": "demand"
+          }
+        ]
+      },
+      "grafana_panels": [
+        {
+          "panel_id": 1,
+          "title": "Temperatures",
+          "signal_ids": [
+            "boiler.api_supply",
+            "boiler.return",
+            "weather.outdoor"
+          ]
+        },
+        {
+          "panel_id": 4,
+          "title": "Burner modulation",
+          "signal_ids": [
+            "boiler.modulation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "analytics",
+      "interval_profile": "burner",
+      "hours_signal": "boiler.hours",
+      "gas_signal": "boiler.gas_day",
+      "grafana_panels": [
+        {
+          "panel_id": 5,
+          "title": "Burner sample duty",
+          "signal_ids": [
+            "boiler.active"
+          ]
+        },
+        {
+          "panel_id": 8,
+          "title": "Heating gas · daily observations",
+          "signal_ids": [
+            "boiler.gas_day"
+          ]
+        },
+        {
+          "panel_id": 2,
+          "title": "Manifold flow",
+          "signal_ids": [
+            "rad.flow",
+            "uf.flow"
+          ]
+        },
+        {
+          "panel_id": 3,
+          "title": "Delivered heat",
+          "signal_ids": [
+            "rad.btu",
+            "uf.btu"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "topology",
+      "width": 1240,
+      "height": 740,
+      "expanded_height": 900,
+      "sections": [
+        {
+          "x": 32,
+          "y": 45,
+          "label": "PRIMARY"
+        },
+        {
+          "x": 455,
+          "y": 45,
+          "label": "CAST IRON"
+        },
+        {
+          "x": 455,
+          "y": 410,
+          "label": "UNDERFLOOR"
+        }
+      ],
+      "dividers": [
+        [
+          430,
+          60,
+          430,
+          708
+        ],
+        [
+          455,
+          389,
+          1205,
+          389
+        ]
+      ],
+      "points": {
+        "boiler.supply": [
+          160,
+          311
+        ],
+        "boiler.return": [
+          160,
+          433
+        ],
+        "separator.primary_supply": [
+          297,
+          311
+        ],
+        "separator.primary_return": [
+          297,
+          433
+        ],
+        "separator.secondary_supply_ci": [
+          348,
+          311
+        ],
+        "separator.secondary_return_ci": [
+          348,
+          433
+        ],
+        "separator.secondary_supply_uf": [
+          348,
+          311
+        ],
+        "separator.secondary_return_uf": [
+          348,
+          433
+        ],
+        "dirtmag.in": [
+          270,
+          433
+        ],
+        "dirtmag.out": [
+          245,
+          433
+        ],
+        "strainer.in": [
+          226,
+          433
+        ],
+        "strainer.out": [
+          202,
+          433
+        ],
+        "radpump.in": [
+          474,
+          126
+        ],
+        "radpump.out": [
+          516,
+          126
+        ],
+        "radman.supply": [
+          655,
+          126
+        ],
+        "radman.return": [
+          655,
+          300
+        ],
+        "mixing.primary_supply": [
+          473,
+          486
+        ],
+        "mixing.primary_return": [
+          473,
+          640
+        ],
+        "mixing.mixed_supply": [
+          555,
+          486
+        ],
+        "mixing.mixed_return": [
+          555,
+          640
+        ],
+        "ufman.supply": [
+          655,
+          486
+        ],
+        "ufman.return": [
+          655,
+          640
+        ],
+        "boiler.heat_demand": [
+          112,
+          461
+        ],
+        "boiler.outdoor_input": [
+          82,
+          285
+        ],
+        "radman.feed_measurement": [
+          600,
+          126
+        ],
+        "ufman.feed_measurement": [
+          600,
+          486
+        ],
+        "radmeter.pipe_association": [
+          580,
+          126
+        ],
+        "ufmeter.pipe_association": [
+          580,
+          486
+        ],
+        "radmeter.rs485": [
+          580,
+          143
+        ],
+        "ufmeter.rs485": [
+          580,
+          503
+        ],
+        "rs485.bus_ci": [
+          219,
+          678
+        ],
+        "rs485.bus_uf": [
+          239,
+          678
+        ],
+        "weather.data": [
+          82,
+          240
+        ],
+        "zvc.end_switch": [
+          110,
+          760
+        ],
+        "zvc.expansion": [
+          180,
+          780
+        ],
+        "zvcslave.expansion": [
+          360,
+          780
+        ]
+      },
+      "routes": {
+        "separator.secondary_supply_ci>radpump.in": [
+          [
+            374,
+            311
+          ],
+          [
+            374,
+            126
+          ]
+        ],
+        "radman.return>separator.secondary_return_ci": [
+          [
+            396,
+            300
+          ],
+          [
+            396,
+            433
+          ]
+        ],
+        "separator.secondary_supply_uf>mixing.primary_supply": [
+          [
+            374,
+            311
+          ],
+          [
+            374,
+            486
+          ]
+        ],
+        "mixing.primary_return>separator.secondary_return_uf": [
+          [
+            396,
+            640
+          ],
+          [
+            396,
+            433
+          ]
+        ]
+      },
+      "nodes": [
+        {
+          "asset_id": "boiler",
+          "symbol": "boiler",
+          "x": 112,
+          "y": 340,
+          "state": "boiler.active",
+          "metric": "boiler.modulation",
+          "label": "Vitodens 100-W"
+        },
+        {
+          "asset_id": "separator",
+          "symbol": "separator",
+          "x": 322,
+          "y": 372,
+          "label": "SEP4"
+        },
+        {
+          "asset_id": "dirtmag",
+          "symbol": "filter",
+          "x": 257,
+          "y": 434,
+          "label": "DirtMag"
+        },
+        {
+          "asset_id": "strainer",
+          "symbol": "strainer",
+          "x": 214,
+          "y": 433,
+          "label": "Strainer"
+        },
+        {
+          "asset_id": "radpump",
+          "symbol": "pump",
+          "x": 495,
+          "y": 126,
+          "label": "ALPHA 15"
+        },
+        {
+          "asset_id": "mixing",
+          "symbol": "mixing",
+          "x": 514,
+          "y": 540,
+          "label": "RMB-1"
+        },
+        {
+          "asset_id": "radmeter",
+          "symbol": "flow_meter",
+          "x": 580,
+          "y": 126,
+          "metric": "rad.flow"
+        },
+        {
+          "asset_id": "ufmeter",
+          "symbol": "flow_meter",
+          "x": 580,
+          "y": 486,
+          "metric": "uf.flow"
+        },
+        {
+          "asset_id": "weather",
+          "symbol": "sensor",
+          "x": 82,
+          "y": 230,
+          "metric": "weather.outdoor",
+          "label": "Outdoor",
+          "layer": "measurement"
+        },
+        {
+          "asset_id": "rs485",
+          "symbol": "gateway",
+          "x": 229,
+          "y": 699,
+          "label": "ESP32-S3",
+          "layer": "measurement"
+        },
+        {
+          "asset_id": "zvc",
+          "symbol": "controller",
+          "x": 110,
+          "y": 780,
+          "label": "ZVC 6-zone",
+          "layer": "control"
+        },
+        {
+          "asset_id": "zvcslave",
+          "symbol": "controller",
+          "x": 430,
+          "y": 780,
+          "label": "ZVC 4-zone",
+          "layer": "control"
+        }
+      ],
+      "annotations": [
+        {
+          "x": 213,
+          "y": 311,
+          "signal": "boiler.supply",
+          "color": "supply"
+        },
+        {
+          "x": 183,
+          "y": 433,
+          "signal": "boiler.return",
+          "color": "return"
+        },
+        {
+          "x": 625,
+          "y": 126,
+          "signal": "rad.supply",
+          "color": "supply"
+        },
+        {
+          "x": 625,
+          "y": 300,
+          "signal": "rad.return",
+          "color": "return"
+        },
+        {
+          "x": 625,
+          "y": 486,
+          "signal": "uf.supply",
+          "color": "supply"
+        },
+        {
+          "x": 625,
+          "y": 640,
+          "signal": "uf.return",
+          "color": "return"
+        }
+      ],
+      "manifolds": [
+        {
+          "circuit_id": "radiators",
+          "supply_y": 126,
+          "return_y": 300,
+          "x0": 655,
+          "x1": 1194,
+          "label": "Direct circuit",
+          "emitter": "radiator",
+          "controller": "zvc"
+        },
+        {
+          "circuit_id": "radiant",
+          "supply_y": 486,
+          "return_y": 640,
+          "x0": 655,
+          "x1": 1194,
+          "label": "Mixed circuit",
+          "emitter": "radiant",
+          "controller": "zvcslave"
+        }
+      ]
+    }
+  ],
+  "source_panels": [
+    {
+      "id": "viessmann",
+      "label": "Viessmann",
+      "icon": "boiler",
+      "source_id": "viessmann",
+      "status": "oauth",
+      "fields": [
+        {
+          "label": "Protocol",
+          "value": "OAuth 2.0 / PKCE"
+        },
+        {
+          "label": "Poll interval",
+          "value": "120 seconds"
+        },
+        {
+          "label": "Last poll",
+          "value_from": "last_ok",
+          "format": "date"
+        },
+        {
+          "label": "Polls stored",
+          "value_from": "collector.polls",
+          "format": "number"
+        },
+        {
+          "label": "Collection",
+          "value_from": "collection"
+        }
+      ],
+      "actions": [
+        "oauth",
+        "poll"
+      ]
+    },
+    {
+      "id": "mqtt",
+      "label": "ESPHome / MQTT",
+      "icon": "gateway",
+      "source_id": "mqtt",
+      "status": "connection",
+      "fields": [
+        {
+          "label": "Transport",
+          "value": "MQTT / ESPHome"
+        },
+        {
+          "label": "Bridge",
+          "asset_id": "rs485"
+        },
+        {
+          "label": "Flow meter bus",
+          "value": "Modbus RS485"
+        },
+        {
+          "label": "Mapped signals",
+          "value_from": "signal_count"
+        },
+        {
+          "label": "Last contact",
+          "value_from": "last_ok",
+          "format": "date"
+        }
+      ]
+    },
+    {
+      "id": "home_assistant",
+      "label": "Home Assistant",
+      "icon": "thermostat",
+      "source_id": "home_assistant",
+      "status": "connection",
+      "fields": [
+        {
+          "label": "Transport",
+          "value": "REST / entity states"
+        },
+        {
+          "label": "Mode",
+          "value": "Read only"
+        },
+        {
+          "label": "Mapped signals",
+          "value_from": "signal_count"
+        },
+        {
+          "label": "Last contact",
+          "value_from": "last_ok",
+          "format": "date"
+        }
+      ]
+    },
+    {
+      "id": "thermostat",
+      "label": "Thermostats",
+      "icon": "thermostat",
+      "status": "planned",
+      "fields": [
+        {
+          "label": "Provider",
+          "value": "Not configured"
+        },
+        {
+          "label": "Mode",
+          "value": "Read only"
+        },
+        {
+          "label": "Mapped zones",
+          "value_from": "zone_count"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "label": "Storage",
+      "icon": "database",
+      "status": "storage",
+      "fields": [
+        {
+          "label": "Engine",
+          "value_from": "engine"
+        },
+        {
+          "label": "Observations",
+          "value_from": "collector.samples",
+          "format": "number"
+        },
+        {
+          "label": "Collection",
+          "value_from": "collection"
+        },
+        {
+          "label": "Data policy",
+          "value": "Measured / derived only"
+        }
+      ]
+    }
+  ]
+}

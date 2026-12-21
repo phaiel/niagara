@@ -1,0 +1,42 @@
+# Native charting layer: docker compose -f compose.yaml -f compose.grafana.yaml up -d
+services:
+  collector:
+    environment:
+      GRAFANA_PUBLIC_URL: ${GRAFANA_PUBLIC_URL:-http://localhost:3000/}
+  grafana-init:
+    image: timescale/timescaledb:latest-pg16
+    restart: "no"
+    environment:
+      PGHOST: db
+      PGDATABASE: niagara
+      PGUSER: niagara
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?Set a unique GRAFANA_DB_PASSWORD}
+    entrypoint: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/provision.sql"]
+    volumes:
+      - ./local/grafana/provision.sql:/provision.sql:ro
+    depends_on:
+      db:
+        condition: service_healthy
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana:latest}
+    restart: unless-stopped
+    environment:
+      GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD:?Set a unique GRAFANA_DB_PASSWORD}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      GF_SERVER_ROOT_URL: ${GRAFANA_PUBLIC_URL:-http://localhost:3000/}
+      GF_SERVER_SERVE_FROM_SUB_PATH: ${GRAFANA_SERVE_FROM_SUB_PATH:-false}
+    ports:
+      - "${GRAFANA_BIND:-127.0.0.1}:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./local/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./local/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      grafana-init:
+        condition: service_completed_successfully
+volumes:
+  grafana_data:

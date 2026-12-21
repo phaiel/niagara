@@ -1,0 +1,10 @@
+from pathlib import Path
+import json,shutil
+root=Path(__file__).parent.parent; dist=root/'dist'; server=dist/'server'; server.mkdir(exist_ok=True)
+assets={}
+for filename,ctype in [('index.html','text/html; charset=utf-8'),('style.css','text/css; charset=utf-8'),('app.js','application/javascript; charset=utf-8'),('system.json','application/json; charset=utf-8'),('openapi.json','application/json; charset=utf-8'),('openapi.yaml','application/yaml; charset=utf-8')]:
+ assets['/'+filename]={'body':(dist/filename).read_text(),'type':ctype}
+assets['/api-contract.json']={'body':(root/'local/config/api-contract.json').read_text(),'type':'application/json; charset=utf-8'}
+(server/'index.js').write_text('const ASSETS='+json.dumps(assets,ensure_ascii=False)+';\n'+(root/'worker/resources.js').read_text()+'\n'+(root/'worker/index.js').read_text()+'\n'+(root/'worker/api.js').read_text()+'\n'+(root/'worker/mutations.js').read_text())
+(dist/'.openai').mkdir(exist_ok=True);shutil.copyfile(root/'.openai/hosting.json',dist/'.openai/hosting.json')
+shutil.copytree(root/'drizzle',dist/'drizzle',dirs_exist_ok=True)
