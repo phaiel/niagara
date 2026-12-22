@@ -62,6 +62,35 @@ class HouseSnapshotTests(unittest.TestCase):
         self.assertEqual(set(house["basement_depth_m"]), set(hm.unknowns.basement_depth_ft))
         self.assertTrue(all(0 < p["altitude"] <= 90 for path in house["sun_paths"] for p in path["points"]))
 
+    def test_wall_strips_add_up_to_the_wall_elements(self):
+        """Per-room heat loss takes the strips a room touches, so the strips of a wall must add up to the
+        wall the envelope uses: within a few percent, or one strip of a storey (a one-foot return on an
+        eight-foot wall) on a small wall, for sampling noise and the returns at the wall's ends."""
+        hm = G.load()
+        house = S.house_snapshot(hm)
+        tolerance, one_strip_ft2 = 0.04, 8.0
+        for phase, p in house["phases"].items():
+            strips = {}
+            for floor, side, plane, u, key, area, boundary in p["wall_strips"]:
+                self.assertIn(floor, (1, 2))
+                self.assertEqual(side, key.split(":")[1])
+                strips[key, boundary] = strips.get((key, boundary), 0.0) + area
+            model = {}
+            for c in G.components(hm, phase):
+                k = (S.element_key(c), c.boundary)
+                if k[0] in {key for key, _ in strips}:
+                    model[k] = model.get(k, 0.0) + c.area_ft2
+            self.assertEqual(set(model), set(strips), phase)
+            for k, area in strips.items():
+                self.assertAlmostEqual(area, model[k], delta=max(tolerance * model[k], one_strip_ft2), msg=f"{phase} {k}")
+            levels = [f["level"] for f in p["floors"]]
+            self.assertEqual(levels, [1, 2])
+            self.assertTrue(all(f["floor_ft"] < f["cut_ft"] for f in p["floors"]))
+            by_name = {o["name"]: o for o in p["openings"]}
+            # the schedule puts left3 on the left wall (x = 0) about 29 ft back from the street face
+            self.assertAlmostEqual(by_name["left3"]["plane_ft"], 0.0, places=1)
+            self.assertAlmostEqual(by_name["left3"]["u_mid_ft"], 29.2, delta=0.5)
+
 
 class SolarAndRoomsTests(unittest.TestCase):
     def test_shipped_solar_is_ordered_by_shading(self):

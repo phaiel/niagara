@@ -33,6 +33,8 @@ SOURCES = ("house_model", "live", "simulation")
 WALL_PLANE_TOLERANCE_M = 0.05
 HORIZONTAL = 0.7                     # |normal·up| above this is a floor, ceiling or wall top, not a wall face
 GLASS_DEPTH_M = 0.3                  # glass and door leaves sit within this of their schedule rectangle
+CORNERS = 3                          # vertices per triangle, and coordinates per vertex
+PLANES_PER_FT = 2                    # wall planes are snapped to the nearest half foot
 GROUPS = {"brick_walls": "Brick walls", "wood_walls": "Wood walls", "windows_doors": "Windows and doors",
           "sunroom": "Sunroom", "basement_walls": "Basement walls", "basement_floor": "Basement floor"}
 SIDE_LABELS = {"front": "Front", "right": "Right", "back": "Back", "left": "Left"}
@@ -109,6 +111,48 @@ def display_meshes(hm: G.HouseModel, phase: str, config_path=G.DEFAULT_PATH) -> 
     return {k: _cm(v) for k, v in keyed.items()}
 
 
+def wall_strips(hm: G.HouseModel, phase: str, meshes: dict, config_path=G.DEFAULT_PATH) -> list[list]:
+    """Outer wall area split into one-foot strips along each wall, per floor, so a room drawn on the plan can
+    take the walls it touches: rows of [floor, side, plane_ft, u_ft, element key, area_ft2, boundary]. plane is
+    the wall's position across its normal (depth from the street face for front and back, x for the sides) and u
+    the position along it, both in the opening schedule's feet. Area comes from points sampled on the faces.
+    boundary says which envelope element of the key the strip belongs to, by the rule the openings use: the
+    front wall behind an unheated sunroom loses heat into the sunroom, the rest to outdoors."""
+    import trimesh
+    b = G.building(hm, phase, config_path)
+    bands = ((1, b.first_floor_ft, b.second_floor_ft), (2, b.second_floor_ft, float("inf")))
+    acc: dict[tuple, float] = {}
+    for key, flat in meshes.items():
+        if not key.startswith(("masonry:", "wood:", "sunroom:")):
+            continue
+        side = key.split(":")[1]
+        tri = np.asarray(flat, float).reshape(-1, CORNERS, CORNERS) / CM_PER_M
+        mesh = trimesh.Trimesh(tri.reshape(-1, CORNERS), np.arange(len(tri) * CORNERS).reshape(-1, CORNERS), process=False)
+        count = max(1, int(np.ceil(mesh.area * hm.display.wall_samples_per_m2)))
+        pts, _ = trimesh.sample.sample_surface(mesh, count, seed=len(key))
+        weight = mesh.area / G.M2_PER_FT2 / count
+        ft = pts / G.M_PER_FT
+        along = ft[:, 0] if side in ("front", "back") else -ft[:, 2]
+        across = -ft[:, 2] if side in ("front", "back") else ft[:, 0]
+        for (u, plane, a, c, y) in zip(np.floor(along), np.round(across * PLANES_PER_FT) / PLANES_PER_FT, along, across, ft[:, 1]):
+            floor = next((f for f, lo, hi in bands if lo <= y < hi), None)
+            if floor is not None:
+                k = (floor, side, float(plane), float(u), key, _strip_boundary(hm, b, phase, key, c, a, y))
+                acc[k] = acc.get(k, 0.0) + weight
+    return [[f, side, plane, u, key, _r(a), bound] for (f, side, plane, u, key, bound), a in sorted(acc.items())]
+
+
+def _strip_boundary(hm: G.HouseModel, b, phase: str, key: str, plane: float, u: float, y_ft: float) -> str:
+    """plane, u and y are the sampled point's own position in feet, not the strip's rounded one."""
+    s = hm.sunroom
+    if key.startswith("sunroom:"):
+        return G.SUNROOM_OUTDOORS
+    tol = G.PLANE_TOLERANCE_FT
+    divider = (key.endswith(":front") and abs(plane - s.depth_ft) <= tol and s.left_ft - tol <= u <= s.right_ft + tol
+               and y_ft < b.first_floor_ft + s.ceiling_ft)
+    return G.HOUSE_SUNROOM if divider and not s.heated[phase] else G.OUTDOORS
+
+
 def sun_paths(hm: G.HouseModel) -> list[dict]:
     """Sun altitude and compass azimuth through each display date, for arcs over the house."""
     import pvlib
@@ -131,13 +175,19 @@ def house_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH) -> dict:
         b = G.building(hm, phase, config_path)
         x0, z0 = b.roof["centre_xz"]
         width, length = b.roof["shell_m"]
+        meshes = display_meshes(hm, phase, config_path)
         phases[phase] = dict(
-            meshes=display_meshes(hm, phase, config_path),
+            meshes=meshes,
             openings=[dict(name=o.name, side=o.side, kind=o.kind, boundary=o.boundary, area_ft2=_r(o.area_ft2), sill_ft=_r(o.sill_ft),
+                           plane_ft=_r((-o.origin[2] if o.side in ("front", "back") else o.origin[0]) / G.M_PER_FT),
+                           u_mid_ft=_r(((o.origin[0] if o.side in ("front", "back") else -o.origin[2]) + o.width_m / 2 * (1 if o.side in ("front", "back") else 1)) / G.M_PER_FT),
                            origin=[_r(v) for v in o.origin], along=list(o.along), width_m=_r(o.width_m), height_m=_r(o.height_m))
                       for o in b.openings],
             basement=dict(footprint_m=[[_r(x0 - width / 2), _r(z0 - length / 2)], [_r(x0 + width / 2), _r(z0 + length / 2)]],
                           first_floor_m=_r(b.first_floor_ft * G.M_PER_FT)),
+            floors=[dict(level=level, floor_ft=_r(h), cut_ft=_r(h + hm.display.plan_cut_above_floor_ft))
+                    for level, h in ((1, b.first_floor_ft), (2, b.second_floor_ft))],
+            wall_strips=wall_strips(hm, phase, meshes, config_path),
             heated_sunroom=hm.sunroom.heated[phase])
     b = G.building(hm, hm.phase.installed, config_path)
     around = G.surroundings_mesh(hm, b, config_path)
@@ -275,7 +325,7 @@ def rooms_snapshot(cfg, system: dict, learners: list, truth: dict | None = None)
                 needs.append(dict(kind="single_zone_hours", have=int(s["single_zone_hours"][r]), need=t.min_single_zone_hours))
             if s["ua_relative_width"][r] > t.publish_max_relative_width:
                 needs.append(dict(kind="interval_width", have=_r(s["ua_relative_width"][r]), need=t.publish_max_relative_width))
-            room = dict(id=r, name=names.get(r, r), emitter_type=etype, nights=int(lr.nights),
+            room = dict(id=r, name=names.get(r, r), emitter_type=etype, emitter_exponent=_r(n), nights=int(lr.nights),
                         ua=dict(mean=_r(s["mean"]["UA"][r]), lo=_r(s["lo"]["UA"][r]), hi=_r(s["hi"]["UA"][r])),
                         ua_relative_width=_r(s["ua_relative_width"][r]), published=bool(s["ua_published"][r]),
                         single_zone_hours=int(s["single_zone_hours"][r]),

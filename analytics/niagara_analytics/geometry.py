@@ -172,6 +172,8 @@ class Display(Strict):
     design_outdoor_f: float
     sun_path_dates: list[str]
     sun_path_step_minutes: int = Field(gt=0)
+    plan_cut_above_floor_ft: float = Field(gt=0)
+    wall_samples_per_m2: int = Field(gt=0)
 
 
 class HouseModel(Strict):
@@ -301,6 +303,7 @@ class Building:
         read = lambda name: json.loads((self.folder / name).read_text())
         checks = read(GEOMETRY_CHECKS)["parameters"]
         self.first_floor_ft = checks["first_floor_ft"]
+        self.second_floor_ft = checks["second_floor_ft"]
         self.masonry_wall_ft = checks["masonry_wall_ft"]
         heated = cfg.sunroom.heated[phase]
         self.openings = [Opening(o["name"], o["side"], o["type"], _boundary(o, cfg.sunroom, heated, self.first_floor_ft),

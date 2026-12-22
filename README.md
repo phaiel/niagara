@@ -105,16 +105,26 @@ The system map now defaults to conceptual primary/secondary circuits with paired
 
 ## House page and analytics snapshots
 
-The House page (rail icon: house) draws the 3D model of the house, coloured by heat loss per square foot at design conditions or by January sun through each window. The basement shows below grade through a cut in the ground, and neighbouring buildings appear as ghosted volumes. Clicking a wall, window or the basement opens the inspector with its area, U-value, UA and share, and for windows the solar gain with and without shading. The side column shows heat loss by element, and a what-if card switches each unknown (basement insulation, foundation, basement depth, windows, wood-wall cavity) between its options with the resulting total beside each. The cards below show sun by facade and the learned rooms with their intervals and what each room still needs before it publishes.
+The House page (rail icon: house) opens on the Rooms layer: the 3D model cut away above the chosen floor, each room's outline coloured by its heat call (heating with the valve proven open, calling while the valve is not yet proven, satisfied, or no reading), radiators drawn where they hang and turning hot when their valve opens, and radiant floors drawn as a loop. Each room's label shows its temperature and setpoint. The side column says how many rooms are calling, what each manifold meter reads, and, for every room, the heat going in against the heat it is losing at today's outdoor temperature. The card under the view ranks the rooms by heat loss on the design day and gives the mean water temperature each one needs then; the room needing the hottest water sets the lowest supply temperature that keeps the whole house warm.
 
-The page computes nothing. The analytics package writes versioned snapshots and the API serves the newest per kind:
+Per-room numbers, all computed in the page from the model, the live values and the snapshots:
+
+- **Heat in** is the manifold meter's reading shared among the rooms whose valves are proven open, in proportion to each room's emitter output at the current mean water temperature when the learner knows every open room's emitters, and evenly until then. When the meter and the emitters disagree by more than 15%, the inspector says so.
+- **Heat loss** is the learner's UA for the room when it has one (marked Learned or Learning), otherwise the walls, windows and doors the room's outline touches in the house snapshot, with the envelope's U-values for the assumptions under What if (marked Modelled). Modelled rooms leave out the roof, interior floors and air leakage. A wall into the unheated sunroom counts with the ISO 13789 factor b.
+- **Water needed at design** solves the room's emitter law, output = K·(mean water − room)^n, for the design-day loss.
+
+Room outlines and radiator positions live in the model: `rooms[].meta.plan` is `{floor, rects_ft: [[x0, d0, x1, d1], ...]}` and an emitter asset's `meta.plan` is `{units: [{floor, wall, x_ft, d_ft, length_ft}]}` or `{radiant: true}`, in feet with x from the left (south) wall and d back from the street face, the frame of the opening schedule. The shipped layout is provisional, drawn from the window positions; **Edit layout** in a room's inspector lets you drag the outline on the floor (Shift adds a part for an L-shaped room) and click to place radiators, then saves with `PATCH /api/rooms/{id}` and `PATCH /api/assets/{id}`. In Live mode on the NAS the save needs the local admin token; in Simulation and Recorded modes the edit is validated and applies to the open page only.
+
+The Heat loss and Sun layers draw the same model coloured by heat loss per square foot at design conditions or by January sun through each window. The basement shows below grade through a cut in the ground, and neighbouring buildings appear as ghosted volumes. Clicking a wall, window or the basement opens the inspector with its area, U-value, UA and share, and for windows the solar gain with and without shading. The side column shows heat loss by element, and a what-if card switches each unknown (basement insulation, foundation, basement depth, windows, wood-wall cavity) between its options with the resulting total beside each. The cards below show sun by facade and the learned rooms with their intervals and what each room still needs before it publishes.
+
+The physics stays in the analytics package. The page looks values up in versioned snapshots, and the per-room numbers above are sums and shares of those values and the live readings. The analytics package writes the snapshots and the API serves the newest per kind:
 
 | Kind | Contents | Written by |
 | --- | --- | --- |
-| `house` | Display surfaces per phase, each tagged with its envelope element; openings; basement footprint and depths; neighbours; sun paths | `python -m niagara_analytics snapshot` |
+| `house` | Display surfaces per phase, each tagged with its envelope element; openings with their wall position; floors and cut heights; outer walls in one-foot strips per floor with their element and boundary; basement footprint and depths; neighbours; sun paths | `python -m niagara_analytics snapshot` |
 | `envelope` | Every heat path per phase, tabulated over the unknowns it depends on, and the total by group for every combination | same |
 | `solar` | Solar heat per window for a weather period: open sky, self-shaded, with neighbours | same, with `--weather` |
-| `rooms` | The learner's per-room heat loss, emitter output, evidence and what each room needs to publish | same, with `--learner-state` |
+| `rooms` | The learner's per-room heat loss, emitter output and exponent, evidence and what each room needs to publish | same, with `--learner-state` |
 
 - `GET /api/analytics_snapshots` lists the latest of each kind, and `GET /api/analytics_snapshots/{kind}` returns one with its data. Both are in the OpenAPI contract.
 - Migration `004_analytics.sql` adds the `analytics_snapshot` table. Rows are appended, so earlier results stay. `--database CONNINFO` writes there, and until it has a kind the API serves the copy bundled in `dist/analytics/`.

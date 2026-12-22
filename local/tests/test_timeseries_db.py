@@ -128,6 +128,26 @@ class TimeseriesMigrationTests(unittest.TestCase):
         with self.assertRaises(self.psycopg.errors.CheckViolation), self.psycopg.connect(self.dsn) as c:
             c.execute("INSERT INTO analytics_snapshot VALUES ('rooms', now(), 'simulation', 1, '{}')")
 
+    def test_07_room_layout_persists(self):
+        """A room outline drawn on the House page is saved as the room's metadata, in the model document the
+        server reads and in the room table Grafana joins, and an emitter's radiator positions the same way."""
+        import mutations
+        from psycopg.rows import dict_row
+        m = json.loads((pathlib.Path(__file__).resolve().parents[1] / "config" / "system.json").read_text())
+        plan = {"floor": 1, "rects_ft": [[0, 22, 15, 36]], "provisional": False, "basis": "Drawn on the House page"}
+        units = {"units": [{"floor": 1, "wall": "left", "x_ft": 0.5, "d_ft": 30, "length_ft": 3}], "provisional": False}
+        with self.psycopg.connect(self.dsn, row_factory=dict_row) as c:
+            room = mutations.candidate(m, "rooms", "room_dining", {"floor": "First floor", "metadata": {"plan": plan}}, "PATCH")
+            mutations.persist(c, m, "rooms", room, "PATCH")
+            m = c.execute("SELECT document FROM model_configuration WHERE id=1").fetchone()["document"]
+            emitter = mutations.candidate(m, "assets", "emit_dining", {"metadata": {**next(a for a in m["assets"] if a["id"] == "emit_dining")["meta"], "plan": units}}, "PATCH")
+            mutations.persist(c, m, "assets", emitter, "PATCH")
+            doc = c.execute("SELECT document FROM model_configuration WHERE id=1").fetchone()["document"]
+            row = c.execute("SELECT floor, meta FROM room WHERE id='room_dining'").fetchone()
+        self.assertEqual(next(r for r in doc["rooms"] if r["id"] == "room_dining")["meta"]["plan"], plan)
+        self.assertEqual(next(a for a in doc["assets"] if a["id"] == "emit_dining")["meta"]["plan"], units)
+        self.assertEqual((row["floor"], row["meta"]["plan"]), ("First floor", plan))
+
 
 if __name__ == "__main__":
     unittest.main()

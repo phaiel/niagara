@@ -196,7 +196,33 @@
         "y": 51,
         "description": "3 cast-iron radiator(s)",
         "count": 3,
-        "manifold": "radman"
+        "manifold": "radman",
+        "plan": {
+          "units": [
+            {
+              "floor": 1,
+              "x_ft": 7.75,
+              "d_ft": 10.0,
+              "wall": "front",
+              "length_ft": 3.5
+            },
+            {
+              "floor": 1,
+              "x_ft": 27.6,
+              "d_ft": 12.7,
+              "wall": "right",
+              "length_ft": 3.0
+            },
+            {
+              "floor": 1,
+              "x_ft": 24.0,
+              "d_ft": 10.0,
+              "wall": "front",
+              "length_ft": 3.0
+            }
+          ],
+          "provisional": true
+        }
       }
     },
     {
@@ -231,7 +257,19 @@
         "y": 130,
         "description": "1 cast-iron radiator(s)",
         "count": 1,
-        "manifold": "radman"
+        "manifold": "radman",
+        "plan": {
+          "units": [
+            {
+              "floor": 1,
+              "x_ft": 1.15,
+              "d_ft": 29.2,
+              "wall": "left",
+              "length_ft": 4.0
+            }
+          ],
+          "provisional": true
+        }
       }
     },
     {
@@ -266,7 +304,19 @@
         "y": 209,
         "description": "1 cast-iron radiator(s)",
         "count": 1,
-        "manifold": "radman"
+        "manifold": "radman",
+        "plan": {
+          "units": [
+            {
+              "floor": 2,
+              "x_ft": 14.4,
+              "d_ft": 10.0,
+              "wall": "front",
+              "length_ft": 3.5
+            }
+          ],
+          "provisional": true
+        }
       }
     },
     {
@@ -301,7 +351,19 @@
         "y": 288,
         "description": "1 cast-iron radiator(s)",
         "count": 1,
-        "manifold": "radman"
+        "manifold": "radman",
+        "plan": {
+          "units": [
+            {
+              "floor": 2,
+              "x_ft": 2.4,
+              "d_ft": 30.5,
+              "wall": "left",
+              "length_ft": 3.5
+            }
+          ],
+          "provisional": true
+        }
       }
     },
     {
@@ -336,7 +398,19 @@
         "y": 367,
         "description": "1 cast-iron radiator(s)",
         "count": 1,
-        "manifold": "radman"
+        "manifold": "radman",
+        "plan": {
+          "units": [
+            {
+              "floor": 2,
+              "x_ft": 26.4,
+              "d_ft": 30.0,
+              "wall": "right",
+              "length_ft": 3.5
+            }
+          ],
+          "provisional": true
+        }
       }
     },
     {
@@ -371,7 +445,19 @@
         "y": 446,
         "description": "1 cast-iron radiator(s)",
         "count": 1,
-        "manifold": "radman"
+        "manifold": "radman",
+        "plan": {
+          "units": [
+            {
+              "floor": 1,
+              "x_ft": 27.6,
+              "d_ft": 38.65,
+              "wall": "right",
+              "length_ft": 3.0
+            }
+          ],
+          "provisional": true
+        }
       }
     },
     {
@@ -406,7 +492,11 @@
         "y": 525,
         "description": "1 radiant area",
         "count": 1,
-        "manifold": "ufman"
+        "manifold": "ufman",
+        "plan": {
+          "radiant": true,
+          "provisional": true
+        }
       }
     },
     {
@@ -441,7 +531,11 @@
         "y": 604,
         "description": "1 radiant area",
         "count": 1,
-        "manifold": "ufman"
+        "manifold": "ufman",
+        "plan": {
+          "radiant": true,
+          "provisional": true
+        }
       }
     }
   ],
@@ -1906,56 +2000,168 @@
       "id": "room_living",
       "name": "Living room",
       "floor": "First floor",
-      "meta": {},
+      "meta": {
+        "plan": {
+          "floor": 1,
+          "rects_ft": [
+            [
+              0,
+              8.83,
+              28.75,
+              22.5
+            ]
+          ],
+          "provisional": true,
+          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
+        }
+      },
       "provisional": true
     },
     {
       "id": "room_dining",
       "name": "Dining room",
       "floor": "First floor",
-      "meta": {},
+      "meta": {
+        "plan": {
+          "floor": 1,
+          "rects_ft": [
+            [
+              0,
+              22.5,
+              15,
+              37
+            ]
+          ],
+          "provisional": true,
+          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
+        }
+      },
       "provisional": true
     },
     {
       "id": "room_bed1",
       "name": "Bedroom A",
       "floor": "Second floor",
-      "meta": {},
+      "meta": {
+        "plan": {
+          "floor": 2,
+          "rects_ft": [
+            [
+              0,
+              8.83,
+              28.75,
+              24
+            ]
+          ],
+          "provisional": true,
+          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
+        }
+      },
       "provisional": true
     },
     {
       "id": "room_bed2",
       "name": "Bedroom B",
       "floor": "Second floor",
-      "meta": {},
+      "meta": {
+        "plan": {
+          "floor": 2,
+          "rects_ft": [
+            [
+              0,
+              24,
+              14.4,
+              40
+            ]
+          ],
+          "provisional": true,
+          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
+        }
+      },
       "provisional": true
     },
     {
       "id": "room_bed3",
       "name": "Bedroom C",
       "floor": "Second floor",
-      "meta": {},
+      "meta": {
+        "plan": {
+          "floor": 2,
+          "rects_ft": [
+            [
+              14.4,
+              24,
+              28.75,
+              40
+            ]
+          ],
+          "provisional": true,
+          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
+        }
+      },
       "provisional": true
     },
     {
       "id": "room_other_ci",
       "name": "Other radiator room",
-      "floor": "Unassigned",
-      "meta": {},
+      "floor": "First floor",
+      "meta": {
+        "plan": {
+          "floor": 1,
+          "rects_ft": [
+            [
+              15,
+              37,
+              28.75,
+              50.5
+            ]
+          ],
+          "provisional": true,
+          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
+        }
+      },
       "provisional": true
     },
     {
       "id": "room_warmboard",
       "name": "Warmboard area",
       "floor": "First floor",
-      "meta": {},
+      "meta": {
+        "plan": {
+          "floor": 1,
+          "rects_ft": [
+            [
+              15,
+              22.5,
+              28.75,
+              37
+            ]
+          ],
+          "provisional": true,
+          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
+        }
+      },
       "provisional": true
     },
     {
       "id": "room_bath",
       "name": "Mortar-bed bathroom",
-      "floor": "Unassigned",
-      "meta": {},
+      "floor": "First floor",
+      "meta": {
+        "plan": {
+          "floor": 1,
+          "rects_ft": [
+            [
+              9.5,
+              40,
+              15,
+              50.5
+            ]
+          ],
+          "provisional": true,
+          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
+        }
+      },
       "provisional": true
     }
   ],
