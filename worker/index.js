@@ -57,15 +57,22 @@ async function history(env,url,registry){
  const rs=await rows(env,`SELECT CAST(time / ? AS INTEGER)*? AS bucket,signal_id,${expr} AS value,COUNT(*) AS samples FROM observation WHERE time>=? AND time<=? AND quality IN ('good','estimated') AND signal_id IN (${ids.map(()=>'?').join(',')}) GROUP BY bucket,signal_id ORDER BY bucket`,width,width,begin,end,...ids);const series={};
  for(const r of rs)(series[r.signal_id]??=[]).push({time:iso(r.bucket),value:r.value,samples:r.samples});return {series,bucket_seconds:width/1000,aggregate,from:iso(begin),to:iso(end)}
 }
+// Pure, storage-independent burner/pump cycle inference. Shared contract: tests/contract-vectors.json#cycles.
+function inferCycles(rs,profile){
+ const {state_signal:active,counter_signal:counter,max_gap_seconds,short_seconds}=profile;
+ let old=null,start=null,oldStarts=null,cs=[];const pairs=new Map();
+ for(const r of [...rs].sort((x,y)=>x.time-y.time)){if(!pairs.has(r.time))pairs.set(r.time,{});pairs.get(r.time)[r.signal_id]=r}
+ for(const [at,r] of pairs){const av=r[active],st=counter?r[counter]:null,a=av?.quality==='good'?getVal(av):null,n=st?.quality==='good'?getVal(st):null;const delta=typeof n==='number'&&typeof oldStarts==='number'?n-oldStarts:null;
+ const gap=!old||a===null||old.a===null||at-old.at>max_gap_seconds*1000||Boolean(counter&&(delta===null||delta<0||delta>1||(delta===1&&old.a===a)));
+ if(gap){if(start)cs.push({...start,stop_time:iso(at),duration_seconds:null,completeness:'gap'});start=a===true?{start_time:iso(at),completeness:'partial'}:null}else if(a===true&&old.a===false){start={start_time:iso(at),completeness:'observed'}}else if(a===false&&old.a===true&&start){cs.push({...start,stop_time:iso(at),duration_seconds:start.completeness==='observed'?(at-Date.parse(start.start_time))/1000:null});start=null}old={a,at};oldStarts=n}
+ if(start)cs.push({...start,stop_time:null,duration_seconds:null});const observed=cs.filter(c=>c.completeness==='observed'&&c.duration_seconds!=null);
+ return {profile:profile.id,cycles:cs.reverse().slice(0,200),summary:{count:observed.length,avg_minutes:observed.length?observed.reduce((a,b)=>a+b.duration_seconds,0)/60/observed.length:null,short_cycles:observed.filter(c=>c.duration_seconds<short_seconds).length}}
+}
 async function cycles(env,profileId='burner',hours=168,model){
  const profile=(model.interval_profiles||[]).find(p=>p.id===profileId);if(!profile)return null;
- const {state_signal:active,counter_signal:counter,max_gap_seconds,short_seconds}=profile,ids=[active,...(counter?[counter]:[])],since=Date.now()-Math.max(1,Math.min(168,Number(hours)||168))*3600000;
+ const {state_signal:active,counter_signal:counter}=profile,ids=[active,...(counter?[counter]:[])],since=Date.now()-Math.max(1,Math.min(168,Number(hours)||168))*3600000;
  const rs=await rows(env,`SELECT * FROM observation WHERE time>=? AND signal_id IN (${ids.map(()=>'?').join(',')}) ORDER BY time`,since,...ids);
- let old=null,start=null,oldStarts=null,cs=[];const pairs=new Map();for(const r of rs){if(!pairs.has(r.time))pairs.set(r.time,{});pairs.get(r.time)[r.signal_id]=r}
- for(const [at,r] of pairs){const av=r[active],st=r[counter],a=av?.quality==='good'?getVal(av):null,n=st?.quality==='good'?getVal(st):null;const delta=typeof n==='number'&&oldStarts!==null?n-oldStarts:null;
- const gap=!old||a===null||old.a===null||at-old.at>max_gap_seconds*1000||(counter&&(delta===null||delta<0||delta>1||(delta===1&&old.a===a)));
- if(gap){if(start)cs.push({...start,stop_time:iso(at),duration_seconds:null,completeness:'gap'});start=a===true?{start_time:iso(at),completeness:'partial'}:null}else if(a===true&&old.a===false){start={start_time:iso(at),completeness:'observed'}}else if(a===false&&old.a===true&&start){cs.push({...start,stop_time:iso(at),duration_seconds:start.completeness==='observed'?(at-Date.parse(start.start_time))/1000:null});start=null}old={a,at};oldStarts=n}
- if(start)cs.push({...start,stop_time:null,duration_seconds:null});const observed=cs.filter(c=>c.completeness==='observed'&&c.duration_seconds!=null);return {profile:profileId,cycles:cs.reverse().slice(0,200),summary:{count:observed.length,avg_minutes:observed.length?observed.reduce((a,b)=>a+b.duration_seconds,0)/60/observed.length:null,short_cycles:observed.filter(c=>c.duration_seconds<short_seconds).length}}
+ return inferCycles(rs,profile);
 }
 export default {async fetch(req,env){const url=new URL(req.url),path=url.pathname;try{
  if(path==='/api/oauth/start'&&req.method==='GET')return startOAuth(req,env,url);

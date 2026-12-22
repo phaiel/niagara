@@ -17,7 +17,8 @@ log=logging.getLogger("niagara")
 UTC=dt.timezone.utc
 def now(): return dt.datetime.now(UTC)
 def json_default(v):
-    if isinstance(v,(dt.datetime,dt.date)): return v.isoformat()
+    if isinstance(v,dt.datetime): return api.iso(v if v.tzinfo else v.replace(tzinfo=UTC))
+    if isinstance(v,dt.date): return v.isoformat()
     return str(v)
 DB=dict(host=os.getenv("DATABASE_HOST","db"),dbname=os.getenv("DATABASE_NAME","niagara"),
   user=os.getenv("DATABASE_USER","niagara"),password=os.getenv("DATABASE_PASSWORD",""))

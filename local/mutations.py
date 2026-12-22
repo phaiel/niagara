@@ -88,7 +88,7 @@ def persist(c,m,coll,record,method):
     from psycopg.types.json import Jsonb
     existing=next((x for x in m[coll] if x["id"]==record["id"]),None)
     if existing==record:return api.expand(coll,api.canonical(coll,record),{},m)
-    at=dt.datetime.now(dt.timezone.utc).isoformat()
+    at=api.iso(dt.datetime.now(dt.timezone.utc))
     record["created_at"]=existing.get("created_at") if existing else at
     record["updated_at"]=at
     next_model=copy.deepcopy(m)

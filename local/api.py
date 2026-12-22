@@ -16,11 +16,18 @@ def decode(s):
 def parse_time(v):
     d=dt.datetime.fromisoformat(v.replace("Z","+00:00"))
     return d.replace(tzinfo=UTC) if not d.tzinfo else d.astimezone(UTC)
-def iso(d):return d.astimezone(UTC).isoformat().replace("+00:00","Z") if d else None
+def iso(d):return d.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00","Z") if d else None
 def csv(s):return [x for x in (s or "").split(",") if x]
+# Shared numeric grammar (see tests/contract-vectors.json): optional sign, digits, optional fraction and exponent.
+NUMBER=re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
+def number(v):
+    if not isinstance(v,str) or not NUMBER.fullmatch(v.strip()):raise ValueError("not a decimal number")
+    n=float(v)
+    if not math.isfinite(n):raise ValueError("non-finite")
+    return n
 def context(name,q):
-    try:per=int(q.get("per_page",LIMITS["default_per_page"]))
-    except (TypeError,ValueError):per=0
+    raw=str(q.get("per_page",LIMITS["default_per_page"]))
+    per=int(raw) if re.fullmatch(r"\s*[+]?[0-9]+\s*",raw,re.ASCII) else 0
     if per<1 or per>LIMITS["max_per_page"]:fail("invalid_per_page","per_page must be between 1 and 100.","Choose a supported page size.")
     scope=compact([name,sorted([(k,v) for k,v in q.items() if k not in ("after_cursor","per_page")])])
     x=decode(q["after_cursor"]) if q.get("after_cursor") else None
@@ -53,13 +60,13 @@ def ranges(coll,q,anchor):
             relative.setdefault((field,op),{})[sub]=v;continue
         if sub:fail("invalid_range","Unexpected range nesting.","Use field[operator]=value.")
         try:
-            value=parse_time(v) if fields[field]=="datetime" else float(v)
+            value=parse_time(v) if fields[field]=="datetime" else number(v)
             if isinstance(value,float) and not math.isfinite(value):raise ValueError()
         except (ValueError,TypeError,OverflowError):fail("invalid_range","Invalid range value for "+field,"Use ISO 8601 dates or finite numbers.")
         out.append((field,op,value))
     for (field,op),r in relative.items():
         try:
-            n=float(r["amount"]);unit=r["unit"]
+            n=number(r["amount"]);unit=r["unit"]
             if not math.isfinite(n) or n<0 or unit not in CONTRACT["relative_units"]:raise ValueError()
             b=calendar_shift(anchor,n if op=="in_the_next" else -n,unit)
         except (ValueError,KeyError,OverflowError):fail("invalid_range","Invalid relative period.","Provide non-negative amount and documented unit.")
