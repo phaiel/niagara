@@ -1,0 +1,280 @@
+"""Rooms on the floor plans, the emitters that heat them and the plan drawing the House page shows.
+
+config/rooms_plan.toml holds the room outlines for each phase (from the architect's drawings), what heats each
+room, the room-load assumptions beyond the envelope model and the emitter rating library. This module validates it
+and draws the plans: each floor of each phase cut a few feet above the floor, as wall, partition, glass, fixture and
+stair outlines in the opening schedule's feet (x from the left wall, d back from the street face).
+
+The current model has no interior, so today's plan borrows the interior walls the renovation keeps from the
+renovated model and adds the walls it removes from the A1 demo plan.
+"""
+from __future__ import annotations
+import pathlib
+import tomllib
+from typing import Literal
+import numpy as np
+from pydantic import model_validator
+
+from . import geometry as G
+
+DEFAULT_PATH = pathlib.Path(__file__).resolve().parents[1] / "config" / "rooms_plan.toml"
+PLAN_DECIMALS = 2
+SIMPLIFY_FT = 0.03                   # drop plan vertices that move an outline less than this
+MIN_AREA_FT2 = 0.05                  # slivers smaller than this are section noise
+WALL_NODES = ("Masonry - ", "Wood - ")
+GLASS_NODE = "Window and door glazing"
+PARTITION_NODE = "Interior partitions"
+LEVELS = (1, 2)
+MIN_HULL_POINTS = 3                  # an outline needs three points
+BAND_REACH_FT = 1000.0               # wider than the house, so a band clips only in depth
+
+
+class Retained(G.Strict):
+    level: int
+    d_ft: tuple[float, float]
+
+
+class Polyline(G.Strict):
+    level: int
+    points: list[tuple[float, float]]
+
+    @model_validator(mode="after")
+    def _two_points(self):
+        if len(self.points) < 2:
+            raise ValueError("a wall needs at least two points")
+        return self
+
+
+class PlanConfig(G.Strict):
+    source: str
+    cut_above_floor_ft: float
+    fixtures_above_floor_ft: float
+    stairs: list[str]
+    fixtures: list[str]
+    retained: list[Retained]
+    removed_walls: list[Polyline]
+
+
+class Room(G.Strict):
+    phase: str
+    id: str
+    level: int
+    rects_ft: list[tuple[float, float, float, float]]
+    zone: str | None = None
+    name: str | None = None
+    emitters: Literal["zone"] | None = None
+    radiant: str | None = None
+    heated: bool = True
+    note: str | None = None
+
+    @model_validator(mode="after")
+    def _check(self):
+        if not self.rects_ft:
+            raise ValueError(f"room {self.id} has no outline")
+        for x0, d0, x1, d1 in self.rects_ft:
+            if not (x0 < x1 and d0 < d1):
+                raise ValueError(f"room {self.id}: rectangles run from the smaller to the larger corner")
+        if not (self.zone or self.name):
+            raise ValueError(f"room {self.id} needs a zone or a name")
+        if self.emitters and not self.zone:
+            raise ValueError(f"room {self.id} keeps a zone's emitters but names no zone")
+        if self.emitters and self.radiant:
+            raise ValueError(f"room {self.id}: either the zone's emitters or a planned radiant floor")
+        if self.level not in LEVELS:
+            raise ValueError(f"room {self.id}: level must be one of {LEVELS}")
+        return self
+
+
+class LoadPhase(G.Strict):
+    air_changes_per_hour: float
+    ceiling_u: float
+
+
+class Loads(G.Strict):
+    air_btu_per_ft3_f: float
+    ceiling_height_ft: dict[str, float]
+    ceiling_levels: list[int]
+    current: LoadPhase
+    renovated: LoadPhase
+
+
+class EmitterType(G.Strict):
+    label: str
+    exponent: float
+    basis: Literal["edr_table", "edr", "rated_w_dt50", "per_ft_180", "rated_btuh"]
+    table: str | None = None
+
+
+class RatingPoints(G.Strict):
+    dt50_mean_water_f: float
+    dt50_room_f: float
+    per_ft_mean_water_f: float
+    per_ft_room_f: float
+    watts_to_btuh: float
+
+
+class RadiantProduct(G.Strict):
+    label: str
+    panel_r: float
+    cover_r: float
+    coverage: float
+    max_floor_f: float
+
+
+class Emitters(G.Strict):
+    edr_btuh_per_ft2: float
+    edr_mean_water_f: float
+    edr_room_f: float
+    old_rule_btuh_per_edr_per_f: float
+    radiator_drop_f: float
+    radiant_drop_f: float
+    surface_r: float
+    types: dict[str, EmitterType]
+    rating_points: RatingPoints
+    edr_per_section: dict[str, dict[str, dict[str, float]]]
+    derate: dict[str, dict[str, float]]
+    radiant: dict[str, RadiantProduct]
+
+    @model_validator(mode="after")
+    def _tables(self):
+        for name, t in self.types.items():
+            if t.basis == "edr_table" and t.table not in self.edr_per_section:
+                raise ValueError(f"emitter type {name} reads EDR table {t.table!r}, which is not defined")
+        return self
+
+
+class Design(G.Strict):
+    default_supply_f: dict[str, float]
+    supply_range_f: tuple[float, float]
+    margin_tight: float
+
+
+class RoomsPlan(G.Strict):
+    plan: PlanConfig
+    room: list[Room]
+    loads: Loads
+    emitters: Emitters
+    design: Design
+
+    @model_validator(mode="after")
+    def _rooms(self):
+        seen = set()
+        for r in self.room:
+            if (r.phase, r.id) in seen:
+                raise ValueError(f"room {r.id} appears twice in {r.phase}")
+            seen.add((r.phase, r.id))
+            if r.radiant and r.radiant not in self.emitters.radiant:
+                raise ValueError(f"room {r.id}: radiant product {r.radiant!r} is not in [emitters.radiant]")
+        return self
+
+
+def load(path: str | pathlib.Path = DEFAULT_PATH) -> RoomsPlan:
+    return RoomsPlan.model_validate(tomllib.loads(pathlib.Path(path).read_text()))
+
+
+# ----------------------------------------------------------------------------------------------- drawing
+def _to_ft(points3d: np.ndarray) -> np.ndarray:
+    return np.column_stack([points3d[:, 0] / G.M_PER_FT, -points3d[:, 2] / G.M_PER_FT])
+
+
+def _section_polygons(meshes, height_ft: float):
+    """Closed outlines where a horizontal plane at height_ft cuts the meshes, as shapely polygons with holes. Each
+    mesh is cut on its own: a wall layer is a closed solid, so its cut is a ring, and rings from different layers
+    would confuse the inside-outside test if cut together."""
+    import trimesh
+    from shapely.ops import unary_union
+    polys = []
+    for mesh in meshes:
+        cut = mesh.section(plane_origin=[0.0, height_ft * G.M_PER_FT, 0.0], plane_normal=[0.0, 1.0, 0.0])
+        if cut is None:
+            continue
+        flat = trimesh.path.Path2D(entities=cut.entities.copy(), vertices=_to_ft(cut.vertices))
+        polys += [p for p in flat.polygons_full if p.area > MIN_AREA_FT2]
+    return unary_union(polys) if polys else None
+
+
+def _section_lines(meshes, height_ft: float) -> list[list[float]]:
+    import trimesh
+    if not meshes:
+        return []
+    cut = trimesh.util.concatenate(meshes).section(plane_origin=[0.0, height_ft * G.M_PER_FT, 0.0], plane_normal=[0.0, 1.0, 0.0])
+    if cut is None:
+        return []
+    return [_flat(_to_ft(d)) for d in cut.discrete if len(d) > 1]
+
+
+def _flat(points) -> list[float]:
+    return [round(float(v), PLAN_DECIMALS) for p in points for v in p]
+
+
+def _rings(geom) -> list[list[list[float]]]:
+    """Polygons as lists of rings (exterior first), each ring a flat [x, d, x, d, ...] list."""
+    if geom is None or geom.is_empty:
+        return []
+    geom = geom.simplify(SIMPLIFY_FT)
+    polys = list(geom.geoms) if hasattr(geom, "geoms") else [geom]
+    return [[_flat(p.exterior.coords)] + [_flat(i.coords) for i in p.interiors] for p in polys if p.area > MIN_AREA_FT2]
+
+
+def _in_band(geom, band):
+    from shapely.geometry import box
+    return None if geom is None else geom.intersection(box(-BAND_REACH_FT, band[0], BAND_REACH_FT, band[1]))
+
+
+def _hull(meshes, lo_ft: float, hi_ft: float):
+    """Footprint of the stair treads between two heights: the hull of each connected piece, so an L-shaped stair
+    keeps its turn."""
+    from shapely.geometry import MultiPoint
+    from shapely.ops import unary_union
+    hulls = []
+    for mesh in meshes:
+        for m in mesh.split(only_watertight=False):
+            v = m.vertices[(m.vertices[:, 1] >= lo_ft * G.M_PER_FT) & (m.vertices[:, 1] <= hi_ft * G.M_PER_FT)]
+            if len(v) >= MIN_HULL_POINTS:
+                hulls.append(MultiPoint(_to_ft(v)).convex_hull)
+    return unary_union(hulls) if hulls else None
+
+
+def plan_drawing(hm: G.HouseModel, plan: RoomsPlan, phase: str, config_path=G.DEFAULT_PATH) -> dict:
+    """Each floor of one phase cut plan_cut_above_floor_ft above the floor: walls and partitions as filled
+    polygons, glass and fixtures as lines, stairs as outlines."""
+    b = G.building(hm, phase, config_path)
+    own_interior = bool(b.node_meshes(PARTITION_NODE))
+    inside = b if own_interior else G.building(hm, "renovated", config_path)
+    floors = {1: b.first_floor_ft, 2: b.second_floor_ft}
+    walls_meshes = [m for prefix in WALL_NODES for m in b.node_meshes(prefix)]
+    glass_meshes = b.node_meshes(GLASS_NODE)
+    out = {}
+    for level, floor in floors.items():
+        cut = floor + plan.plan.cut_above_floor_ft
+        below = floors.get(level - 1)
+        low = floor + plan.plan.fixtures_above_floor_ft
+        walls = _section_polygons(walls_meshes, cut)
+        partitions = _section_polygons(inside.node_meshes(PARTITION_NODE), cut)
+        fixture_meshes = [m for name in inside.scene.graph.nodes_geometry if any(k in name for k in plan.plan.fixtures)
+                          for m in inside.node_meshes(name)]
+        stair_meshes = [m for name in plan.plan.stairs for m in inside.node_meshes(name)]
+        fixtures = _section_lines(fixture_meshes, low)
+        stairs = _hull(stair_meshes, floor - (floor - below) / 2 if below is not None else floor, cut)
+        removed = []
+        if not own_interior:
+            bands = [r.d_ft for r in plan.plan.retained if r.level == level]
+            from shapely.ops import unary_union
+            keep = lambda g: unary_union([_in_band(g, band) for band in bands]) if g is not None and bands else None
+            partitions = keep(partitions)
+            fixtures = [f for f in fixtures if any(band[0] <= v <= band[1] for band in bands for v in f[1::2])]
+            removed = [_flat(w.points) for w in plan.plan.removed_walls if w.level == level]
+        out[str(level)] = dict(floor_ft=round(floor, PLAN_DECIMALS), cut_ft=round(cut, PLAN_DECIMALS),
+                               walls=_rings(walls), partitions=_rings(partitions), stairs=_rings(stairs),
+                               glass=_section_lines(glass_meshes, cut), fixtures=fixtures, drawn_walls=removed)
+    return out
+
+
+def rooms_for(plan: RoomsPlan, phase: str) -> list[dict]:
+    return [r.model_dump(exclude_none=True) for r in plan.room if r.phase == phase]
+
+
+def library(plan: RoomsPlan) -> dict:
+    """What the page needs to rate emitters and size room loads, passed through unchanged."""
+    return dict(source=plan.plan.source, loads=plan.loads.model_dump(), emitters=plan.emitters.model_dump(),
+                design=plan.design.model_dump())

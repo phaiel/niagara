@@ -21,6 +21,7 @@ import pathlib
 import numpy as np
 import pandas as pd
 from . import geometry as G
+from . import rooms_plan as RP
 
 SCHEMA_VERSION = 1
 KINDS = ("house", "envelope", "solar", "rooms")
@@ -168,8 +169,9 @@ def sun_paths(hm: G.HouseModel) -> list[dict]:
     return out
 
 
-def house_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH) -> dict:
+def house_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH, plan_path=RP.DEFAULT_PATH) -> dict:
     bearings = G.facade_azimuths(hm)
+    plan = RP.load(plan_path)
     phases = {}
     for phase in hm.phase.compare:
         b = G.building(hm, phase, config_path)
@@ -188,7 +190,9 @@ def house_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH) -> dict:
             floors=[dict(level=level, floor_ft=_r(h), cut_ft=_r(h + hm.display.plan_cut_above_floor_ft))
                     for level, h in ((1, b.first_floor_ft), (2, b.second_floor_ft))],
             wall_strips=wall_strips(hm, phase, meshes, config_path),
-            heated_sunroom=hm.sunroom.heated[phase])
+            heated_sunroom=hm.sunroom.heated[phase],
+            plan=RP.plan_drawing(hm, plan, phase, config_path),
+            rooms=RP.rooms_for(plan, phase))
     b = G.building(hm, hm.phase.installed, config_path)
     around = G.surroundings_mesh(hm, b, config_path)
     north = G.enu_to_model(hm, 0.0, 1.0, 0.0)
@@ -200,7 +204,8 @@ def house_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH) -> dict:
         basement_depth_m={k: _r(v * G.M_PER_FT) for k, v in hm.unknowns.basement_depth_ft.items()},
         roof=dict(eave_m=_r(b.roof["eave_m"]), ridge_m=_r(b.roof["ridge_m"])),
         neighbours=_cm(around.triangles) if around is not None else [],
-        sun_paths=sun_paths(hm))
+        sun_paths=sun_paths(hm),
+        rooms_library=RP.library(plan))
 
 
 # ---------------------------------------------------------------------------------------------- envelope

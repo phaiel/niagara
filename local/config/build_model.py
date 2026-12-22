@@ -56,9 +56,9 @@ link("weather","data","boiler","outdoor_input","measurement",False)
 link("zvc","end_switch","boiler","heat_demand","control")
 link("zvcslave","expansion","zvc","expansion","control")
 zones=[("living","Living room","First floor","radman",3),("dining","Dining room","First floor","radman",1),
- ("bed1","Bedroom A","Second floor","radman",1),("bed2","Bedroom B","Second floor","radman",1),
- ("bed3","Bedroom C","Second floor","radman",1),("other_ci","Other radiator room","Unassigned","radman",1),
- ("warmboard","Warmboard area","First floor","ufman",1),("bath","Mortar-bed bathroom","Unassigned","ufman",1)]
+ ("bed1","Front bedroom","Second floor","radman",1),("bed2","Left bedroom","Second floor","radman",1),
+ ("bed3","Right bedroom","Second floor","radman",1),("other_ci","Rear room","First floor","radman",1),
+ ("warmboard","Laundry","First floor","ufman",1),("bath","First-floor bath","First floor","ufman",1)]
 for i,(z,name,floor,man,n) in enumerate(zones):
     y=20+i*79
     room="room_"+z;therm="therm_"+z;valve="valve_"+z;emit="emit_"+z

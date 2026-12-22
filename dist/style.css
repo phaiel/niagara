@@ -215,7 +215,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 .house-rooms .table td:first-child{white-space:normal}
 .house-main{display:flex;flex-direction:column;gap:var(--s3);min-width:0}
 /* House · Rooms layer: live heat call, heat in against heat loss, design-day demand, layout editing */
-.house-legend.rooms{width:auto;max-width:400px}.house-legend.rooms .legend-keys{margin-top:6px;flex-wrap:nowrap;gap:12px}.house-legend.rooms .legend-keys span{white-space:nowrap}
+.house-legend.rooms{width:auto;max-width:380px}.house-legend.rooms .legend-keys{margin-top:6px;flex-wrap:wrap;gap:6px 12px}.house-legend.rooms .legend-keys span{white-space:nowrap}
 .legend-keys i.rad{width:12px;height:7px;border-radius:1px;background:#8a9aa5;border-color:#6f7f89}
 .legend-keys i.rad.hot{background:#c24f1f;border-color:#963a10}
 .legend-keys i.loop{height:0;border:0;border-top:2px dashed #8a9aa5;border-radius:0}
@@ -261,3 +261,63 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 .drawer-section .house-field input{border:1px solid var(--hair-strong);border-radius:var(--r-sm);padding:6px 9px;min-height:32px;font-size:13px}
 .demand-legend{flex-direction:row;flex-wrap:wrap;gap:4px 14px}
 .flow-legend i.learned{background:#e36a34;height:8px}.flow-legend i.learning{background:repeating-linear-gradient(135deg,#e36a34 0 3px,#f8b38d 3px 6px);height:8px}.flow-legend i.modelled{background:#f8b38d;height:8px}
+/* House · plan view from the drawings, emitters and the design-day check */
+.house-stage.plan{display:flex;flex-direction:column;padding:12px 14px 8px;min-height:0;height:auto;position:relative;background:#fff}
+.house-stage.plan .house-legend.rooms{position:static;box-shadow:none;border:0;padding:0 150px 6px 0;max-width:none;width:auto;background:none}
+.house-stage.plan .house-legend.rooms .legend-keys{flex-wrap:wrap;gap:6px 14px}
+.house-stage.plan .house-hint{position:absolute;top:12px;right:14px;left:auto;bottom:auto}
+.house-legend .legend-keys i{border:1px solid transparent}
+.house-legend .legend-keys i.rad.unrated{background:#fff;border:1px dashed #7c8791}
+.house-plan{width:100%;height:auto;max-height:max(500px,calc(100vh - 228px));display:block;margin:2px auto 0;font-family:Inter,-apple-system,"Segoe UI",Arial,sans-serif}
+.plan-room{stroke-width:.09;cursor:pointer;transition:fill .15s}
+.plan-room:hover{filter:brightness(.96)}
+.plan-room.selected{stroke:#147d90!important;stroke-width:.26}
+.house-plan.placing .plan-room,.house-plan.placing{cursor:crosshair}
+.plan-wall{fill:#37444d}
+.plan-partition{fill:#8f9ca5}
+.plan-drawn{fill:none;stroke:#8f9ca5;stroke-width:.34;stroke-linecap:square;stroke-linejoin:miter}
+.plan-glass{fill:none;stroke:#5aa7d6;stroke-width:.12}
+.plan-fixture{fill:none;stroke:#b7c1c8;stroke-width:.07}
+.plan-stairs{fill:none;stroke:#b7c1c8;stroke-width:.07;stroke-dasharray:.3 .2}
+.plan-radiant{fill:url(#rh-cold);pointer-events:none;opacity:.75}
+.plan-radiant.hot{fill:url(#rh-hot);opacity:1}
+.plan-rad{fill:#8a9aa5;stroke:#4b5a63;stroke-width:.06;cursor:pointer}
+.plan-rad.hot{fill:#c24f1f;stroke:#7a2f10}
+.plan-rad.unrated{fill:#fff;stroke:#7c8791;stroke-dasharray:.2 .12}
+.plan-rad.moved{stroke:#147d90;stroke-width:.16}
+.plan-label text{text-anchor:middle}
+.pl-name{fill:#2a3540;font-weight:600}
+.pl-value{font-weight:600;fill:#2a3540}
+.pl-sub{fill:#5b6b75}
+.plan-level{text-anchor:middle;font-size:1.0px;font-weight:600;fill:#7c8791;letter-spacing:.06em;text-transform:uppercase}
+.plan-street{text-anchor:middle;font-size:.85px;fill:#9199a2}
+.plan-north path{fill:none;stroke:#7c8791;stroke-width:.12}
+.plan-north text{font-size:.8px;fill:#7c8791;font-weight:600}
+.supply-row{display:grid;grid-template-columns:112px minmax(0,1fr) 56px;gap:10px;align-items:center;padding:10px 15px 0;font-size:13px;color:#4d5c66}
+.supply-row input{accent-color:var(--accent);width:100%}
+.supply-row b{text-align:right;color:var(--ink);font-weight:600;white-space:nowrap}
+.supply-need{margin:3px 15px 2px 137px;font-size:12px;color:#7c8791;line-height:1.4}
+.supply-need b{color:var(--ink);font-weight:600}
+.state-legend.check{padding-top:12px}
+.house-check .state-strip{margin-top:6px}
+.check-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name state" "bar nums" "emit emit";gap:3px 10px;align-items:center;width:calc(100% - 14px);margin:0 7px;padding:7px 8px;border-radius:var(--r-sm);font-size:13px;color:#4d5c66;text-align:left}
+.check-row:hover{background:var(--chrome)}
+.check-row.selected{background:var(--tint);box-shadow:inset 2px 0 var(--accent)}
+.check-row .room-name{grid-area:name}
+.check-state{grid-area:state;font-size:12px;font-weight:600;white-space:nowrap}
+.check-bar{grid-area:bar;position:relative;height:7px;background:#eef1f3;border-radius:2px;margin-left:17px}
+.check-bar .have{position:absolute;left:0;top:0;bottom:0;border-radius:2px;opacity:.8}
+.check-bar .need{position:absolute;top:-3px;bottom:-3px;width:2px;background:#2a3540;margin-left:-1px;border-radius:1px}
+.check-row .room-nums{grid-area:nums;font-size:11.5px;color:#7c8791;white-space:nowrap;text-align:right}
+.check-emit{grid-area:emit;font-size:11.5px;color:#8a979f;padding-left:17px}
+.spare-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:5px 15px;font-size:13px;color:#4d5c66}
+.spare-row select{max-width:150px}
+.radiator-block{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0;background:#fbfcfc}
+.radiator-block .line-item{padding-top:0}
+.rating-form{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:8px}
+.rating-form .house-field{padding:0;margin:0}
+.rating-form input,.rating-form select,.radiator-block select{width:100%;border:1px solid var(--line);border-radius:4px;padding:5px 7px;min-height:30px;font-size:13px;background:#fff}
+.house-emitters sub,.house-emitters sup{font-size:9px}
+.house-legend .legend-keys i.loop{height:10px;border:1px solid #b7c1c8;background:repeating-linear-gradient(45deg,#8a9aa5 0 1px,#fff 1px 4px)}
+
+.house-emitters .table td{height:auto;padding-top:9px;padding-bottom:9px}.house-emitters .table td small{font-size:12px}

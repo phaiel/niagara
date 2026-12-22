@@ -188,7 +188,7 @@
     },
     {
       "id": "emit_living",
-      "name": "Living room emitters",
+      "name": "Living room radiators",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -200,28 +200,32 @@
         "plan": {
           "units": [
             {
+              "id": "r1",
               "floor": 1,
-              "x_ft": 7.75,
-              "d_ft": 10.0,
               "wall": "front",
+              "x_ft": 8.5,
+              "d_ft": 10.0,
               "length_ft": 3.5
             },
             {
+              "id": "r2",
               "floor": 1,
-              "x_ft": 27.6,
-              "d_ft": 12.7,
               "wall": "right",
+              "x_ft": 27.4,
+              "d_ft": 14.5,
               "length_ft": 3.0
             },
             {
+              "id": "r3",
               "floor": 1,
-              "x_ft": 24.0,
-              "d_ft": 10.0,
               "wall": "front",
+              "x_ft": 23.8,
+              "d_ft": 10.0,
               "length_ft": 3.0
             }
           ],
-          "provisional": true
+          "provisional": true,
+          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
         }
       }
     },
@@ -249,7 +253,7 @@
     },
     {
       "id": "emit_dining",
-      "name": "Dining room emitters",
+      "name": "Dining room radiator",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -261,20 +265,22 @@
         "plan": {
           "units": [
             {
+              "id": "r1",
               "floor": 1,
-              "x_ft": 1.15,
-              "d_ft": 29.2,
               "wall": "left",
-              "length_ft": 4.0
+              "x_ft": 1.35,
+              "d_ft": 33.08,
+              "length_ft": 2.0
             }
           ],
-          "provisional": true
+          "provisional": true,
+          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
         }
       }
     },
     {
       "id": "therm_bed1",
-      "name": "Bedroom A thermostat",
+      "name": "Front bedroom thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -285,7 +291,7 @@
     },
     {
       "id": "valve_bed1",
-      "name": "Bedroom A valve",
+      "name": "Front bedroom valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -296,7 +302,7 @@
     },
     {
       "id": "emit_bed1",
-      "name": "Bedroom A emitters",
+      "name": "Front bedroom radiator",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -308,20 +314,22 @@
         "plan": {
           "units": [
             {
+              "id": "r1",
               "floor": 2,
-              "x_ft": 14.4,
-              "d_ft": 10.0,
               "wall": "front",
+              "x_ft": 14.4,
+              "d_ft": 10.2,
               "length_ft": 3.5
             }
           ],
-          "provisional": true
+          "provisional": true,
+          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
         }
       }
     },
     {
       "id": "therm_bed2",
-      "name": "Bedroom B thermostat",
+      "name": "Left bedroom thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -332,7 +340,7 @@
     },
     {
       "id": "valve_bed2",
-      "name": "Bedroom B valve",
+      "name": "Left bedroom valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -343,7 +351,7 @@
     },
     {
       "id": "emit_bed2",
-      "name": "Bedroom B emitters",
+      "name": "Left bedroom radiator",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -355,20 +363,22 @@
         "plan": {
           "units": [
             {
+              "id": "r1",
               "floor": 2,
-              "x_ft": 2.4,
-              "d_ft": 30.5,
               "wall": "left",
+              "x_ft": 2.6,
+              "d_ft": 30.5,
               "length_ft": 3.5
             }
           ],
-          "provisional": true
+          "provisional": true,
+          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
         }
       }
     },
     {
       "id": "therm_bed3",
-      "name": "Bedroom C thermostat",
+      "name": "Right bedroom thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -379,7 +389,7 @@
     },
     {
       "id": "valve_bed3",
-      "name": "Bedroom C valve",
+      "name": "Right bedroom valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -390,7 +400,7 @@
     },
     {
       "id": "emit_bed3",
-      "name": "Bedroom C emitters",
+      "name": "Right bedroom radiator",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -402,20 +412,22 @@
         "plan": {
           "units": [
             {
+              "id": "r1",
               "floor": 2,
-              "x_ft": 26.4,
-              "d_ft": 30.0,
               "wall": "right",
+              "x_ft": 26.2,
+              "d_ft": 30.0,
               "length_ft": 3.5
             }
           ],
-          "provisional": true
+          "provisional": true,
+          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
         }
       }
     },
     {
       "id": "therm_other_ci",
-      "name": "Other radiator room thermostat",
+      "name": "Rear room thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -426,7 +438,7 @@
     },
     {
       "id": "valve_other_ci",
-      "name": "Other radiator room valve",
+      "name": "Rear room valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -437,7 +449,7 @@
     },
     {
       "id": "emit_other_ci",
-      "name": "Other radiator room emitters",
+      "name": "Rear room radiator",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -449,20 +461,22 @@
         "plan": {
           "units": [
             {
+              "id": "r1",
               "floor": 1,
-              "x_ft": 27.6,
-              "d_ft": 38.65,
               "wall": "right",
+              "x_ft": 27.4,
+              "d_ft": 43.0,
               "length_ft": 3.0
             }
           ],
-          "provisional": true
+          "provisional": true,
+          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
         }
       }
     },
     {
       "id": "therm_warmboard",
-      "name": "Warmboard area thermostat",
+      "name": "Laundry thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -473,7 +487,7 @@
     },
     {
       "id": "valve_warmboard",
-      "name": "Warmboard area valve",
+      "name": "Laundry valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -484,7 +498,7 @@
     },
     {
       "id": "emit_warmboard",
-      "name": "Warmboard area emitters",
+      "name": "Laundry floor (Warmboard)",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -494,14 +508,16 @@
         "count": 1,
         "manifold": "ufman",
         "plan": {
-          "radiant": true,
+          "radiant": {
+            "product": "warmboard"
+          },
           "provisional": true
         }
       }
     },
     {
       "id": "therm_bath",
-      "name": "Mortar-bed bathroom thermostat",
+      "name": "First-floor bath thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -512,7 +528,7 @@
     },
     {
       "id": "valve_bath",
-      "name": "Mortar-bed bathroom valve",
+      "name": "First-floor bath valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -523,7 +539,7 @@
     },
     {
       "id": "emit_bath",
-      "name": "Mortar-bed bathroom emitters",
+      "name": "First-floor bath floor (mortar bed)",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -533,7 +549,9 @@
         "count": 1,
         "manifold": "ufman",
         "plan": {
-          "radiant": true,
+          "radiant": {
+            "product": "mortar_bed"
+          },
           "provisional": true
         }
       }
@@ -2000,168 +2018,56 @@
       "id": "room_living",
       "name": "Living room",
       "floor": "First floor",
-      "meta": {
-        "plan": {
-          "floor": 1,
-          "rects_ft": [
-            [
-              0,
-              8.83,
-              28.75,
-              22.5
-            ]
-          ],
-          "provisional": true,
-          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
-        }
-      },
+      "meta": {},
       "provisional": true
     },
     {
       "id": "room_dining",
       "name": "Dining room",
       "floor": "First floor",
-      "meta": {
-        "plan": {
-          "floor": 1,
-          "rects_ft": [
-            [
-              0,
-              22.5,
-              15,
-              37
-            ]
-          ],
-          "provisional": true,
-          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
-        }
-      },
+      "meta": {},
       "provisional": true
     },
     {
       "id": "room_bed1",
-      "name": "Bedroom A",
+      "name": "Front bedroom",
       "floor": "Second floor",
-      "meta": {
-        "plan": {
-          "floor": 2,
-          "rects_ft": [
-            [
-              0,
-              8.83,
-              28.75,
-              24
-            ]
-          ],
-          "provisional": true,
-          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
-        }
-      },
+      "meta": {},
       "provisional": true
     },
     {
       "id": "room_bed2",
-      "name": "Bedroom B",
+      "name": "Left bedroom",
       "floor": "Second floor",
-      "meta": {
-        "plan": {
-          "floor": 2,
-          "rects_ft": [
-            [
-              0,
-              24,
-              14.4,
-              40
-            ]
-          ],
-          "provisional": true,
-          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
-        }
-      },
+      "meta": {},
       "provisional": true
     },
     {
       "id": "room_bed3",
-      "name": "Bedroom C",
+      "name": "Right bedroom",
       "floor": "Second floor",
-      "meta": {
-        "plan": {
-          "floor": 2,
-          "rects_ft": [
-            [
-              14.4,
-              24,
-              28.75,
-              40
-            ]
-          ],
-          "provisional": true,
-          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
-        }
-      },
+      "meta": {},
       "provisional": true
     },
     {
       "id": "room_other_ci",
-      "name": "Other radiator room",
+      "name": "Rear room",
       "floor": "First floor",
-      "meta": {
-        "plan": {
-          "floor": 1,
-          "rects_ft": [
-            [
-              15,
-              37,
-              28.75,
-              50.5
-            ]
-          ],
-          "provisional": true,
-          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
-        }
-      },
+      "meta": {},
       "provisional": true
     },
     {
       "id": "room_warmboard",
-      "name": "Warmboard area",
+      "name": "Laundry",
       "floor": "First floor",
-      "meta": {
-        "plan": {
-          "floor": 1,
-          "rects_ft": [
-            [
-              15,
-              22.5,
-              28.75,
-              37
-            ]
-          ],
-          "provisional": true,
-          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
-        }
-      },
+      "meta": {},
       "provisional": true
     },
     {
       "id": "room_bath",
-      "name": "Mortar-bed bathroom",
+      "name": "First-floor bath",
       "floor": "First floor",
-      "meta": {
-        "plan": {
-          "floor": 1,
-          "rects_ft": [
-            [
-              9.5,
-              40,
-              15,
-              50.5
-            ]
-          ],
-          "provisional": true,
-          "basis": "Provisional: drawn from the window positions in the 3D model. Redraw it on the House page (Rooms view) to match the house."
-        }
-      },
+      "meta": {},
       "provisional": true
     }
   ],
@@ -2194,7 +2100,7 @@
     },
     {
       "id": "bed1",
-      "name": "Bedroom A",
+      "name": "Front bedroom",
       "room_id": "room_bed1",
       "manifold_id": "radman",
       "thermostat_id": "therm_bed1",
@@ -2207,7 +2113,7 @@
     },
     {
       "id": "bed2",
-      "name": "Bedroom B",
+      "name": "Left bedroom",
       "room_id": "room_bed2",
       "manifold_id": "radman",
       "thermostat_id": "therm_bed2",
@@ -2220,7 +2126,7 @@
     },
     {
       "id": "bed3",
-      "name": "Bedroom C",
+      "name": "Right bedroom",
       "room_id": "room_bed3",
       "manifold_id": "radman",
       "thermostat_id": "therm_bed3",
@@ -2233,7 +2139,7 @@
     },
     {
       "id": "other_ci",
-      "name": "Other radiator room",
+      "name": "Rear room",
       "room_id": "room_other_ci",
       "manifold_id": "radman",
       "thermostat_id": "therm_other_ci",
@@ -2246,7 +2152,7 @@
     },
     {
       "id": "warmboard",
-      "name": "Warmboard area",
+      "name": "Laundry",
       "room_id": "room_warmboard",
       "manifold_id": "ufman",
       "thermostat_id": "therm_warmboard",
@@ -2259,7 +2165,7 @@
     },
     {
       "id": "bath",
-      "name": "Mortar-bed bathroom",
+      "name": "First-floor bath",
       "room_id": "room_bath",
       "manifold_id": "ufman",
       "thermostat_id": "therm_bath",
