@@ -12,6 +12,11 @@ Both original migrations ran cleanly against TimescaleDB 2.32.3 on PostgreSQL 16
 - `server.py` now runs every `NNN_*.sql` migration in order, then backfills the rollup outside a transaction.
 - `local/tests/test_timeseries_db.py` covers these against a real server and skips when `NIAGARA_TEST_PG` is unset.
 
+## Analytics evaluation and build plan
+- `docs/analytics-build-plan.md` records the library and estimator evaluation and the infrastructure-first build order.
+- `analytics/eval/` holds the scripts that produced its numbers, with the package versions tested.
+- `docs/niagara-data-opportunities.md` and `docs/niagara-ui-and-product-review.md` are the earlier research documents, now in the repo; the data document's estimator section reflects the evaluation.
+
 ## Shared contract testing
 - `tests/contract-vectors.json` holds 67 vectors in five groups: pagination, ranges and range results, mutations and dry runs, referential integrity, and burner cycles.
 - Python runs them in `local/tests/test_contract_vectors.py` and the Worker in `scripts/test-contract.mjs`.
