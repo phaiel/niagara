@@ -52,7 +52,8 @@ class RouteTests(unittest.TestCase):
         self.assertIn("anthropic-version", req.headers)
         self.assertEqual(body["model"], TEST_MODEL)
         self.assertEqual(body["max_tokens"], cfg.ai.max_output_tokens)
-        self.assertEqual(body["output_config"]["format"], {"type": "json_schema", "schema": ai.schema("owner_events")})
+        self.assertEqual(body["output_config"]["format"], {"type": "json_schema", "schema": ai.wire_schema("owner_events")})
+        self.assertNotIn("$schema", body["output_config"]["format"]["schema"])
         self.assertEqual(len(out["events"]), 4)
 
     def test_openai_and_xai_request_and_reply(self):
@@ -63,7 +64,7 @@ class RouteTests(unittest.TestCase):
             self.assertEqual(f"{req.url.scheme}://{req.url.host}", cfg.ai.providers[provider].base_url.rsplit("/v1", 1)[0])
             self.assertTrue(req.url.path.endswith("/chat/completions"))
             self.assertEqual(req.headers["authorization"], "Bearer k-test")
-            self.assertEqual(body["response_format"]["json_schema"], {"name": "owner_events", "schema": ai.schema("owner_events"), "strict": True})
+            self.assertEqual(body["response_format"]["json_schema"], {"name": "owner_events", "schema": ai.wire_schema("owner_events"), "strict": True})
             self.assertEqual(body["max_completion_tokens"], cfg.ai.max_output_tokens)
             self.assertEqual(out["events"][1]["room_ids"], ["bed2"])
 

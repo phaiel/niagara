@@ -20,6 +20,16 @@ class ConfigTests(unittest.TestCase):
             with self.subTest(section=section, bad=bad), self.assertRaises(ValueError):
                 config.load(**{section: bad})
 
+    def test_every_config_key_is_read(self):
+        """A key nobody reads is a dial that does nothing: every key in learning.toml must be referenced in the package."""
+        import tomllib
+        data = tomllib.loads(config.DEFAULT_PATH.read_text())
+        src = "\n".join(p.read_text() for p in PACKAGE.glob("*.py"))
+        keys = [k for section in data.values() for k in section]
+        keys += [k for provider in data["ai"]["providers"].values() for k in provider]
+        unread = sorted({k for k in keys if k != "providers" and f".{k}" not in src})
+        self.assertEqual(unread, [])
+
     def test_no_bare_numbers_in_package(self):
         offenders = []
         for path in PACKAGE.glob("*.py"):

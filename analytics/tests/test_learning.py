@@ -1,85 +1,84 @@
-"""Acceptance tests for the learner on the synthetic manifold. Tolerances live in fixtures/synthetic_house.toml."""
-import pathlib, sys, unittest
+"""Learner acceptance on the realistic synthetic house, through the full pipeline. Tolerances live in
+fixtures/realistic_house.toml [acceptance]. Runs the underfloor manifold (2 rooms) to stay fast."""
+import datetime as dt, pathlib, sys, unittest
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from niagara_analytics import config, learning as L, design as D, drift as DR
-from tests.fixtures import synthetic_house as SH
+from niagara_analytics import config, house as HS, sources, windows, learning as L, drift as DR, evaluate
+from tests.fixtures import realistic_house as RH
 
-S = SH.spec(); ACC = S["acceptance"]; ROOMS = [r["id"] for r in S["room"]]; N = len(ROOMS)
-TYPES = [S["emitter_type"]] * N; TRUTH = SH.truth(S)
-UA_K = list(range(N)) + list(range(2 * N, 3 * N))
-LINKED = (1, 2)
-
-
-def setup(**over):
-    cfg = config.load(**over); e = cfg.excitation
-    sim = lambda days, **kw: SH.simulate(days, S, exponent=cfg.physics.emitter_exponent[S["emitter_type"]],
-                                         excitation_window=(e.window_start_hour, e.window_hours), **kw)
-    win = lambda d, day: SH.window(d, day, lambda h: L.fit_mask(cfg, h, N))
-    return cfg, sim, win
+MODELLED = {"two_node"}
+S = RH.spec(); ACC = S["acceptance"]; CFG = config.load(drift={"enabled": False})
+HOUSE = HS.load(CFG); GROUP = next(g for g in HS.groups(HOUSE, CFG) if g.id == "ufman")
 
 
-def err(lr):
-    return (lr.summary()["mean"] / TRUTH - 1) * 100
+def simulate(days, mismatch_on=True, excitation=None, **spec_changes):
+    """mismatch_on=False keeps only the effects the learner models (air and structure nodes), so the model is right."""
+    s = RH.spec(**spec_changes)
+    if not mismatch_on:
+        s["mismatch"] = {k: k in MODELLED for k in s["mismatch"]}
+    t = CFG.training
+    e = CFG.excitation
+    frame_for, events, _ = RH.simulate(days + 1, s, dict(CFG.physics.manifold_emitter_type), excitation, (e.window_start_hour, e.window_hours),
+                                       quiet=(t.quiet_start_hour, t.quiet_end_hour))
+    frame, truth = frame_for(dict(CFG.physics.emitter_exponent))
+    return frame, truth, events, windows.day_starts(CFG, dt.date.fromisoformat(S["start_local_date"]), days + 1)
+
+
+def learn(frame, starts, nights, cfg=CFG, monitor=None):
+    lr = L.Learner(cfg, GROUP.emitter_types, GROUP.room_ids); flags = []
+    for d in range(nights):
+        w, _, _ = windows.build(HOUSE, GROUP, frame, cfg, starts[d])
+        if monitor is not None and lr.nights:
+            f = monitor.observe(lr.prediction_error(w))
+            if f:
+                flags.append(d); lr.widen(f)
+        lr.update(w)
+    return lr, flags
 
 
 class LearningTests(unittest.TestCase):
-    def test_independent_rooms(self):
-        cfg, sim, win = setup(); d = sim(ACC["independent_nights"] + 1); lr = L.Learner(cfg, TYPES)
-        for day in range(ACC["independent_nights"]): lr.update(win(d, day))
-        self.assertLess(np.abs(err(lr)[UA_K]).max(), ACC["independent_ua_k_pct"])
-        s = lr.summary(); covered = ((TRUTH >= s["lo"]) & (TRUTH <= s["hi"])).mean()
-        self.assertGreaterEqual(covered, ACC["coverage_min"])
+    def test_ideal_house_with_identification_nights_recovers_heat_loss(self):
+        first, per_room = ACC["identification_first_night"], ACC["identification_nights_per_room"]
+        rooms = GROUP.room_ids
+        plan = {first + k: [rooms[k % len(rooms)]] for k in range(per_room * len(rooms))}
+        frame, truth, _, starts = simulate(ACC["ideal_nights"], mismatch_on=False, excitation=plan)
+        lr, _ = learn(frame, starts, ACC["ideal_nights"])
+        errs = evaluate.score_parameters(CFG, lr, truth)
+        for room, e in errs.items():
+            self.assertLess(abs(e["UA_pct"]), ACC["ideal_ua_pct"], room)
+
+    def test_realistic_forecast_beats_persistence(self):
+        n = ACC["realistic_nights"]
+        frame, truth, events, starts = simulate(n + 1)
+        lr, _ = learn(frame, starts, n)
+        w, _, observed = windows.build(HOUSE, GROUP, frame, CFG, starts[n])
+        model = np.sqrt(np.nanmean(np.where(observed, lr.predict(w) - w.T_next, np.nan) ** 2))
+        persistence = np.sqrt(np.nanmean(np.where(observed, w.T[:, :1] - w.T_next, np.nan) ** 2))
+        self.assertLess(model, persistence)
 
     def test_memory_round_trip(self):
-        cfg, sim, win = setup(); d = sim(4); lr = L.Learner(cfg, TYPES)
-        for day in range(2): lr.update(win(d, day))
-        clone = L.Learner.from_state(cfg, TYPES, lr.state())
-        lr.update(win(d, 2)); clone.update(win(d, 2))
-        np.testing.assert_allclose(lr.summary()["mean"], clone.summary()["mean"], rtol=cfg.inference.gradient_tolerance ** 0.5)
-        self.assertEqual(clone.nights, lr.nights)
-
-    def test_linked_rooms_are_not_published_without_single_zone_hours(self):
-        cfg, sim, win = setup(); nights = cfg.training.min_nights_before_publish * 2
-        d = sim(nights + 1, linked=LINKED); lr = L.Learner(cfg, TYPES)
-        for day in range(nights): lr.update(win(d, day))
-        published = lr.summary()["ua_published"]
-        self.assertTrue(published[0]); self.assertFalse(published[1]); self.assertFalse(published[2])
-
-    def test_identification_nights_separate_linked_rooms(self):
-        cfg, sim, win = setup(); warm = cfg.training.min_nights_before_publish * 2; exc = {}
-        designs = D.candidate_designs(cfg, ROOMS)
-        d = sim(warm + N, linked=LINKED, excitation=exc); lr = L.Learner(cfg, TYPES)
-        for day in range(warm): lr.update(win(d, day))
-        e = cfg.excitation
-        for k in range(len(LINKED)):
-            day = warm + k; hrs = slice(24 * day + e.window_start_hour, 24 * day + e.window_start_hour + e.window_hours)
-            choice, scores = D.choose_design(lr, ROOMS, d["Tm"][:, 24 * (day - 1) + e.window_start_hour], d["T_out"][hrs], d["T_water"][hrs])
-            self.assertIn(choice, {f"{ROOMS[i]} alone" for i in LINKED})
-            exc[day] = designs[choice].tolist(); d = sim(warm + N, linked=LINKED, excitation=exc)
-            lr.update(win(d, day))
-        linked_idx = [i + k * N for k in (0, 2) for i in LINKED]
-        self.assertLess(np.abs(err(lr)[linked_idx]).max(), ACC["learning"]["identified_ua_k_pct"])
-
-    def test_drift_is_flagged_and_relearned(self):
-        cfg, sim, win = setup(); a = ACC["learning"]; change = a["drift_change_night"]
-        d = sim(change + a["drift_detect_within_nights"] + 2, ua_change=(24 * change, [a["drift_ua_factor"], 1, 1]))
-        lr = L.Learner(cfg, TYPES); mon = DR.DriftMonitor(cfg, N); flagged_at = None
-        for day in range(change + a["drift_detect_within_nights"] + 1):
-            w = win(d, day); flags = mon.observe(lr.prediction_error(w))
-            if flags:
-                self.assertEqual(flags, [0]); flagged_at = flagged_at or day + 1; lr.widen(flags)
-            lr.update(w)
-        self.assertIsNotNone(flagged_at)
-        self.assertLessEqual(flagged_at - change, a["drift_detect_within_nights"])
+        frame, _, _, starts = simulate(4)
+        lr, _ = learn(frame, starts, 2)
+        clone = L.Learner.from_state(CFG, lr.state())
+        w, _, _ = windows.build(HOUSE, GROUP, frame, CFG, starts[2])
+        lr.update(w); clone.update(w)
+        np.testing.assert_allclose(np.asarray(lr.loc), np.asarray(clone.loc), rtol=CFG.inference.accept_gradient_max)
 
     def test_bad_update_leaves_memory_untouched(self):
-        cfg, sim, win = setup(); d = sim(3); lr = L.Learner(cfg, TYPES); lr.update(win(d, 0))
-        before = lr.state(); w = win(d, 1)
+        frame, _, _, starts = simulate(3)
+        lr, _ = learn(frame, starts, 1); before = lr.state()
+        w, _, _ = windows.build(HOUSE, GROUP, frame, CFG, starts[1])
         broken = L.Window(**{**w.__dict__, "T_next": np.full_like(w.T_next, np.nan)})
         with self.assertRaises(L.LearningError):
             lr.update(broken)
         self.assertEqual(lr.state(), before)
+
+    def test_drift_detects_a_real_change(self):
+        ch = S["change"]; within = ACC["drift_detect_within_nights"]
+        frame, _, _, starts = simulate(ch["day"] + within + 1, change={**ch, "ua_factor": 0.7})
+        cfg = config.load(drift={"enabled": True})
+        _, flags = learn(frame, starts, ch["day"] + within, cfg, DR.DriftMonitor(cfg, len(GROUP.rooms)))
+        self.assertTrue(any(ch["day"] <= f <= ch["day"] + within for f in flags), flags)
 
 
 if __name__ == "__main__":

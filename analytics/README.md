@@ -1,13 +1,16 @@
 # niagara-analytics
 
-Nightly Bayesian learning of per-room heat loss, with memory, identification-night design and drift detection, plus a hosted-AI layer with a fixed JSON contract. Design, evidence and build order: `../docs/analytics-build-plan.md`.
+Two-node (air and structure) Bayesian grey-box learning of per-room heat loss, with memory, a walk-forward backtest that runs the same on synthetic data, a CSV export or the live TimescaleDB, Optuna tuning, identification-night design, drift detection, and a hosted-AI layer with a fixed JSON contract. Design and status: `../docs/analytics-build-plan.md`. Results: `../docs/analytics-evaluation.md` (generated).
 
 ```sh
-pip install -e .                       # add "[geometry]" for the pvlib / trimesh / IFC / OpenStudio steps
-python -m unittest discover -s tests   # config, AI route, learner acceptance (about 20 s)
-python -m eval.learning_experiments    # E1–E7, writes eval/results/*.json
+pip install -e ".[database]"                    # add "[geometry]" for the pvlib / trimesh / IFC / OpenStudio steps
+python -m unittest discover -s tests            # about 80 s; TimescaleDB tests need NIAGARA_TEST_PG, live AI needs NIAGARA_AI_LIVE=1
+python -m niagara_analytics backtest --source timescale:"host=... dbname=niagara" --start 2026-12-01 --days 45
+python -m niagara_analytics tune --source csv:history.csv --start 2026-12-01 --days 28 --write config/tuned.toml
+python -m eval.run_eval core:101 "sensors:full" ; python eval/report.py   # synthetic evaluation and its report
 ```
 
-- Tunables: `config/learning.toml`, validated on load. The package holds no bare numbers, and `tests/test_config.py` enforces it.
-- AI: set `[ai] provider` and that provider's `model`, and put its key in the environment variable named there. Prompts are in `niagara_analytics/prompts/`, and schemas in `niagara_analytics/schemas/`.
-- Test fixture: `tests/fixtures/synthetic_house.toml` (known truth and acceptance tolerances).
+- Tunables: `config/learning.toml`, validated on load. `tests/test_config.py` fails on a key nothing reads, and on a bare number in the package.
+- Sensors: `[sensors]` says which inputs exist (`valve_state`, `heat`, `water_temperature`, `outdoor`); the house layout comes from `local/config/system.json`.
+- Test house: `tests/fixtures/realistic_house.toml` is deliberately not the learner's model; every `[mismatch]` effect can be switched off.
+- AI: set `[ai] provider` and that provider's `model`; the key comes from the environment variable named there.

@@ -53,11 +53,11 @@ When several zones are open, don't fix the split in advance. Treat each open roo
 q_z(t)  =  UA_z·(T_z − T_out) + C_z·dT_z/dt − A_sol,z·I_facade,z − gains_z   (each room's balance)
 ```
 
-A room that warms quickly for its known heat loss took a larger share; a room that barely moves took less. Each new combination of open zones adds equations. Rooms that are sometimes open alone, or open with different partners, become separable, and their shares, emitter curves and heat loss converge together. This is machine learning on a physics model. The room equations are written as a probabilistic program (NumPyro), and every parameter is learned as a distribution: heat loss, capacity, emitter constant, solar aperture, sensor and meter noise, and a daily internal-gain profile with a Gaussian-process prior. Published work does the same with a Kalman filter, which learns the parameters of a multi-zone thermal network quickly during periods of known loads, then characterizes the unknown ones ([Radecki & Hencey](https://arxiv.org/pdf/1601.02947v1.pdf)). The single-zone windows from Step 1 are those known-load periods.
+A room that warms quickly for its known heat loss took a larger share; a room that barely moves took less. Each new combination of open zones adds equations. Rooms that are sometimes open alone, or open with different partners, become separable, and their shares, emitter curves and heat loss converge together. This is machine learning on a physics model. Each room is an air node and a structure node, the standard two-node grey-box model in building identification, and a Kalman filter (dynamax) tracks the structure temperature that no sensor measures. Heat loss, both capacities, the air-to-structure coupling, the emitter constant, a scale on the geometry-computed solar gain, a small constant internal gain, and the sensor, process and meter noise are all learned as distributions. Published work learns multi-zone thermal networks the same way, with filters that learn quickly during periods of known loads ([Radecki & Hencey](https://arxiv.org/pdf/1601.02947v1.pdf)). The single-zone windows from Step 1 are those known-load periods.
 
-The learner keeps a memory between nights: it refits the last 60 nights jointly, and folds older nights into a Gaussian prior. Identification nights are chosen by expected information gain, and a drift detector lets a room re-learn after a real change. `analytics-build-plan.md` has the design, its tunables and the evaluation.
+The learner keeps a memory between nights: it refits the recent nights jointly and folds older ones into a Gaussian prior. `analytics-build-plan.md` has the design and its tunables, and `analytics-evaluation.md` has the results against a deliberately different simulated house.
 
-The 3D model section below supplies the priors that matter while rooms can't yet be separated.
+The 3D model supplies the solar gain directly, plus priors that matter while rooms can't yet be separated.
 
 ### What would make this exact
 
@@ -220,7 +220,7 @@ Tracking the ratio against return temperature turns R1's condensing verdict from
 
   These are projections with provenance, like `interval_summary`, not editable configuration.
 
-Learning runs nightly on the NAS in Python (NumPyro, SciPy, river and pvlib), and results land in TimescaleDB. The browser only reads them.
+Learning runs nightly on the NAS in Python (JAX, dynamax, SciPy, river and pvlib), and results land in TimescaleDB. The browser only reads them.
 
 ## How to know the numbers are right
 

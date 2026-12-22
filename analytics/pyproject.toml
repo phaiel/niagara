@@ -1,15 +1,20 @@
 [project]
 name = "niagara-analytics"
-version = "0.1.0"
-description = "Bayesian grey-box learning of per-room heat loss for Niagara Hydronics, with memory, identification-night design, drift detection and a hosted-AI layer with a fixed JSON contract."
+version = "0.2.0"
+description = "Two-node Bayesian grey-box learning of per-room heat loss for Niagara Hydronics, with memory, a backtest that runs on real data, tuning, identification-night design, drift detection and a hosted-AI layer with a fixed JSON contract."
 requires-python = ">=3.12"
-# Versions exercised by the evaluation on 2026-12-22 (Python 3.13, x86_64). All publish aarch64 or pure-Python wheels.
+# Versions exercised on 2026-12-22 (Python 3.13, x86_64). All publish aarch64 or pure-Python wheels.
 dependencies = [
   "numpy==2.5.5",
   "scipy==1.18.1",
+  "pandas==3.1.2",
   "jax==0.12.2",
   "numpyro==0.23.0",
+  "dynamax==1.0.3",                      # Kalman filter
+  "tfp-nightly==0.26.0.dev20261222",     # required by dynamax; a nightly build, so pinned exactly
   "river==0.27.0",
+  "lightgbm==4.7.0",                     # black-box baseline in the backtest
+  "optuna==5.1.0",                       # tuning
   "pydantic==2.14.4",
   "jsonschema==4.26.0",
   "anthropic==2.24.0",
@@ -18,6 +23,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+database = ["psycopg[binary]==3.3.10"]
 # Geometry, solar and simulation steps of the build plan (evaluated in eval/test_libraries.py and eval/test_openstudio.py).
 geometry = ["pvlib==0.16.2", "trimesh[easy]==5.2.6", "ifcopenshell==0.9.0.post1", "openstudio==3.11.0", "pandera==0.37.1"]
 

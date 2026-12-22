@@ -28,6 +28,12 @@ def schema(task: str) -> dict:
     return json.loads((HERE / "schemas" / f"{task}.schema.json").read_text())
 
 
+def wire_schema(task: str) -> dict:
+    """The schema as sent to a provider: annotation keywords some structured-output implementations
+    reject ($schema, title) are dropped; validation here still uses the full file."""
+    return {k: v for k, v in schema(task).items() if k not in ("$schema", "title")}
+
+
 def prompt(task: str, **fields) -> str:
     template = (HERE / "prompts" / f"{task}.md").read_text()
     return template.format(schema=json.dumps(schema(task), indent=1), **fields)
@@ -52,7 +58,7 @@ def call(cfg: Config, task: str, user_prompt: str, http_client=None, api_key=Non
     """One structured request. Returns the validated JSON object or raises AIError."""
     if task not in TASKS:
         raise AIError(f"unknown task {task}")
-    s = schema(task); client, model = _client(cfg, http_client, api_key)
+    s = wire_schema(task); client, model = _client(cfg, http_client, api_key)
     if cfg.ai.provider == "anthropic":
         r = client.messages.create(model=model, max_tokens=cfg.ai.max_output_tokens,
                                    messages=[{"role": "user", "content": user_prompt}],
@@ -103,7 +109,8 @@ def exclusion_mask(times: list[dt.datetime], room_ids: list[str], events: list[d
             continue
         start, end = dt.datetime.fromisoformat(ev["start"]), dt.datetime.fromisoformat(ev["end"])
         hit = np.array([start <= t < end for t in times])
-        rows = [room_ids.index(r) for r in ev["room_ids"]] or range(len(room_ids))
+        # Empty room_ids means the whole house; rooms outside this group (another manifold) are skipped.
+        rows = [room_ids.index(r) for r in ev["room_ids"] if r in room_ids] if ev["room_ids"] else range(len(room_ids))
         for r in rows:
             keep[r, hit] = False
     return keep

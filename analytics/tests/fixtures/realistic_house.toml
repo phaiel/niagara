@@ -1,0 +1,231 @@
+# A synthetic copy of the Niagara house that is deliberately NOT the learner's model.
+# It runs in 5-minute steps with two thermal nodes per room (air and structure), heat flow between
+# neighbouring rooms, emitter lag, valve delay, thermostat rounding and bias, sleepers, daytime
+# occupancy, unreported events, domestic hot water on the boiler, and weather-service error.
+# It emits the same signal ids as local/config/system.json, so it runs through the same pipeline
+# as real data. Every [mismatch] switch can be turned off to measure what that effect costs.
+
+seed = 21
+start_local_date = "2026-01-05"
+time_zone = "America/New_York"
+step_minutes = 5
+
+[mismatch]
+two_node = true
+coupling = true
+emitter_lag = true
+exponent = true            # true emitter exponents differ from the learner's config
+quantization = true
+sensor_bias = true
+sleepers = true
+occupancy = true
+events = true
+api_weather_error = true
+geometry_error = true
+valve_delay = true
+dhw = true
+
+[weather]
+mean_f = 28.0
+daily_swing_f = 9.0
+coldest_hour = 6
+synoptic_swing_f = 8.0
+synoptic_period_days = 7.0
+ar_sd_f = 0.4                 # 5-minute random walk innovation, mean-reverting
+ar_keep = 0.995
+sun_rise_hour = 7
+day_length_hours = 10
+peak_irradiance_btuh_ft2 = 90.0
+cloud_min = 0.1
+cloud_max = 1.0
+local_sensor_noise_f = 0.3
+local_sensor_bias_f = 0.5
+local_sensor_sun_f_per_btuh_ft2 = 0.02   # outdoor sensor warmed by sun
+api_bias_sd_f = 1.5                      # weather-service error, slowly varying
+api_bias_keep = 0.999
+api_lag_hours = 1
+
+[hydronics]
+rad_supply_at_0f = 170.0
+rad_supply_slope_f_per_f = 1.0       # supply falls this much per °F of outdoor temperature
+rad_supply_min_f = 110.0
+uf_supply_at_0f = 120.0
+uf_supply_slope_f_per_f = 0.5
+uf_supply_min_f = 85.0
+boiler_supply_above_rad_f = 2.0
+zone_flow_gpm = { cast_iron_radiator = 0.9, radiant_floor = 1.4 }
+emitter_exponent_true = { cast_iron_radiator = 1.27, radiant_floor = 1.05 }
+emitter_lag_hours = { cast_iron_radiator = 0.3, radiant_floor = 1.5 }
+emitter_to_air_fraction = { cast_iron_radiator = 0.7, radiant_floor = 0.3 }
+design_outdoor_f = 0.0
+design_room_f = 70.0
+design_water_minus_room_f = { cast_iron_radiator = 80.0, radiant_floor = 30.0 }
+emitter_oversize = 1.2
+meter_noise_fraction = 0.02
+no_flow_return_drop_f = 20.0
+
+[boiler]
+rated_input_btuh = 120000.0
+efficiency_at_100f_return = 0.95
+efficiency_slope_per_f = 0.002
+efficiency_min = 0.86
+efficiency_max = 0.96
+pipe_loss_fraction = 0.04
+pipe_loss_btuh = 1500.0
+dhw_draws_per_day = 2
+dhw_draw_minutes = 20
+dhw_btuh = 60000.0
+dhw_hours = [7, 19]
+dhw_jitter_hours = 1.0
+
+[thermostats]
+deadband_f = 0.5
+setback_f = 4.0
+setback_start_hour = 0
+setback_end_hour = 6
+resolution_f = 0.5
+bias_sd_f = 0.3
+valve_delay_minutes = 3
+
+[people]
+sleeper_btuh = 150.0
+sleep_start_hour = 22
+sleep_end_hour = 7
+presence_probability = 0.95
+day_people_btuh = 300.0
+day_rooms = ["living", "dining"]
+day_start_hour = 7
+day_end_hour = 22
+cooking_room = "dining"
+cooking_btuh = 1000.0
+cooking_start_hour = 17
+cooking_end_hour = 19
+base_gain_btuh = 50.0                # electronics, every room, all hours
+
+[events]
+party_every_days = 14
+party_rooms = ["living", "dining"]
+party_btuh = 2000.0
+party_start_hour = 18
+party_end_hour = 23
+window_open_every_days = 17
+window_open_room = "bed2"
+window_open_extra_ua = 150.0
+window_open_start_hour = 22
+window_open_end_hour = 7
+report_probability = 0.67            # share of events the owner writes down
+
+[change]
+# A real change to a room's envelope (e.g. new windows), for drift tests. factor 1.0 means no change.
+room = "bath"
+day = 20
+ua_factor = 1.0
+
+[acceptance]
+# Tolerances for tests/test_learning.py on the ideal setting (every [mismatch] switch off), and the
+# realistic setting (all on). Realistic tolerances come from the evaluation in docs/analytics-evaluation.md.
+ideal_nights = 14
+ideal_ua_pct = 15.0                  # evaluation: +11% and −9% on the floor manifold with two nights per room
+identification_first_night = 6
+identification_nights_per_room = 2
+realistic_nights = 12
+realistic_forecast_beats_persistence = true
+drift_detect_within_nights = 4
+
+[geometry]
+solar_error_sd = 0.2                 # per-room error of the geometry-computed solar input
+solar_to_air_fraction = 0.4
+
+# Rooms keyed by zone id. UA in BTU/h·°F, capacities in BTU/°F.
+[rooms.living]
+ua_air = 120.0
+ua_mass = 260.0
+h_air_mass = 900.0
+c_air = 900.0
+c_mass = 7000.0
+solar_aperture_ft2 = 14.0
+facade_share = 1.0
+setpoint_f = 68.0
+sleepers = 0
+
+[rooms.dining]
+ua_air = 80.0
+ua_mass = 150.0
+h_air_mass = 600.0
+c_air = 600.0
+c_mass = 4500.0
+solar_aperture_ft2 = 8.0
+facade_share = 0.7
+setpoint_f = 68.0
+sleepers = 0
+
+[rooms.bed1]
+ua_air = 60.0
+ua_mass = 130.0
+h_air_mass = 500.0
+c_air = 500.0
+c_mass = 3500.0
+solar_aperture_ft2 = 6.0
+facade_share = 0.5
+setpoint_f = 66.0
+sleepers = 2
+
+[rooms.bed2]
+ua_air = 70.0
+ua_mass = 120.0
+h_air_mass = 450.0
+c_air = 450.0
+c_mass = 3200.0
+solar_aperture_ft2 = 4.0
+facade_share = 0.3
+setpoint_f = 67.0
+sleepers = 1
+
+[rooms.bed3]
+ua_air = 45.0
+ua_mass = 85.0
+h_air_mass = 350.0
+c_air = 350.0
+c_mass = 2500.0
+solar_aperture_ft2 = 9.0
+facade_share = 0.7
+setpoint_f = 65.0
+sleepers = 1
+
+[rooms.other_ci]
+ua_air = 50.0
+ua_mass = 100.0
+h_air_mass = 400.0
+c_air = 400.0
+c_mass = 3000.0
+solar_aperture_ft2 = 3.0
+facade_share = 0.3
+setpoint_f = 66.0
+sleepers = 0
+
+[rooms.warmboard]
+ua_air = 70.0
+ua_mass = 170.0
+h_air_mass = 700.0
+c_air = 800.0
+c_mass = 9000.0
+solar_aperture_ft2 = 10.0
+facade_share = 1.0
+setpoint_f = 68.0
+sleepers = 0
+
+[rooms.bath]
+ua_air = 20.0
+ua_mass = 45.0
+h_air_mass = 250.0
+c_air = 250.0
+c_mass = 2500.0
+solar_aperture_ft2 = 1.0
+facade_share = 0.3
+setpoint_f = 70.0
+sleepers = 0
+
+[coupling]
+# Heat flow between neighbouring rooms, BTU/h·°F (the learner doesn't model this).
+pairs = [["living", "dining", 80.0], ["bed1", "bed2", 40.0], ["bed2", "bed3", 40.0], ["living", "other_ci", 50.0],
+         ["warmboard", "living", 60.0], ["bath", "bed1", 30.0]]
