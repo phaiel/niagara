@@ -22,6 +22,9 @@ await req('/api/sources/viessmann/poll', 'POST');
 const observations = await (await req('/api/observations?signal_id=boiler.active')).json();
 const paths = [
   ['GET', '/api/assets?kind=manifold'],
+  ['GET', '/api/analytics_snapshots'],
+  ['GET', '/api/analytics_snapshots/envelope'],
+  ['GET', '/api/analytics_snapshots/rooms'],
   ['GET', '/api/assets/boiler'],
   ['GET', '/api/ports?asset_id=boiler&per_page=5'],
   ['GET', '/api/connections?kind=supply&per_page=5'],

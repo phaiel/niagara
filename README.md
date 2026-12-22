@@ -103,6 +103,24 @@ The private hosted site is a separate read-only Viessmann collector, using D1 (S
 
 The system map now defaults to conceptual primary/secondary circuits with paired manifold headers; the control and telemetry tabs are separate layers. The editable port-connection graph remains the source of truth for as-built changes. The conceptual graphic is provisional; edits to raw links do not automatically re-layout it.
 
+## House page and analytics snapshots
+
+The House page (rail icon: house) draws the 3D model of the house, coloured by heat loss per square foot at design conditions or by January sun through each window. The basement shows below grade through a cut in the ground, and neighbouring buildings appear as ghosted volumes. Clicking a wall, window or the basement opens the inspector with its area, U-value, UA and share, and for windows the solar gain with and without shading. The side column shows heat loss by element, and a what-if card switches each unknown (basement insulation, foundation, basement depth, windows, wood-wall cavity) between its options with the resulting total beside each. The cards below show sun by facade and the learned rooms with their intervals and what each room still needs before it publishes.
+
+The page computes nothing. The analytics package writes versioned snapshots and the API serves the newest per kind:
+
+| Kind | Contents | Written by |
+| --- | --- | --- |
+| `house` | Display surfaces per phase, each tagged with its envelope element; openings; basement footprint and depths; neighbours; sun paths | `python -m niagara_analytics snapshot` |
+| `envelope` | Every heat path per phase, tabulated over the unknowns it depends on, and the total by group for every combination | same |
+| `solar` | Solar heat per window for a weather period: open sky, self-shaded, with neighbours | same, with `--weather` |
+| `rooms` | The learner's per-room heat loss, emitter output, evidence and what each room needs to publish | same, with `--learner-state` |
+
+- `GET /api/analytics_snapshots` lists the latest of each kind, and `GET /api/analytics_snapshots/{kind}` returns one with its data. Both are in the OpenAPI contract.
+- Migration `004_analytics.sql` adds the `analytics_snapshot` table. Rows are appended, so earlier results stay. `--database CONNINFO` writes there, and until it has a kind the API serves the copy bundled in `dist/analytics/`.
+- Simulated rooms (`dist/analytics/rooms.simulation.json`, the learner run on the realistic test house) appear only in Simulation mode and are labelled as such; the API and the database refuse them. In Live mode the rooms card says nothing has been learned until a real snapshot exists.
+- `python -m eval.build_app_snapshots --rooms` (in `analytics/`) rebuilds the bundled files. The 3D view uses a minified subset of three.js r188 in `dist/vendor/` (MIT, licence alongside), so it works without internet access.
+
 ## Composable API
 
 One resource API at `/api`; generated contract at `/openapi.json` and `/openapi.yaml`.
@@ -119,6 +137,7 @@ All resource IDs remain independently addressable. Relationships expand one leve
 | Aggregate series | `GET /api/observation_series?signal_id=boiler.modulation` |
 | Interval summary | `GET /api/interval_profiles/burner/summary` |
 | Source health | `GET /api/source_statuses`, `GET /api/collector` |
+| Analytics snapshots | `GET /api/analytics_snapshots`, `GET /api/analytics_snapshots/envelope` |
 
 Cursor page sizes 1–100; range operators and query limits in OpenAPI. No device writes.
 Hosted edits persist in D1; local writes require an admin token. No DELETE operations.

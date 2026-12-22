@@ -1,0 +1,315 @@
+"""Analytics snapshots: versioned JSON documents that the app reads through /api/analytics_snapshots.
+
+Each snapshot is {kind, schema_version, computed_at, source, data}. The analytics compute them; the app only
+draws them and looks values up, so no physics runs in the browser.
+
+- house: display geometry from the 3D model per phase (surfaces tagged with the envelope element they
+  belong to), openings, the basement's footprint and depths, neighbouring buildings and sun paths.
+- envelope: every heat path per phase, with its area, U and UA tabulated over the unknowns it depends on,
+  and the effective total by element group for every combination of the unknowns.
+- solar: solar heat per window for a weather period, open sky, self-shaded and with neighbours.
+- rooms: the learner's per-room results, or a simulation of them, labelled by source.
+
+Sources: "house_model" (computed from config and the exported model), "live" (from recorded telemetry) and
+"simulation" (from the realistic test house; the app shows these only in Simulation mode).
+"""
+from __future__ import annotations
+import datetime as dt
+import itertools
+import json
+import pathlib
+import numpy as np
+import pandas as pd
+from . import geometry as G
+
+SCHEMA_VERSION = 1
+KINDS = ("house", "envelope", "solar", "rooms")
+CM_PER_M = 100
+WH_PER_KWH = 1000
+DEG_PER_HOUR = 15                    # the sun moves 15° of longitude an hour
+HOURS_PER_HALF_DAY = 12
+DECIMALS = 3
+SOURCES = ("house_model", "live", "simulation")
+WALL_PLANE_TOLERANCE_M = 0.05
+HORIZONTAL = 0.7                     # |normal·up| above this is a floor, ceiling or wall top, not a wall face
+GLASS_DEPTH_M = 0.3                  # glass and door leaves sit within this of their schedule rectangle
+GROUPS = {"brick_walls": "Brick walls", "wood_walls": "Wood walls", "windows_doors": "Windows and doors",
+          "sunroom": "Sunroom", "basement_walls": "Basement walls", "basement_floor": "Basement floor"}
+SIDE_LABELS = {"front": "Front", "right": "Right", "back": "Back", "left": "Left"}
+# Node-name prefix in the GLB → what its faces show as.
+DISPLAY_NODES = (("Masonry - Outer brick wythe", "masonry"), ("Wood - Siding", "wood"), ("Window and door glazing", "glass"),
+                 ("Exterior door leaves", "door"), ("Foundation", "foundation"), ("Resolved roof", "roof"),
+                 ("Fascia and rake boards", "roof"), ("Chimney", "context"), ("Porch", "context"), ("Front steps", "context"),
+                 ("Rear deck", "context"))
+
+
+def document(kind: str, data: dict, source: str) -> dict:
+    if kind not in KINDS or source not in SOURCES:
+        raise ValueError(f"unknown snapshot kind or source: {kind}, {source}")
+    return dict(kind=kind, schema_version=SCHEMA_VERSION, source=source,
+                computed_at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), data=data)
+
+
+def _cm(points) -> list[int]:
+    return np.rint(np.asarray(points, float) * CM_PER_M).astype(int).ravel().tolist()
+
+
+def _r(x):
+    return None if x is None else round(float(x), DECIMALS)
+
+
+# ------------------------------------------------------------------------------------------------- house
+def _side(normal) -> str:
+    return max(G.SIDES, key=lambda s: float(np.dot(normal, G.NORMALS[s])))
+
+
+def _opening_at(openings, centres, normals, depth_m):
+    """For each face, the opening whose schedule rectangle contains it (or None)."""
+    out = [None] * len(centres)
+    for o in openings:
+        rel = centres - np.array(o.origin)
+        along, up, depth = rel @ np.array(o.along), rel[:, 1], np.abs(rel @ o.normal)
+        hit = (along >= 0) & (along <= o.width_m) & (up >= 0) & (up <= o.height_m) & (depth < depth_m)
+        for i in np.flatnonzero(hit):
+            out[i] = out[i] or o
+    return out
+
+
+def display_meshes(hm: G.HouseModel, phase: str, config_path=G.DEFAULT_PATH) -> dict[str, list[int]]:
+    """Outer surfaces of the model, grouped by the key of the envelope element they show (positions in cm)."""
+    b = G.building(hm, phase, config_path)
+    s = hm.sunroom
+    cx, cz = b.roof["centre_xz"]
+    centre = np.array([cx, 0.0, cz])
+    sun_left, sun_right, sun_depth = (v * G.M_PER_FT for v in (s.left_ft, s.right_ft, s.depth_ft))
+    keyed: dict[str, list] = {}
+    for prefix, kind in DISPLAY_NODES:
+        for mesh in b.node_meshes(prefix):
+            tri, centres, normals = mesh.triangles, mesh.triangles_center, mesh.face_normals
+            opening = _opening_at(b.openings, centres, normals, GLASS_DEPTH_M) if kind in ("glass", "door") else [None] * len(tri)
+            for i in range(len(tri)):
+                n, c = normals[i], centres[i]
+                wall = abs(n[1]) < HORIZONTAL
+                outward = float(np.dot(c - centre, n)) > 0
+                if kind in ("masonry", "wood", "foundation") and not (wall and outward):
+                    continue
+                if kind == "masonry":
+                    key = f"masonry:{_side(n)}"
+                elif kind == "wood":
+                    in_sunroom = c[2] > -sun_depth + WALL_PLANE_TOLERANCE_M and sun_left - WALL_PLANE_TOLERANCE_M < c[0] < sun_right + WALL_PLANE_TOLERANCE_M
+                    key = f"{'sunroom' if in_sunroom and not s.heated[phase] else 'wood'}:{_side(n)}"
+                elif kind in ("glass", "door"):
+                    o = opening[i]
+                    key = f"{'window' if o.kind == 'window' else 'door'}:{o.name}" if o else "context"
+                elif kind == "foundation":
+                    key = "basement_above" if c[2] < -sun_depth else "context"
+                else:
+                    key = kind
+                keyed.setdefault(key, []).append(tri[i])
+    return {k: _cm(v) for k, v in keyed.items()}
+
+
+def sun_paths(hm: G.HouseModel) -> list[dict]:
+    """Sun altitude and compass azimuth through each display date, for arcs over the house."""
+    import pvlib
+    out = []
+    half = pd.Timedelta(hours=HOURS_PER_HALF_DAY)
+    for day in hm.display.sun_path_dates:
+        noon = pd.Timestamp(day, tz="UTC") + half - pd.Timedelta(hours=hm.site.longitude_deg / DEG_PER_HOUR)   # solar noon
+        times = pd.date_range(noon - half, noon + half, freq=f"{hm.display.sun_path_step_minutes}min")
+        sp = pvlib.solarposition.get_solarposition(times, hm.site.latitude_deg, hm.site.longitude_deg)
+        up = sp["apparent_elevation"] > 0
+        out.append(dict(date=day, points=[dict(time=t.isoformat(), altitude=_r(a), azimuth=_r(z))
+                                          for t, a, z in zip(times[up], sp["apparent_elevation"][up], sp["azimuth"][up])]))
+    return out
+
+
+def house_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH) -> dict:
+    bearings = G.facade_azimuths(hm)
+    phases = {}
+    for phase in hm.phase.compare:
+        b = G.building(hm, phase, config_path)
+        x0, z0 = b.roof["centre_xz"]
+        width, length = b.roof["shell_m"]
+        phases[phase] = dict(
+            meshes=display_meshes(hm, phase, config_path),
+            openings=[dict(name=o.name, side=o.side, kind=o.kind, boundary=o.boundary, area_ft2=_r(o.area_ft2), sill_ft=_r(o.sill_ft),
+                           origin=[_r(v) for v in o.origin], along=list(o.along), width_m=_r(o.width_m), height_m=_r(o.height_m))
+                      for o in b.openings],
+            basement=dict(footprint_m=[[_r(x0 - width / 2), _r(z0 - length / 2)], [_r(x0 + width / 2), _r(z0 + length / 2)]],
+                          first_floor_m=_r(b.first_floor_ft * G.M_PER_FT)),
+            heated_sunroom=hm.sunroom.heated[phase])
+    b = G.building(hm, hm.phase.installed, config_path)
+    around = G.surroundings_mesh(hm, b, config_path)
+    north = G.enu_to_model(hm, 0.0, 1.0, 0.0)
+    return dict(
+        site=dict(front_azimuth_deg=hm.site.front_azimuth_deg, latitude_deg=hm.site.latitude_deg, longitude_deg=hm.site.longitude_deg,
+                  north_model=[_r(v) for v in north]),
+        facades={s: dict(label=SIDE_LABELS[s], faces_deg=_r(bearings[s]), normal=list(G.NORMALS[s])) for s in G.SIDES},
+        installed=hm.phase.installed, phases=phases,
+        basement_depth_m={k: _r(v * G.M_PER_FT) for k, v in hm.unknowns.basement_depth_ft.items()},
+        roof=dict(eave_m=_r(b.roof["eave_m"]), ridge_m=_r(b.roof["ridge_m"])),
+        neighbours=_cm(around.triangles) if around is not None else [],
+        sun_paths=sun_paths(hm))
+
+
+# ---------------------------------------------------------------------------------------------- envelope
+def element_key(c: G.Component) -> str:
+    head, _, tail = c.name.partition(", ") if ", " in c.name else c.name.partition(": ")
+    if head == "Masonry wall":
+        return f"masonry:{c.side}"
+    if head == "Wood wall":
+        return f"{'sunroom' if c.boundary == G.SUNROOM_OUTDOORS else 'wood'}:{c.side}"
+    if head in ("window", "basement window"):
+        return f"window:{tail}"
+    if head == "door":
+        return f"door:{tail}"
+    return {"basement walls above grade": "basement_above", "basement walls below grade": "basement_below",
+            "basement floor": "basement_floor"}.get(c.name, c.name.replace(" ", "_"))
+
+
+def group_of(c: G.Component) -> str:
+    if c.boundary in (G.HOUSE_SUNROOM, G.SUNROOM_OUTDOORS) or c.name.startswith("sunroom"):
+        return "sunroom"
+    if c.name.startswith("Masonry"):
+        return "brick_walls"
+    if c.name.startswith("Wood"):
+        return "wood_walls"
+    if c.name.startswith("basement walls"):
+        return "basement_walls"
+    if c.name == "basement floor":
+        return "basement_floor"
+    return "windows_doors"
+
+
+def group_totals(parts: list[G.Component]) -> dict[str, float]:
+    """Effective UA by group: the buffered sunroom paths count through ISO 13789's b, as in geometry.heat_loss."""
+    totals = dict.fromkeys(GROUPS, 0.0)
+    for c in parts:
+        if c.boundary == G.OUTDOORS:
+            totals[group_of(c)] += c.ua
+    totals["sunroom"] += G.heat_loss(parts)["through_sunroom"]
+    return totals
+
+
+def envelope_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH) -> dict:
+    unknowns = {name: list(getattr(hm.unknowns, name)) for name in hm.scenario.model_dump()}
+    base = hm.scenario.model_dump()
+    phases = {}
+    for phase in hm.phase.compare:
+        parts = lambda **o: {c.name: c for c in G.components(hm, phase, config_path, **o)}
+        base_parts = parts()
+        depends = {n: [] for n in base_parts}
+        for name, options in unknowns.items():
+            for option in options:
+                varied = parts(**{name: option})
+                for n, c in base_parts.items():
+                    v = varied[n]
+                    if (v.ua, v.area_ft2, v.u) != (c.ua, c.area_ft2, c.u) and name not in depends[n]:
+                        depends[n].append(name)
+        elements = []
+        for n, c in base_parts.items():
+            values = {}
+            for combo in itertools.product(*(unknowns[d] for d in depends[n])):
+                v = parts(**dict(zip(depends[n], combo)))[n]
+                values["|".join(combo)] = dict(area_ft2=_r(v.area_ft2), u=_r(v.u), ua=_r(v.ua))
+            elements.append(dict(key=element_key(c), name=n, group=group_of(c), boundary=c.boundary, depends=depends[n], values=values))
+        cases = []
+        for combo in itertools.product(*unknowns.values()):
+            choice = dict(zip(unknowns, combo))
+            p = G.components(hm, phase, config_path, **choice)
+            totals = group_totals(p)
+            loss = G.heat_loss(p)
+            cases.append(dict(choice=choice, groups={k: _r(v) for k, v in totals.items()}, total=_r(loss["total"]), b=_r(loss["b"])))
+        phases[phase] = dict(elements=elements, cases=cases)
+    return dict(unknowns=unknowns, base=base, groups=GROUPS, phases=phases, installed=hm.phase.installed,
+                design=dict(indoor_f=hm.display.indoor_f, outdoor_f=hm.display.design_outdoor_f),
+                excluded=["main roof", "main house air leakage"],
+                method=dict(walls="ASHRAE parallel path", sunroom="ISO 13789 adjustment factor b",
+                            basement="ISO 13370 heated basement, steady state"))
+
+
+# ------------------------------------------------------------------------------------------------- solar
+def solar_snapshot(hm: G.HouseModel, weather: pd.DataFrame, config_path=G.DEFAULT_PATH) -> dict:
+    """Solar heat per window over the weather period, in kWh: open sky, the house shading itself, and with neighbours."""
+    to_kwh = 1 / G.BTUH_PER_W / WH_PER_KWH            # hourly BTU/h summed → Wh → kWh
+    phases = {}
+    self_cfg = G.load(config_path, shading={"include_surroundings": False})
+    for phase in hm.phase.compare:
+        b = G.building(hm, phase, config_path)
+        table = G.shading_table(hm, phase, config_path)
+        cases = {"open_sky": G.solar_gains(hm, weather, phase, config_path, table=G.unshaded(table)),
+                 "self_shaded": G.solar_gains(self_cfg, weather, phase, config_path),
+                 "with_neighbours": G.solar_gains(hm, weather, phase, config_path, table=table)}
+        heated = G.house_solar(hm, cases["with_neighbours"], phase, config_path)
+        windows = {}
+        for o in b.openings:
+            if o.name not in cases["open_sky"]:
+                continue
+            windows[o.name] = dict(side=o.side, boundary=o.boundary, glass_ft2=_r(o.area_ft2 * hm.openings.glazed_fraction),
+                                   sky_share=_r(table.sky[o.name]),
+                                   kwh={k: _r(f[o.name].sum() * to_kwh) for k, f in cases.items()})
+        into = {k: _r(G.house_solar(hm, f, phase, config_path).sum() * to_kwh) for k, f in cases.items()}
+        phases[phase] = dict(windows=windows, into_house_kwh=into, peak_btuh=_r(heated.max()),
+                             mean_daylight_btuh=_r(heated[weather["ghi"] > 0].mean()))
+    return dict(period=dict(start=weather.index[0].isoformat(), end=weather.index[-1].isoformat(), hours=len(weather)),
+                windows_option=G.chosen(hm)["windows"], phases=phases, installed=hm.phase.installed)
+
+
+# ------------------------------------------------------------------------------------------------- rooms
+def rooms_snapshot(cfg, system: dict, learners: list, truth: dict | None = None) -> dict:
+    """Per-room results from learners (one per meter group), with what each room still needs before publishing."""
+    names = {z["id"]: z["name"] for z in system["zones"]}
+    t = cfg.training
+    rooms = []
+    for lr in learners:
+        s = lr.summary()
+        for i, r in enumerate(lr.room_ids):
+            etype = lr.emitter_types[i]
+            ref = cfg.physics.reference_delta_t_f[etype]
+            n = float(lr.exponent[i])
+            needs = []
+            if lr.nights < t.min_nights_before_publish:
+                needs.append(dict(kind="nights", have=int(lr.nights), need=t.min_nights_before_publish))
+            if s["single_zone_hours"][r] < t.min_single_zone_hours:
+                needs.append(dict(kind="single_zone_hours", have=int(s["single_zone_hours"][r]), need=t.min_single_zone_hours))
+            if s["ua_relative_width"][r] > t.publish_max_relative_width:
+                needs.append(dict(kind="interval_width", have=_r(s["ua_relative_width"][r]), need=t.publish_max_relative_width))
+            room = dict(id=r, name=names.get(r, r), emitter_type=etype, nights=int(lr.nights),
+                        ua=dict(mean=_r(s["mean"]["UA"][r]), lo=_r(s["lo"]["UA"][r]), hi=_r(s["hi"]["UA"][r])),
+                        ua_relative_width=_r(s["ua_relative_width"][r]), published=bool(s["ua_published"][r]),
+                        single_zone_hours=int(s["single_zone_hours"][r]),
+                        emitter_output_btuh=dict(at_delta_t_f=ref, mean=_r(s["mean"]["K"][r] * ref ** n),
+                                                 lo=_r(s["lo"]["K"][r] * ref ** n), hi=_r(s["hi"]["K"][r] * ref ** n)),
+                        solar_scale=_r(s["mean"]["S"][r]), constant_gain_btuh=_r(s["mean"]["G"][r]), needs=needs)
+            if truth and r in truth:
+                room["true_ua"] = _r(truth[r]["UA"])
+            rooms.append(room)
+    return dict(rooms=rooms, interval_level=t.interval_level,
+                publish=dict(min_nights=t.min_nights_before_publish, max_relative_width=t.publish_max_relative_width,
+                             min_single_zone_hours=t.min_single_zone_hours))
+
+
+# ------------------------------------------------------------------------------------------------ output
+def write_files(docs: list[dict], folder) -> list[pathlib.Path]:
+    """One file per snapshot: <kind>.json, or <kind>.simulation.json for simulated ones."""
+    folder = pathlib.Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for d in docs:
+        p = folder / f"{d['kind']}{'.simulation' if d['source'] == 'simulation' else ''}.json"
+        p.write_text(json.dumps(d, separators=(",", ":")))
+        paths.append(p)
+    return paths
+
+
+def write_database(docs: list[dict], conninfo: str) -> None:
+    """Append to analytics_snapshot (migration 004). Simulated snapshots never go to the database."""
+    if any(d["source"] == "simulation" for d in docs):
+        raise ValueError("simulated snapshots stay out of the database")
+    import psycopg
+    from psycopg.types.json import Jsonb
+    with psycopg.connect(conninfo) as c:
+        for d in docs:
+            c.execute("INSERT INTO analytics_snapshot (kind, computed_at, source, schema_version, payload) VALUES (%s, %s, %s, %s, %s)",
+                      (d["kind"], d["computed_at"], d["source"], d["schema_version"], Jsonb(d["data"])))

@@ -9,6 +9,10 @@ House model (config/house_model.toml and house_model/<phase>/):
   python -m niagara_analytics openings [--phase renovated]        # every window and door, to fill in [zones]
   python -m niagara_analytics envelope                            # wall, window, door and sunroom UA, current vs renovated
   python -m niagara_analytics solar --weather weather.csv --to solar.csv   # per-zone solar gain signals for the learner
+
+App snapshots (served at /api/analytics_snapshots/{kind}):
+  python -m niagara_analytics snapshot --weather weather.csv --to ../dist/analytics --database "host=... dbname=niagara"
+  python -m niagara_analytics snapshot --kinds rooms --learner-state radman.json ufman.json --database "..."
 """
 from __future__ import annotations
 import argparse
@@ -31,13 +35,16 @@ def parse_set(pairs):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="niagara_analytics")
-    ap.add_argument("command", choices=["backtest", "tune", "export", "openings", "envelope", "solar"])
+    ap.add_argument("command", choices=["backtest", "tune", "export", "openings", "envelope", "solar", "snapshot"])
     ap.add_argument("--source", help="csv:PATH or timescale:CONNINFO")
     ap.add_argument("--start", type=dt.date.fromisoformat, help="first local day")
     ap.add_argument("--days", type=int)
     ap.add_argument("--house-model", default=str(GEO.DEFAULT_PATH), help="house model config")
     ap.add_argument("--phase", help="house model phase (default: the installed one)")
     ap.add_argument("--weather", help="solar: CSV of UTC time, ghi, dni, dhi in W/m² (Open-Meteo names accepted)")
+    ap.add_argument("--kinds", default="house,envelope,solar", help="snapshot: comma-separated kinds")
+    ap.add_argument("--learner-state", nargs="*", help="snapshot rooms: learner state JSON files, one per meter group")
+    ap.add_argument("--database", help="snapshot: write to analytics_snapshot in this TimescaleDB")
     ap.add_argument("--config", default=str(config.DEFAULT_PATH))
     ap.add_argument("--overrides", help="TOML overrides file, e.g. the output of tune")
     ap.add_argument("--set", nargs="*", help="section.key=value overrides")
@@ -47,6 +54,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.command in ("openings", "envelope", "solar"):
         return house_model(a)
+    if a.command == "snapshot":
+        return snapshots(a)
     if not (a.source and a.start and a.days):
         ap.error(f"{a.command} needs --source, --start and --days")
     cfg = config.load(a.config, overrides_path=a.overrides)
@@ -67,6 +76,34 @@ def main(argv=None):
         print(json.dumps(dict(best=best, value=study.best_value), indent=1))
         if a.write:
             pathlib.Path(a.write).write_text(T.overrides_toml(best))
+
+
+def snapshots(a):
+    from . import snapshot as S, learning
+    hm = GEO.load(a.house_model)
+    kinds = [k for k in a.kinds.split(",") if k]
+    docs = []
+    if "house" in kinds:
+        docs.append(S.document("house", S.house_snapshot(hm, a.house_model), "house_model"))
+    if "envelope" in kinds:
+        docs.append(S.document("envelope", S.envelope_snapshot(hm, a.house_model), "house_model"))
+    if "solar" in kinds:
+        if not a.weather:
+            raise SystemExit("snapshot solar needs --weather")
+        docs.append(S.document("solar", S.solar_snapshot(hm, GEO.read_weather_csv(a.weather), a.house_model), "house_model"))
+    if "rooms" in kinds:
+        if not a.learner_state:
+            raise SystemExit("snapshot rooms needs --learner-state")
+        cfg = config.load(a.config, overrides_path=a.overrides)
+        learners = [learning.Learner.from_state(cfg, json.loads(pathlib.Path(p).read_text())) for p in a.learner_state]
+        system = json.loads(config.resolve(cfg, cfg.house.system_json).read_text())
+        docs.append(S.document("rooms", S.rooms_snapshot(cfg, system, learners), "live"))
+    if a.to:
+        for p in S.write_files(docs, a.to):
+            print("wrote", p)
+    if a.database:
+        S.write_database(docs, a.database)
+        print(f"stored {len(docs)} snapshots")
 
 
 def house_model(a):

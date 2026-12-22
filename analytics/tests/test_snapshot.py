@@ -1,0 +1,105 @@
+"""Analytics snapshots: what the app reads must agree with the analytics that produced it."""
+import itertools, json, pathlib, random, subprocess, sys, tempfile, unittest
+import numpy as np
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from niagara_analytics import geometry as G, snapshot as S
+
+DIST = ROOT.parent / "dist" / "analytics"
+
+
+class EnvelopeSnapshotTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.hm = G.load()
+        cls.data = S.envelope_snapshot(cls.hm)
+
+    def test_every_combination_is_tabulated_and_groups_add_up(self):
+        n = np.prod([len(v) for v in self.data["unknowns"].values()])
+        for phase, p in self.data["phases"].items():
+            self.assertEqual(len(p["cases"]), n)
+            for c in p["cases"]:
+                self.assertAlmostEqual(sum(c["groups"].values()), c["total"], delta=0.01)
+
+    def test_cases_match_the_geometry_module(self):
+        table = G.compare(self.hm)
+        for phase, p in self.data["phases"].items():
+            base = next(c for c in p["cases"] if c["choice"] == self.data["base"])
+            self.assertAlmostEqual(base["total"], table[(table.case == "base") & (table.phase == phase)].total.iloc[0], places=2)
+
+    def test_element_lookups_reproduce_the_components(self):
+        rng = random.Random(7)
+        unknowns = self.data["unknowns"]
+        for phase, p in self.data["phases"].items():
+            for _ in range(6):
+                choice = {k: rng.choice(v) for k, v in unknowns.items()}
+                parts = {c.name: c for c in G.components(self.hm, phase, **choice)}
+                for el in p["elements"]:
+                    v = el["values"]["|".join(choice[d] for d in el["depends"])]
+                    self.assertAlmostEqual(v["ua"], parts[el["name"]].ua, places=2, msg=el["name"])
+
+    def test_dependencies_are_the_physical_ones(self):
+        els = {e["key"]: e for e in self.data["phases"]["current"]["elements"]}
+        self.assertEqual(els["masonry:left"]["depends"], [])
+        self.assertEqual(els["window:left3"]["depends"], ["windows"])
+        self.assertEqual(sorted(els["basement_below"]["depends"]), ["basement_depth_ft", "basement_insulation", "foundation_wall"])
+        self.assertEqual(els["basement_floor"]["depends"], ["basement_depth_ft"])
+
+
+class HouseSnapshotTests(unittest.TestCase):
+    def test_every_surface_maps_to_an_envelope_element(self):
+        hm = G.load()
+        house, env = S.house_snapshot(hm), S.envelope_snapshot(hm)
+        for phase, p in house["phases"].items():
+            keys = {e["key"] for e in env["phases"][phase]["elements"]}
+            shown = set(p["meshes"]) - {"roof", "context"}
+            self.assertEqual(shown - keys, set(), phase)
+            windows = {f"window:{o['name']}" for o in p["openings"] if o["kind"] == "window"}
+            self.assertEqual(windows - set(p["meshes"]), set(), phase)
+            for positions in p["meshes"].values():
+                self.assertEqual(len(positions) % 9, 0)
+                self.assertTrue(all(isinstance(v, int) for v in positions[:90]))
+        self.assertEqual(set(house["basement_depth_m"]), set(hm.unknowns.basement_depth_ft))
+        self.assertTrue(all(0 < p["altitude"] <= 90 for path in house["sun_paths"] for p in path["points"]))
+
+
+class SolarAndRoomsTests(unittest.TestCase):
+    def test_shipped_solar_is_ordered_by_shading(self):
+        doc = json.loads((DIST / "solar.json").read_text())
+        for phase, p in doc["data"]["phases"].items():
+            for name, w in p["windows"].items():
+                k = w["kwh"]
+                self.assertGreaterEqual(k["open_sky"] + 1e-6, k["self_shaded"], name)
+                self.assertGreaterEqual(k["self_shaded"] + 1e-6, k["with_neighbours"], name)
+
+    def test_shipped_rooms_are_a_labelled_simulation_and_needs_explain_publishing(self):
+        doc = json.loads((DIST / "rooms.simulation.json").read_text())
+        self.assertEqual(doc["source"], "simulation")
+        for r in doc["data"]["rooms"]:
+            self.assertEqual(r["published"], not r["needs"], r["id"])
+            self.assertLessEqual(r["ua"]["lo"], r["ua"]["mean"])
+            self.assertLessEqual(r["ua"]["mean"], r["ua"]["hi"])
+
+
+class OutputTests(unittest.TestCase):
+    def test_documents_and_files(self):
+        with self.assertRaises(ValueError):
+            S.document("weather", {}, "house_model")
+        with self.assertRaises(ValueError):
+            S.document("rooms", {}, "guess")
+        with tempfile.TemporaryDirectory() as d:
+            paths = S.write_files([S.document("solar", {"x": 1}, "house_model"), S.document("rooms", {"rooms": []}, "simulation")], d)
+            self.assertEqual([p.name for p in paths], ["solar.json", "rooms.simulation.json"])
+        with self.assertRaises(ValueError):
+            S.write_database([S.document("rooms", {}, "simulation")], "")
+
+    def test_cli_writes_snapshots(self):
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run([sys.executable, "-m", "niagara_analytics", "snapshot", "--kinds", "envelope", "--to", d],
+                           cwd=ROOT, check=True, capture_output=True)
+            doc = json.loads((pathlib.Path(d) / "envelope.json").read_text())
+            self.assertEqual((doc["kind"], doc["source"], doc["schema_version"]), ("envelope", "house_model", S.SCHEMA_VERSION))
+
+
+if __name__ == "__main__":
+    unittest.main()

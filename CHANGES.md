@@ -4,6 +4,14 @@ This package was rebuilt from the v0.1 source zip, using the summary of commit `
 It was not produced from that commit itself, so expect differences if you merge it with
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
+## House page and analytics snapshots
+- **House page** in the app: the 3D model coloured by heat loss per square foot or by January sun, the basement below grade through a cut in the ground, neighbours as ghosted volumes, sun paths for the solstices and equinox, a compass that follows the camera, and view presets. Clicking a surface opens the inspector (area, U, UA, share, and solar for windows); clicking a group in the breakdown highlights it in 3D.
+- **What-if card:** every unknown, including basement insulation, with the resulting total beside each option; Today and After renovation switch phases.
+- **Sun by facade** with the shading losses, and **learned rooms** with intervals and what each needs before publishing. Simulated rooms show only in Simulation mode, labelled; Live mode says nothing has been learned yet.
+- **Data backend:** `niagara_analytics/snapshot.py` builds versioned snapshots (house, envelope, solar, rooms); `python -m niagara_analytics snapshot` writes them to files or to the new `analytics_snapshot` table (migration 004); `GET /api/analytics_snapshots[/{kind}]` serves them from the local server and the hosted worker, in the OpenAPI contract and validated against real responses. The browser computes nothing.
+- **Fixed:** two envelope components shared a name when a wall faced both outdoors and the sunroom; names now carry the boundary, and components carry their side.
+- **Tests:** snapshot agreement with the geometry module (every case, every element lookup, dependencies), mesh-to-element mapping, solar ordering, the API with bundled and database snapshots, a TimescaleDB round trip, worker routes, and the House page in every data mode.
+
 ## Basement in the house model
 - The export stops at grade, so the basement is added under the brick shell and counted inside the heated envelope: ISO 13370's heated-basement method below grade (steady state), and an ordinary wall for the 3 ft strip above grade.
 - New unknowns, each a named option in `house_model.toml`: `basement_insulation` (none, 2″ closed-cell spray foam, or foam plus Rockwool in a 2×4 wall), `foundation_wall` (8″ block, 8″ poured concrete, 12″ brick) and `basement_depth_ft` (3 ft from the model's stair, or 4.75 ft for 7 ft of headroom). Soil conductivity and ISO's surface resistances are settings.

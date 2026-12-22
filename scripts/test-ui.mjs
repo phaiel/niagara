@@ -27,3 +27,17 @@ console.log('PASS: new circuit, re-bound metric, added source panel and new map 
 evalCode('live={collector:{grafana_url:"https://grafana.example.com"}};page="overview";render()');assert.ok(root.innerHTML.includes("/d-solo/niagara-telemetry/"));assert.ok(root.innerHTML.includes("panelId=1"));assert.ok(!root.innerHTML.includes("<canvas"));
 evalCode('live=null;render()');assert.ok(root.innerHTML.includes("Not connected"));assert.ok(!root.innerHTML.includes("<iframe"));
 console.log("PASS: native Grafana panel URL and honest disconnected state");
+
+// House page: built from analytics snapshots alone, in every data mode; what-if options move the totals;
+// element and room inspectors; simulated rooms only in Simulation mode; an honest state with no snapshot.
+const snap=k=>JSON.parse(readFileSync('dist/analytics/'+k+'.json','utf8'));
+ctx.houseSnaps={house:snap('house'),envelope:snap('envelope'),solar:snap('solar'),rooms:snap('rooms.simulation')};
+for(const m of ['demo','snapshot','local']){evalCode(`mode=${JSON.stringify(m)};houseData={...houseSnaps,rooms:mode==='demo'?houseSnaps.rooms:null};houseFor=mode;housePhase='current';houseChoice={...houseSnaps.envelope.data.base};houseLayer='loss';page='house';selected=null;render()`);
+ const html=root.innerHTML;assert.ok(html.includes('data-nav="house"'),m);assert.ok(html.includes('>936<'),m+' total');assert.ok(html.includes('Basement walls'));assert.ok(html.includes('Sun by facade'));assert.equal(html.includes('Simulated house'),m==='demo',m+' rooms source');if(m==='local')assert.ok(html.includes('Rooms haven’t been learned yet'))}
+evalCode(`houseChoice={...houseChoice,basement_insulation:'spray_foam_2in'};render()`);assert.ok(root.innerHTML.includes('>695<'));assert.ok(root.innerHTML.includes('against today as assumed'));
+evalCode(`housePhase='renovated';houseLayer='sun';render()`);assert.ok(root.innerHTML.includes('>692<'));assert.ok(root.innerHTML.includes('January sun through the glass'));
+evalCode(`selected='el:basement_above';renderDrawer()`);assert.ok(overlay.innerHTML.includes('Basement wall · above grade'));assert.ok(overlay.innerHTML.includes('Basement insulation: 2″ closed-cell foam'));
+evalCode(`selected='el:window:left3';renderDrawer()`);assert.ok(overlay.innerHTML.includes('Sun · January'));
+evalCode(`mode='demo';houseData.rooms=houseSnaps.rooms;selected='room:living';renderDrawer()`);assert.ok(overlay.innerHTML.includes('True (simulation)'));
+evalCode(`mode='local';houseData={house:null,envelope:null,solar:null,rooms:null};houseFor='local';selected=null;render()`);assert.ok(root.innerHTML.includes('No house snapshot yet'));
+console.log('PASS: house page from snapshots in every mode, what-if totals, element and room inspectors, honest empty state');

@@ -167,6 +167,13 @@ class Weather(Strict):
     label: Literal["start", "center", "end"]
 
 
+class Display(Strict):
+    indoor_f: float
+    design_outdoor_f: float
+    sun_path_dates: list[str]
+    sun_path_step_minutes: int = Field(gt=0)
+
+
 class HouseModel(Strict):
     site: Site
     phase: Phase
@@ -181,6 +188,7 @@ class HouseModel(Strict):
     basement: Basement
     shading: Shading
     weather: Weather
+    display: Display
     zones: dict[str, list[str]]
 
     @model_validator(mode="after")
@@ -257,6 +265,7 @@ class Component:
     ua: float                 # Btu/h·°F
     area_ft2: float | None = None
     u: float | None = None
+    side: str | None = None
 
 
 def _boundary(o: dict, sun: Sunroom, heated: bool, first_floor_ft: float) -> str:
@@ -435,7 +444,8 @@ def components(cfg: HouseModel, phase: str, config_path=DEFAULT_PATH, **options)
     for system, layers in b.wall_layers.items():
         u = wall_u(cfg, layers, choice)
         for (boundary, side), area in b.wall_areas.get(system, {}).items():
-            out.append(Component(f"{system} wall, {side}", boundary, area * u, area, u))
+            name = f"{system} wall, {side}" + ("" if boundary == OUTDOORS else f" ({boundary.replace('_', ' to ')})")
+            out.append(Component(name, boundary, area * u, area, u, side))
     for o in b.openings:
         if o.boundary in (OUTDOORS, HOUSE_SUNROOM, SUNROOM_OUTDOORS, BASEMENT):
             u = window.u if o.kind == "window" else cfg.doors.u

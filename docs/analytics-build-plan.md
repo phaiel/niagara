@@ -38,6 +38,7 @@ Data now enters through one interface, so the real system is a configuration cha
 | Hosted AI | Contract and request building tested for three providers | A live test (`tests/test_ai_live.py`) runs only with a key |
 | Nightly service, `model_fit` table, learner state in the database | Not built | |
 | House model: orientation, envelope, solar gain with shading | Built, tested; per-zone solar waits on the window-to-zone map | `docs/house-model.md`; `tests/test_geometry.py` checks the schedules against the 3D model |
+| App: House page and analytics snapshots | Built, tested | `analytics_snapshot` table and `/api/analytics_snapshots`; the page reads snapshots only (README, House page) |
 | Open-Meteo collector; geometry priors; simulation; interface | Not built | |
 
 ## Results on the realistic house
@@ -148,7 +149,7 @@ The default Anthropic model is `claude-haiku-5-5`, because Anthropic guarantees 
 2. **Weather source.** An Open-Meteo collector writing `weather.api` (the smallest sensor set needs it) and hourly global, direct and diffuse radiation for the solar signal. The site is already in `analytics/config/house_model.toml`.
 3. **Backtest on your recorded history** (Plugging in, steps 1–3). This is the first real measure of the model, and it decides `replay_nights` and the priors.
 4. **Identification nights.** Run two per room, applied by you through the thermostats; Niagara proposes them and never changes settings. Repeat the backtest afterwards.
-5. **Nightly service.** A compose service, `analytics`, that keeps the learner state and `model_fit` rows in TimescaleDB and runs the drift monitor once it is validated.
+5. **Nightly service.** A compose service, `analytics`, that keeps the learner state and `model_fit` rows in TimescaleDB and runs the drift monitor once it is validated, and writes the `rooms` snapshot the House page reads (`python -m niagara_analytics snapshot --kinds rooms --learner-state ... --database ...`).
 6. **AI layer.** An owner-notes box and the nightly brief.
 7. **Geometry.** Fill in `[zones]` so solar gain reaches each zone (the pipeline is built), then derive per-room priors from the model's walls and windows once rooms are mapped to them.
 8. **Publishing check** that doesn't depend on the interval (see Known limits), before any heat-loss number is shown without a "provisional" label.

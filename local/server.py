@@ -26,6 +26,13 @@ DB=dict(host=os.getenv("DATABASE_HOST","db"),dbname=os.getenv("DATABASE_NAME","n
 MODEL_FILE=pathlib.Path(os.getenv("MODEL_FILE",str(pathlib.Path(__file__).parent/"config/system.json")))
 BINDINGS_FILE=pathlib.Path(os.getenv("MQTT_BINDINGS_FILE",str(MODEL_FILE.parent/"mqtt-bindings.json")))
 WEB=pathlib.Path(os.getenv("WEB_ROOT",str(pathlib.Path(__file__).parent.parent/"dist"))).resolve()
+def bundled_snapshots():
+    """Analytics snapshots shipped with the app (dist/analytics/<kind>.json), used until the database has newer ones."""
+    out={}
+    for path in sorted((WEB/"analytics").glob("*.json")):
+        if path.name.count(".")==1:
+            d=json.loads(path.read_text());out[d["kind"]]=d
+    return out
 MODEL=json.loads(MODEL_FILE.read_text())
 SIGNALS={s["id"]:s for s in MODEL["signals"]}
 BINDINGS=json.loads(BINDINGS_FILE.read_text()) if BINDINGS_FILE.exists() else {}
@@ -410,7 +417,7 @@ class Handler(BaseHTTPRequestHandler):
                     if simulation:return self.send_json(mutations.preview(parts[0],record))
                     result=mutations.persist(c,m,parts[0],record,method)
                 return self.send_json(result,201 if method=="POST" else 200,{"X-Collector-Restart-Required":"true"} if parts[0] in ("signals","sources","calculations") else None)
-            return self.send_json(*api.route(p.path,p.query,conn,model,body,method,query_projection))
+            return self.send_json(*api.route(p.path,p.query,conn,model,body,method,query_projection,bundled_snapshots))
         except Exception as e:return self.send_json(*api.err(e))
     def do_GET(self):
         p=urllib.parse.urlparse(self.path)

@@ -131,6 +131,13 @@ surroundings = "surroundings.json"    # in model_dir: county building footprints
 interval_minutes = 60
 label = "end"                         # Open-Meteo radiation is the mean over the hour ending at the time stamp
 
+[display]
+# What the app shows; the calculations above don't use these.
+indoor_f = 68.0                       # heat loss in Btu/h is UA × (indoor − outdoor)
+design_outdoor_f = 0.0                # outdoor temperature the design-load figure is quoted at
+sun_path_dates = ["2026-12-21", "2026-03-20", "2026-06-21"]   # sun arcs drawn over the house
+sun_path_step_minutes = 20
+
 [zones]
 # Which windows heat which thermostat zone: zone id from system.json → opening names from the opening schedule.
 # Unmapped windows count toward the house total only. To be filled in; `python -m niagara_analytics openings`

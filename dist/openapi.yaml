@@ -44,6 +44,8 @@ tags:
   description: Access observations resources.
 - name: events
   description: Access events resources.
+- name: analytics
+  description: Analytics snapshots computed from the house model and from telemetry.
 paths:
   /api/assets:
     get:
@@ -9208,6 +9210,82 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/analytics_snapshots:
+    get:
+      operationId: listAnalyticsSnapshots
+      tags:
+      - analytics
+      summary: List analytics snapshots
+      description: The latest snapshot of each kind that has been computed, without
+        its data. The database is read first; snapshots bundled with the app fill
+        in kinds it does not have yet.
+      parameters: []
+      responses:
+        '200':
+          description: Latest snapshot per kind.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AnalyticsSnapshot'
+        '401':
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Service temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/analytics_snapshots/{kind}:
+    get:
+      operationId: getAnalyticsSnapshot
+      tags:
+      - analytics
+      summary: Retrieve an analytics snapshot
+      description: The latest snapshot of one kind, with its data. 404 when that kind
+        has not been computed.
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        description: house, envelope, solar or rooms.
+        schema:
+          type: string
+          enum:
+          - house
+          - envelope
+          - solar
+          - rooms
+      responses:
+        '200':
+          description: Snapshot with data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsSnapshot'
+        '401':
+          description: Authentication required.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Resource not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Service temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/collector:
     get:
       operationId: getCollector
@@ -11953,6 +12031,50 @@ components:
             description: Up to 200 most recent intervals, including incomplete intervals.
             items:
               $ref: '#/components/schemas/Interval'
+    AnalyticsSnapshot:
+      allOf:
+      - $ref: '#/components/schemas/Resource'
+      - type: object
+        required:
+        - object
+        - kind
+        - source
+        - schema_version
+        - computed_at
+        properties:
+          object:
+            type: string
+            description: Projection discriminator.
+            enum:
+            - analytics_snapshot
+          kind:
+            type: string
+            description: Snapshot kind.
+            enum:
+            - house
+            - envelope
+            - solar
+            - rooms
+          source:
+            type: string
+            description: 'Where it was computed from: the house model and its configuration,
+              or recorded telemetry. Simulated snapshots are never served by the API.'
+            enum:
+            - house_model
+            - live
+          schema_version:
+            type: integer
+            description: Version of the data layout.
+            minimum: 1
+          computed_at:
+            type: string
+            description: When the analytics computed it.
+            format: date-time
+          data:
+            type: object
+            additionalProperties: true
+            description: The snapshot. Present when retrieving one kind; omitted from
+              the list. Layout per kind is documented in analytics/niagara_analytics/snapshot.py.
     Collector:
       allOf:
       - $ref: '#/components/schemas/Resource'

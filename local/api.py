@@ -161,6 +161,23 @@ def projections(coll,rid,extra,q,connection,read_model,legacy):
         if status!=200:fail("not_found","Unknown interval profile.","List /interval_profiles.",404)
         return projection(rid,"interval_summary",interval_profile_id=rid,hours=hours,**result["summary"],intervals=[projection("interval_"+encode([rid,iso(c["start_time"])]),"interval",interval_profile_id=rid,start_at=c["start_time"],end_at=c["stop_time"],duration_seconds=c["duration_seconds"],completeness=c["completeness"]) for c in result["cycles"]]),200,{}
     fail("not_found","Unknown resource.","See OpenAPI.",404)
+ANALYTICS_KINDS=("house","envelope","solar","rooms")
+def analytics_snapshots(rid,q,connection,bundled):
+    """Latest analytics snapshot per kind: the database first, then the snapshots bundled with the app.
+    Simulated snapshots are never served here; the browser reads them directly in Simulation mode."""
+    if set(q)-{"include"}:fail("invalid_parameter","Unknown analytics parameter.","See OpenAPI.")
+    docs={}
+    with connection() as c:
+        if c is not None:
+            for r in c.execute("SELECT DISTINCT ON (kind) kind,computed_at,source,schema_version,payload FROM analytics_snapshot ORDER BY kind,computed_at DESC"):
+                docs[r["kind"]]=dict(kind=r["kind"],computed_at=iso(r["computed_at"]),source=r["source"],schema_version=r["schema_version"],data=r["payload"])
+    for kind,d in (bundled() if bundled else {}).items():
+        if kind in ANALYTICS_KINDS and kind not in docs and d.get("source")!="simulation":docs[kind]=d
+    def snap(d,full):return projection(d["kind"],"analytics_snapshot",kind=d["kind"],source=d["source"],schema_version=d["schema_version"],computed_at=d["computed_at"],updated_at=d["computed_at"],**({"data":d["data"]} if full else {}))
+    if rid is None:return [snap(docs[k],False) for k in ANALYTICS_KINDS if k in docs],200,{}
+    if rid not in ANALYTICS_KINDS:fail("not_found","Unknown analytics snapshot kind.","Use house, envelope, solar or rooms.",404)
+    if rid not in docs:fail("not_found","This snapshot has not been computed yet.","Run python -m niagara_analytics snapshot.",404)
+    return snap(docs[rid],True),200,{}
 def related_value(r,key):
     for part in key.split("."):r=r.get(part) if isinstance(r,dict) else None
     return r
@@ -175,13 +192,14 @@ def expand(coll,r,q,m):
         matches=sorted((x for x in (canonical(target,x) for x in m.get(target,[])) if value is not None and related_value(x,foreign)==value),key=lambda x:x["id"],reverse=True)
         r[n]=matches if card=="many" else (matches[0] if matches else None)
     return r
-def route(path,query,connection,read_model,body=None,method="GET",legacy=None):
+def route(path,query,connection,read_model,body=None,method="GET",legacy=None,bundled=None):
     q={k:v[0] for k,v in urllib.parse.parse_qs(query,keep_blank_values=True).items()}
     parts=[urllib.parse.unquote(x) for x in path.split("/")[2:]];coll=parts[0] if parts else "";rid=parts[1] if len(parts)>=2 else None;extra=parts[2] if len(parts)==3 else None
     if method=="POST" and coll=="connections" and len(parts)==1:
         if q.get("simulate")!="true":fail("mutation_disabled","Persistent writes are not enabled.","Use simulate=true to validate the connection.",405)
         with connection() as c:return simulate(read_model(c),body),200,{}
     if method!="GET":fail("method_not_allowed","Method not supported.","See OpenAPI.",405)
+    if coll=="analytics_snapshots" and len(parts)<=2:return analytics_snapshots(rid,q,connection,bundled)
     if (coll in ("signal_states","observation_series","source_statuses") and len(parts)==1) or (coll=="interval_profiles" and extra=="summary" and len(parts)==3):return projections(coll,rid,extra,q,connection,read_model,legacy)
     if len(parts)==3:
         rel=CONTRACT["relationships"].get(coll,{}).get(extra)

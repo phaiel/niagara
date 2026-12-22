@@ -52,6 +52,10 @@ async function listTelemetry(env,type,p,registry){assertParams(type,p);const ctx
  const serialized=records.map(r=>obs?serializeObservation(r,registry):serializeEvent(r));return pageResponse(serialized,ctx,r=>obs?[Date.parse(r.observed_at),r.signal_id,r.source_id]:[Date.parse(r.occurred_at),Number(r.id.slice(4))])
 }
 function projectionEnvelope(id,object,fields={}){return {id,object,live_mode:true,created_at:null,updated_at:null,metadata:{},...fields}}
+// Analytics snapshots bundled with the app (dist/analytics/<kind>.json). The hosted site has no learner, so it serves
+// only house-model snapshots; simulated ones (<kind>.simulation.json) stay browser-only.
+const ANALYTICS_KINDS=['house','envelope','solar','rooms'];
+function analyticsSnapshots(id,p){for(const [k] of p)fail('invalid_parameter','Unknown analytics parameter: '+k,'See OpenAPI.');const docs=ANALYTICS_KINDS.map(k=>ASSETS['/analytics/'+k+'.json']).filter(Boolean).map(a=>JSON.parse(a.body)).filter(d=>d.source!=='simulation');const snap=(d,full)=>projectionEnvelope(d.kind,'analytics_snapshot',{kind:d.kind,source:d.source,schema_version:d.schema_version,computed_at:d.computed_at,updated_at:d.computed_at,...(full?{data:d.data}:{})});if(!id)return apiResponse(docs.map(d=>snap(d,false)));if(!ANALYTICS_KINDS.includes(id))fail('not_found','Unknown analytics snapshot kind.','Use house, envelope, solar or rooms.',404);const d=docs.find(x=>x.kind===id);if(!d)fail('not_found','This snapshot has not been computed yet.','Run python -m niagara_analytics snapshot.',404);return apiResponse(snap(d,true))}
 function projectionSignals(p,registry){const ids=[...new Set(csv(p.get('signal_id')))];if(!ids.length||ids.length>LIM.max_signals)fail('invalid_signal_filter','Provide 1–20 signal IDs.','Use signal_id=id1,id2.');if(ids.some(id=>!registry.has(id)))fail('not_found','Unknown signal ID.','List /api/signals to discover valid IDs.',404);return ids}
 async function observationSeries(env,p,registry){const ids=projectionSignals(p,registry),aggregate=p.get('aggregate')||'avg',bucket=Number(p.get('bucket_seconds')||60);if(!['avg','min','max','count'].includes(aggregate)||!Number.isInteger(bucket)||bucket<60||bucket>86400)fail('invalid_aggregation','Invalid aggregate or bucket_seconds.','Use avg/min/max/count and a 60–86400 second bucket.');
  const timeParams=new URLSearchParams([...p.entries()].filter(([k])=>k.startsWith('observed_at[')));for(const [k] of p)if(!['signal_id','aggregate','bucket_seconds'].includes(k)&&!k.startsWith('observed_at['))fail('invalid_parameter','Unknown parameter: '+k,'See OpenAPI.');
@@ -74,6 +78,7 @@ async function restAPI(req,env,url){try{const p=url.searchParams,path=url.pathna
  if(type==='sources'&&id==='viessmann'&&extra==='poll'&&req.method==='POST'){if(req.headers.get('Origin')&&req.headers.get('Origin')!==url.origin)fail('origin_rejected','Cross-origin request rejected.','Use same-origin access.',403);const result=await poll(env,model);return apiResponse(projectionEnvelope('viessmann','source_poll',result))}
  if((req.method==='POST'&&!id||req.method==='PATCH'&&id&&!extra)&&Object.hasOwn(CONTRACT.mutations,type))return await mutateConfig(req,env,url,type,id,config);
  if(req.method!=='GET')fail('method_not_allowed','Method not supported.','Use the operations documented in OpenAPI.',405);
+ if(type==='analytics_snapshots'&&!extra)return analyticsSnapshots(id,p);
  if(type==='observation_series'&&!id)return await observationSeries(env,p,registry);
  if(type==='signal_states'&&!id)return await signalStates(env,p,registry);
  if(type==='source_statuses'&&!id)return await sourceStatuses(env,p,model);

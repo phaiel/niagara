@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from niagara_analytics import geometry as G, sources
 
-SOURCE = (ROOT / "niagara_analytics" / "geometry.py").read_text()
+SOURCE = "\n".join((ROOT / "niagara_analytics" / f).read_text() for f in ("geometry.py", "snapshot.py"))
 # Tables keyed by data (layer names, option names, zone ids) rather than by settings.
 DATA_TABLES = {"layers", "zones"}
 

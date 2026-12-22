@@ -106,5 +106,28 @@ class TimeseriesMigrationTests(unittest.TestCase):
             self.assertEqual(excluded, 0)  # invalid rows are not averaged
 
 
+    def test_06_analytics_snapshots_round_trip(self):
+        """Migration 004: the analytics package writes snapshots, the API serves the newest per kind,
+        and the table refuses simulated ones."""
+        import contextlib, api
+        from psycopg.rows import dict_row
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "analytics"))
+        from niagara_analytics import snapshot as S
+        old = S.document("envelope", {"total": 1}, "house_model") | {"computed_at": "2026-12-20T00:00:00+00:00"}
+        new = S.document("envelope", {"total": 2}, "house_model") | {"computed_at": "2026-12-21T00:00:00+00:00"}
+        S.write_database([old, new], self.dsn)
+        @contextlib.contextmanager
+        def connection():
+            with self.psycopg.connect(self.dsn, row_factory=dict_row) as c:
+                yield c
+        got, status, _ = api.route("/api/analytics_snapshots/envelope", "", connection, lambda c: {}, bundled=lambda: {})
+        self.assertEqual((status, got["data"], got["source"]), (200, {"total": 2}, "house_model"))
+        self.assertTrue(got["computed_at"].startswith("2026-12-21"))
+        listed, _, _ = api.route("/api/analytics_snapshots", "", connection, lambda c: {}, bundled=lambda: {})
+        self.assertEqual([x["kind"] for x in listed], ["envelope"])
+        with self.assertRaises(self.psycopg.errors.CheckViolation), self.psycopg.connect(self.dsn) as c:
+            c.execute("INSERT INTO analytics_snapshot VALUES ('rooms', now(), 'simulation', 1, '{}')")
+
+
 if __name__ == "__main__":
     unittest.main()

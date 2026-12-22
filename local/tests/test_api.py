@@ -46,4 +46,30 @@ class ContractTests(unittest.TestCase):
         self.assertIs(ha.normalize(entity,call),False)
         self.assertIsNone(ha.normalize(dict(entity,state="unavailable"),call))
         self.assertIsNone(ha.normalize(entity,dict(spec,binding=dict(attribute="current_temperature"))))
+class AnalyticsSnapshotTests(unittest.TestCase):
+    BUNDLED={"envelope":dict(kind="envelope",source="house_model",schema_version=1,computed_at="2026-12-22T18:00:00+00:00",data={"total":1}),
+             "rooms":dict(kind="rooms",source="simulation",schema_version=1,computed_at="2026-12-22T18:00:00+00:00",data={"rooms":[]})}
+    def test_bundled_snapshots_are_served_and_simulations_are_not(self):
+        listed,status,_=api.route("/api/analytics_snapshots","",connection,model,bundled=lambda:self.BUNDLED)
+        self.assertEqual(status,200);self.assertEqual([x["kind"] for x in listed],["envelope"]);self.assertNotIn("data",listed[0])
+        one,_,_=api.route("/api/analytics_snapshots/envelope","",connection,model,bundled=lambda:self.BUNDLED)
+        self.assertEqual((one["object"],one["source"],one["data"]),("analytics_snapshot","house_model",{"total":1}))
+        for kind in ("rooms","weather"):
+            with self.assertRaises(api.APIError) as e:api.route("/api/analytics_snapshots/"+kind,"",connection,model,bundled=lambda:self.BUNDLED)
+            self.assertEqual(e.exception.status,404)
+    def test_database_snapshot_wins_over_bundled(self):
+        class C:
+            def execute(self,sql,*a):
+                assert "analytics_snapshot" in sql
+                return [dict(kind="envelope",computed_at=dt.datetime(2026,12,23,tzinfo=dt.timezone.utc),source="house_model",schema_version=1,payload={"total":2})]
+        @contextlib.contextmanager
+        def db():yield C()
+        one,_,_=api.route("/api/analytics_snapshots/envelope","",db,model,bundled=lambda:self.BUNDLED)
+        self.assertEqual(one["data"],{"total":2});self.assertTrue(one["computed_at"].startswith("2026-12-23"))
+    def test_shipped_snapshots_match_their_kinds(self):
+        for path in sorted((ROOT.parent/"dist/analytics").glob("*.json")):
+            d=json.loads(path.read_text())
+            self.assertEqual(path.name.split(".")[0],d["kind"]);self.assertEqual(d["schema_version"],1)
+            self.assertEqual(path.name.count(".")==2,d["source"]=="simulation")
+
 if __name__=="__main__":unittest.main()
