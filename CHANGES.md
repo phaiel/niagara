@@ -4,6 +4,14 @@ This package was rebuilt from the v0.1 source zip, using the summary of commit `
 It was not produced from that commit itself, so expect differences if you merge it with
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
+## TimescaleDB end-to-end run and migration 003
+Both original migrations ran cleanly against TimescaleDB 2.32.3 on PostgreSQL 16, with Mosquitto and `server.py` live. A 60-day synthetic load (2.3M rows, 55 signals) exposed one problem: the `latest_observation` view sorted every row of every signal.
+- `003_timeseries.sql` rewrites the view as a per-signal `LATERAL ... LIMIT 1`. Unfiltered reads fell from 1,698 ms to 1.4 ms, and the lookup `server.py` runs before every insert fell from 21 ms to 0.4 ms. Results are identical to the old definition on the 60-day data.
+- It adds the `obs_hourly` continuous aggregate (mean, min, max, boolean duty, sample count per signal-hour; good and estimated rows only), refreshed every 15 minutes.
+- It enables compression on chunks older than 7 days, segmented by signal and source. Late inserts and `ON CONFLICT DO NOTHING` still work on compressed chunks.
+- `server.py` now runs every `NNN_*.sql` migration in order, then backfills the rollup outside a transaction.
+- `local/tests/test_timeseries_db.py` covers these against a real server and skips when `NIAGARA_TEST_PG` is unset.
+
 ## Shared contract testing
 - `tests/contract-vectors.json` holds 67 vectors in five groups: pagination, ranges and range results, mutations and dry runs, referential integrity, and burner cycles.
 - Python runs them in `local/tests/test_contract_vectors.py` and the Worker in `scripts/test-contract.mjs`.

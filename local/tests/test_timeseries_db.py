@@ -1,0 +1,96 @@
+"""Integration tests for migrations 001-003 against a real TimescaleDB.
+
+Skipped unless NIAGARA_TEST_PG is set to a libpq connection string for a server where the
+user may create databases, e.g. NIAGARA_TEST_PG="host=/tmp port=5433 user=postgres".
+Each run creates and drops its own database.
+"""
+import os, pathlib, unittest, datetime as dt, uuid
+
+DSN = os.getenv("NIAGARA_TEST_PG")
+MIGRATIONS = sorted((pathlib.Path(__file__).resolve().parents[1] / "migrations").glob("[0-9][0-9][0-9]_*.sql"))
+OLD_LATEST = """SELECT DISTINCT ON (signal_id) signal_id,source_id,time,source_time,received_at,
+  value_number,value_bool,value_text,quality FROM observation ORDER BY signal_id,time DESC,received_at DESC"""
+UTC = dt.timezone.utc
+
+
+@unittest.skipUnless(DSN, "set NIAGARA_TEST_PG to run TimescaleDB integration tests")
+class TimeseriesMigrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import psycopg
+        cls.psycopg = psycopg
+        cls.db = "niagara_test_" + uuid.uuid4().hex[:8]
+        with psycopg.connect(DSN, autocommit=True) as c:
+            c.execute(f'CREATE DATABASE "{cls.db}"')
+        cls.dsn = f"{DSN} dbname={cls.db}"
+        cls.migrate()
+        cls.migrate()  # every start re-runs all migrations; the second pass must be a no-op
+
+    @classmethod
+    def tearDownClass(cls):
+        with cls.psycopg.connect(DSN, autocommit=True) as c:
+            c.execute(f'DROP DATABASE IF EXISTS "{cls.db}" WITH (FORCE)')
+
+    @classmethod
+    def migrate(cls):
+        with cls.psycopg.connect(cls.dsn) as c:
+            for m in MIGRATIONS:
+                c.execute(m.read_text(), prepare=False)
+
+    def conn(self, **kw):
+        return self.psycopg.connect(self.dsn, **kw)
+
+    def seed(self, c, signals):
+        c.execute("INSERT INTO source(id,label,kind) VALUES('s','test','mqtt') ON CONFLICT DO NOTHING")
+        for sid, kind in signals:
+            c.execute("INSERT INTO signal(id,label,data_type,source_id) VALUES(%s,%s,%s,'s') ON CONFLICT DO NOTHING", (sid, sid, kind))
+
+    def test_01_latest_matches_old_definition(self):
+        t0 = dt.datetime(2026, 1, 1, tzinfo=UTC)
+        with self.conn() as c:
+            self.seed(c, [("a", "number"), ("b", "boolean"), ("empty", "number")])
+            for h in range(48):
+                c.execute("INSERT INTO observation(time,signal_id,source_id,value_number,quality) VALUES(%s,'a','s',%s,'good')", (t0 + dt.timedelta(hours=h), float(h)))
+                c.execute("INSERT INTO observation(time,signal_id,source_id,value_bool,quality) VALUES(%s,'b','s',%s,'good')", (t0 + dt.timedelta(hours=h), h % 2 == 0))
+            c.execute("UPDATE observation SET quality='invalid', value_number=NULL WHERE signal_id='a' AND time=%s", (t0 + dt.timedelta(hours=47),))
+            old = c.execute(OLD_LATEST + "").fetchall()
+            new = c.execute("SELECT * FROM latest_observation ORDER BY signal_id").fetchall()
+            self.assertEqual(sorted(old), sorted(new))
+            self.assertNotIn("empty", [r[0] for r in new])  # signals with no data stay absent
+            one = c.execute("SELECT quality FROM latest_observation WHERE signal_id='a'").fetchone()
+            self.assertEqual(one[0], "invalid")  # newest row wins even when bad; nothing stale is promoted
+
+    def test_02_filtered_lookup_probes_one_signal(self):
+        with self.conn() as c:
+            plan = "\n".join(r[0] for r in c.execute("EXPLAIN SELECT * FROM latest_observation WHERE signal_id='a'"))
+            self.assertNotIn("Sort", plan.split("Limit")[0])  # no sort above the per-signal LIMIT 1
+
+    def test_03_compressed_history_accepts_late_and_duplicate_rows(self):
+        t0 = dt.datetime(2025, 6, 1, tzinfo=UTC)
+        with self.conn() as c:
+            self.seed(c, [("old", "number")])
+            for h in range(24):
+                c.execute("INSERT INTO observation(time,signal_id,source_id,value_number,quality) VALUES(%s,'old','s',%s,'good')", (t0 + dt.timedelta(hours=h), 1.0))
+        with self.conn(autocommit=True) as c:
+            n = c.execute("SELECT count(compress_chunk(ch, true)) FROM show_chunks('observation', older_than => INTERVAL '7 days') ch").fetchone()[0]
+            self.assertGreater(n, 0)
+            dup = c.execute("INSERT INTO observation(time,signal_id,source_id,value_number,quality) VALUES(%s,'old','s',99,'good') ON CONFLICT DO NOTHING RETURNING 1", (t0,)).fetchone()
+            self.assertIsNone(dup)  # primary key still enforced inside a compressed chunk
+            late = c.execute("INSERT INTO observation(time,signal_id,source_id,value_number,quality) VALUES(%s,'old','s',2,'good') ON CONFLICT DO NOTHING RETURNING 1", (t0 + dt.timedelta(minutes=30),)).fetchone()
+            self.assertEqual(late, (1,))
+            latest = c.execute("SELECT value_number FROM latest_observation WHERE signal_id='old'").fetchone()[0]
+            self.assertEqual(latest, 1.0)  # 23:00 row is still newest
+
+    def test_04_hourly_rollup_matches_raw(self):
+        with self.conn(autocommit=True) as c:
+            c.execute("CALL refresh_continuous_aggregate('obs_hourly', NULL, now() - interval '1 hour')")
+            got = c.execute("SELECT mean, n FROM obs_hourly WHERE signal_id='old' AND bucket='2025-06-01 00:00+00'").fetchone()
+            self.assertEqual(got, (1.5, 2))  # 00:00 value 1 plus the late 00:30 value 2
+            duty = c.execute("SELECT avg(duty) FROM obs_hourly WHERE signal_id='b'").fetchone()[0]
+            self.assertAlmostEqual(float(duty), 0.5)
+            excluded = c.execute("SELECT count(*) FROM obs_hourly WHERE signal_id='a' AND bucket='2026-01-02 23:00+00'").fetchone()[0]
+            self.assertEqual(excluded, 0)  # invalid rows are not averaged
+
+
+if __name__ == "__main__":
+    unittest.main()

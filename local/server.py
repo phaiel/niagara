@@ -42,10 +42,14 @@ def stamp(s,default=None):
     return default
 def initialise():
     global MODEL,SIGNALS,BINDINGS
-    mig=pathlib.Path(__file__).parent/"migrations/001_init.sql"
+    migrations=sorted((pathlib.Path(__file__).parent/"migrations").glob("[0-9][0-9][0-9]_*.sql"))
     with conn() as c:
-        c.execute(mig.read_text(),prepare=False)
-        c.execute(mig.with_name("002_configuration.sql").read_text(),prepare=False)
+        for mig in migrations:c.execute(mig.read_text(),prepare=False)
+    # Continuous-aggregate refresh cannot run in a transaction. It only recomputes invalidated
+    # ranges, so after the first backfill this is cheap on every start.
+    with psycopg.connect(**DB,autocommit=True) as c:
+        c.execute("CALL refresh_continuous_aggregate('obs_hourly', NULL, now() - interval '1 hour')")
+    with conn() as c:
         for r in MODEL["sources"]:
             c.execute("INSERT INTO source(id,label,kind) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING",(r["id"],r["label"],r["kind"]))
         for r in MODEL["assets"]:
