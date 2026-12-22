@@ -1,0 +1,290 @@
+{
+  "assemblies": 28,
+  "dae": {
+    "Masonry - Outer brick wythe": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 10.390012012721506,
+      "faces": 438
+    },
+    "Masonry - Mortar joint": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 1.072143060349951,
+      "faces": 438
+    },
+    "Masonry - Inner brick wythe": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 10.314643631475585,
+      "faces": 450
+    },
+    "Masonry - Furring space": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 2.1133553102710354,
+      "faces": 462
+    },
+    "Masonry - Drywall": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 1.4044381710780502,
+      "faces": 462
+    },
+    "Wood - Siding": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.6938919363562187,
+      "faces": 164
+    },
+    "Wood - Sheathing": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.4571215854421536,
+      "faces": 164
+    },
+    "Wood - Existing framing cavity": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 3.0782614433618942,
+      "faces": 164
+    },
+    "Wood - Drywall": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.4225177646063519,
+      "faces": 164
+    },
+    "Resolved roof assembly": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 33.20864007881471,
+      "faces": 112
+    },
+    "Fascia and rake boards": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.050095209638310524,
+      "faces": 140
+    },
+    "Foundation": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 8.936927769832378,
+      "faces": 256
+    },
+    "First floor slab": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 8.382785702309768,
+      "faces": 80
+    },
+    "Second floor slab with stair opening": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 22.077824268098144,
+      "faces": 74
+    },
+    "Porch deck": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.7847877165456948,
+      "faces": 12
+    },
+    "Chimney": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 2.764120663231489,
+      "faces": 12
+    },
+    "Chimney cap": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.05112436751106043,
+      "faces": 12
+    },
+    "Window and door frames": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.9262282494132973,
+      "faces": 3200
+    },
+    "Window and door glazing": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.3510309435632884,
+      "faces": 1012
+    },
+    "Exterior door leaves": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.07619636399860615,
+      "faces": 128
+    },
+    "Porch brick piers": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.21431534526868248,
+      "faces": 72
+    },
+    "Porch pier caps": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.016759948626100262,
+      "faces": 24
+    },
+    "Porch columns and header": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.2582995886900947,
+      "faces": 64
+    },
+    "Connected porch and stair railings": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.050630177586486365,
+      "faces": 1020
+    },
+    "Front steps": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 1.1914313203583997,
+      "faces": 60
+    },
+    "Grade entry landing and split basement stair": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.8340889993491628,
+      "faces": 126
+    },
+    "Turning upstairs stair and intermediate landing": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 1.1930868018570966,
+      "faces": 182
+    },
+    "Rear deck": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 1.6749414759168004,
+      "faces": 12
+    }
+  },
+  "obj_all_assemblies_closed": true,
+  "glb": {
+    "Masonry - Outer brick wythe": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Masonry - Mortar joint": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Masonry - Inner brick wythe": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Masonry - Furring space": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Masonry - Drywall": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Wood - Siding": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Wood - Sheathing": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Wood - Existing framing cavity": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Wood - Drywall": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Resolved roof assembly": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Fascia and rake boards": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Foundation": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "First floor slab": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Second floor slab with stair opening": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Porch deck": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Chimney": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Chimney cap": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Window and door frames": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Window and door glazing": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Exterior door leaves": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Porch brick piers": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Porch pier caps": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Porch columns and header": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Connected porch and stair railings": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front steps": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Grade entry landing and split basement stair": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Turning upstairs stair and intermediate landing": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear deck": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    }
+  },
+  "saved_materials_preserved": true,
+  "native_application_import_tested": false
+}

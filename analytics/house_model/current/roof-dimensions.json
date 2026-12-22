@@ -1,0 +1,14 @@
+{
+  "main_eave_overhang_ft": 2.0,
+  "main_gable_overhang_ft": 2.0,
+  "dormer_eave_overhang_ft": 0.5,
+  "dormer_end_overhang_ft": 0.35,
+  "framing_nominal": "2x8",
+  "framing_actual_depth_inches": 7.25,
+  "assumed_sheathing_and_roofing_inches": 0.75,
+  "fascia_and_rake_nominal": "1x10 approximate",
+  "trim_thickness_inches": 0.75,
+  "trim_width_inches": 9.25,
+  "main_roof_vertical_depth_ft": 0.7993276454341258,
+  "dormer_roof_vertical_depth_ft": 0.679869268479038
+}

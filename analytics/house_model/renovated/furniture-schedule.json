@@ -1,0 +1,428 @@
+{
+  "items": [
+    {
+      "name": "Bedside table 1",
+      "level": 2,
+      "height_ft": 2.0,
+      "footprint_ft": [
+        [
+          9.13,
+          0.5700000000000003
+        ],
+        [
+          9.13,
+          2.22
+        ],
+        [
+          7.48,
+          2.22
+        ],
+        [
+          7.48,
+          0.5700000000000003
+        ],
+        [
+          9.13,
+          0.5700000000000003
+        ]
+      ],
+      "basis": "Footprint traced from A2; cabinet elevations inferred"
+    },
+    {
+      "name": "Bedside table 2",
+      "level": 2,
+      "height_ft": 2.0,
+      "footprint_ft": [
+        [
+          9.13,
+          9.053333333333333
+        ],
+        [
+          9.13,
+          10.703333333333333
+        ],
+        [
+          7.48,
+          10.703333333333333
+        ],
+        [
+          7.48,
+          9.053333333333333
+        ],
+        [
+          9.13,
+          9.053333333333333
+        ]
+      ],
+      "basis": "Footprint traced from A2; cabinet elevations inferred"
+    },
+    {
+      "name": "King bed",
+      "level": 2,
+      "mattress_inches": [
+        76,
+        80
+      ],
+      "basis": "KING label; west headboard and two nightstands shown on A2"
+    },
+    {
+      "name": "Front bathroom 48 x 48 shower",
+      "level": 2,
+      "size_inches": [
+        48.0,
+        48.00000000000002
+      ],
+      "basis": "Printed A2 dimension"
+    },
+    {
+      "name": "Rear bathroom 60 x 36 shower",
+      "level": 2,
+      "size_inches": [
+        60.0,
+        36.0
+      ],
+      "basis": "Printed A2 dimension"
+    },
+    {
+      "name": "First floor bathtub with basin",
+      "level": 1,
+      "footprint_ft": [
+        [
+          12.96,
+          49.64
+        ],
+        [
+          17.68,
+          49.64
+        ],
+        [
+          17.68,
+          47.64
+        ],
+        [
+          12.96,
+          47.64
+        ],
+        [
+          12.96,
+          49.64
+        ]
+      ],
+      "basis": "A2 fixture outline; height inferred"
+    },
+    {
+      "name": "First floor bathroom vanity",
+      "level": 1,
+      "height_ft": 3.0,
+      "footprint_ft": [
+        [
+          12.88,
+          44.04
+        ],
+        [
+          14.44,
+          44.04
+        ],
+        [
+          14.44,
+          41.08
+        ],
+        [
+          12.88,
+          41.08
+        ],
+        [
+          12.88,
+          44.04
+        ]
+      ],
+      "basis": "Footprint traced from A2; cabinet elevations inferred"
+    },
+    {
+      "name": "Rear upstairs bathroom vanity",
+      "level": 2,
+      "height_ft": 3.0,
+      "footprint_ft": [
+        [
+          16.04,
+          49.6
+        ],
+        [
+          21.0,
+          49.6
+        ],
+        [
+          21.0,
+          47.84
+        ],
+        [
+          16.04,
+          47.84
+        ],
+        [
+          16.04,
+          49.6
+        ]
+      ],
+      "basis": "Footprint traced from A2; cabinet elevations inferred"
+    },
+    {
+      "name": "Rear service sink cabinet",
+      "level": 1,
+      "height_ft": 3.0,
+      "footprint_ft": [
+        [
+          0.72,
+          40.24
+        ],
+        [
+          2.6,
+          40.24
+        ],
+        [
+          2.6,
+          35.24
+        ],
+        [
+          0.72,
+          35.24
+        ],
+        [
+          0.72,
+          40.24
+        ]
+      ],
+      "basis": "Footprint traced from A2; cabinet elevations inferred"
+    },
+    {
+      "name": "Front upstairs 48 inch vanity",
+      "level": 2,
+      "height_ft": 3.0,
+      "footprint_ft": [
+        [
+          26.7,
+          14.19
+        ],
+        [
+          26.7,
+          15.889999999999999
+        ],
+        [
+          22.7,
+          15.889999999999999
+        ],
+        [
+          22.7,
+          14.19
+        ],
+        [
+          26.7,
+          14.19
+        ]
+      ],
+      "basis": "Footprint traced from A2; cabinet elevations inferred"
+    },
+    {
+      "name": "Kitchen U counter with angled corner",
+      "level": 1,
+      "height_ft": 3.0,
+      "footprint_ft": [
+        [
+          16.68,
+          30.44
+        ],
+        [
+          19.68,
+          30.44
+        ],
+        [
+          19.68,
+          23.92
+        ],
+        [
+          24.84,
+          23.92
+        ],
+        [
+          26.0,
+          25.08
+        ],
+        [
+          26.0,
+          26.64
+        ],
+        [
+          28.0,
+          26.64
+        ],
+        [
+          28.0,
+          21.92
+        ],
+        [
+          18.64,
+          21.92
+        ],
+        [
+          18.64,
+          21.48
+        ],
+        [
+          16.68,
+          21.48
+        ],
+        [
+          16.68,
+          30.44
+        ]
+      ],
+      "basis": "Footprint traced from A2; cabinet elevations inferred"
+    },
+    {
+      "name": "Kitchen right counter above range",
+      "level": 1,
+      "height_ft": 3.0,
+      "footprint_ft": [
+        [
+          26.0,
+          34.32
+        ],
+        [
+          28.0,
+          34.32
+        ],
+        [
+          28.0,
+          29.2
+        ],
+        [
+          26.0,
+          29.2
+        ],
+        [
+          26.0,
+          34.32
+        ]
+      ],
+      "basis": "Footprint traced from A2; cabinet elevations inferred"
+    },
+    {
+      "name": "Relocated front bedroom built-ins",
+      "level": 2,
+      "height_ft": 6.5,
+      "footprint_ft": [
+        [
+          21.48,
+          10.4
+        ],
+        [
+          24.12,
+          10.4
+        ],
+        [
+          24.12,
+          1.68
+        ],
+        [
+          21.48,
+          1.68
+        ],
+        [
+          21.48,
+          10.4
+        ]
+      ],
+      "basis": "Footprint traced from A2; cabinet elevations inferred"
+    },
+    {
+      "name": "Front built-in rear end cabinet",
+      "level": 2,
+      "height_ft": 6.5,
+      "footprint_ft": [
+        [
+          21.48,
+          11.72
+        ],
+        [
+          24.12,
+          11.72
+        ],
+        [
+          24.12,
+          10.48
+        ],
+        [
+          21.48,
+          10.48
+        ],
+        [
+          21.48,
+          11.72
+        ]
+      ],
+      "basis": "Footprint traced from A2; cabinet elevations inferred"
+    },
+    {
+      "name": "Front built-in front end cabinet",
+      "level": 2,
+      "height_ft": 6.5,
+      "footprint_ft": [
+        [
+          21.48,
+          1.6
+        ],
+        [
+          24.12,
+          1.6
+        ],
+        [
+          24.12,
+          0.2
+        ],
+        [
+          21.48,
+          0.2
+        ],
+        [
+          21.48,
+          1.6
+        ]
+      ],
+      "basis": "Footprint traced from A2; cabinet elevations inferred"
+    },
+    {
+      "name": "Rear room closet storage",
+      "level": 1,
+      "height_ft": 6.5,
+      "footprint_ft": [
+        [
+          22.0,
+          36.76
+        ],
+        [
+          24.96,
+          36.76
+        ],
+        [
+          24.96,
+          34.68
+        ],
+        [
+          22.0,
+          34.68
+        ],
+        [
+          22.0,
+          36.76
+        ]
+      ],
+      "basis": "Footprint traced from A2; cabinet elevations inferred"
+    }
+  ],
+  "pending_confirmation": [
+    "Cabinet elevations and front style",
+    "Relocated bedroom built-in height",
+    "Two narrow left-wall units: radiator or cabinet"
+  ],
+  "assumptions": "Existing 36-inch counter height and 78-inch built-in height retained pending confirmation; no furniture added in rooms where none is drawn."
+}

@@ -1,0 +1,101 @@
+# The house as modelled in 3D: where it sits and faces, what its walls and windows are assumed to be made
+# of, what stands around it, and which windows heat which zone. Loaded and validated by
+# niagara_analytics.geometry; unknown keys are errors, and tests/test_geometry.py checks that every key is read.
+# The geometry itself (walls, openings, roof) comes from the exported model in house_model/<phase>/.
+# Units are in the key names. R-values are hr·ft²·°F/Btu and U-values Btu/h·ft²·°F.
+# Things nobody has measured yet are named options under [unknowns]; [scenario] picks the base case and
+# the envelope comparison reports every option.
+
+[site]
+model_dir = "../house_model"          # relative to this file
+# Compass bearing of the model's front (+z) face, clockwise from true north. Measured on 2026-12-22 from
+# Cuyahoga County's 2023 and 2017 building footprints (91.0° both) and the assessor's sketch (90.5°).
+# The model's right side (+x) then faces 1° (north), the back 271° and the left side 181° (south).
+front_azimuth_deg = 91.0
+latitude_deg = 41.47                  # two decimals (about 1 km) is enough for sun position and weather
+longitude_deg = -81.82
+ground_albedo = 0.2                   # winter mix of lawn, pavement and occasional snow
+
+[phase]
+installed = "current"                 # the phase the sensors see; switch to "renovated" when the work is done
+compare = ["current", "renovated"]
+
+[scenario]                            # base case for each unknown
+existing_cavity = "empty"
+windows = "double_clear"
+
+[films]                               # surface resistances (ASHRAE Handbook of Fundamentals, ch. 26)
+outside_r = 0.17                      # 15 mph winter wind
+inside_r = 0.68                       # still air, heat flowing sideways
+
+[layers]
+# R of every wall layer named in wall-layers.json. A material gives r_per_inch (the thickness comes from the
+# model); an air space or rated product gives r. A framed layer gives what fills the cavity, as cavity_r or the
+# name of an unknown (cavity); its studs use [framing]. Typical values from ASHRAE Fundamentals ch. 26.
+"Outer brick wythe" = { r_per_inch = 0.20 }
+"Mortar joint" = { r_per_inch = 0.20 }
+"Inner brick wythe" = { r_per_inch = 0.20 }
+"Furring space" = { r = 0.90 }                 # ¾″ still air space behind the drywall
+"Drywall" = { r_per_inch = 0.90 }              # ½″ gypsum ≈ 0.45
+"Siding" = { r_per_inch = 1.07 }               # ¾″ lapped wood siding ≈ 0.80
+"Sheathing" = { r_per_inch = 1.25 }            # ½″ boards or plywood ≈ 0.62
+"ZIP R-6 panel" = { r = 6.0 }                  # the specified panel's rating
+"Existing framing cavity" = { cavity = "existing_cavity" }
+"Framing cavity with Rockwool" = { cavity_r = 15.0 }   # 3½″ stone-wool batt
+
+[framing]                             # parallel-path method (ASHRAE Fundamentals ch. 27)
+fraction = 0.25                       # share of a framed wall that is studs, plates and headers
+stud_r_per_inch = 1.25                # softwood
+
+[unknowns.existing_cavity]            # what fills the 3½″ cavity of the current wood walls
+empty = 1.0                           # still air space
+partial_fill = 6.0                    # settled or patchy fill
+r11_batt = 11.0
+r13_dense_pack = 13.0
+
+[unknowns.windows]                    # whole-window U and solar heat gain coefficient, typical operable wood or vinyl (ASHRAE ch. 15)
+single = { u = 0.89, shgc = 0.64 }
+single_with_storm = { u = 0.50, shgc = 0.56 }
+double_clear = { u = 0.49, shgc = 0.56 }
+double_low_e = { u = 0.30, shgc = 0.35 }
+
+[doors]
+u = 0.40                              # 1¾″ solid wood, no storm door
+
+[openings]
+glazed_fraction = 0.75                # glass share of a rough opening; the rest is sash and frame
+incidence_b = 0.05                    # ASHRAE incidence-angle coefficient for the glass (pvlib.iam.ashrae)
+
+[sunroom]
+# The enclosed front porch: unheated now, heated after the renovation. Its plan in model feet, measured from
+# the left wall and from the street face; the tests check these against the model's siding.
+left_ft = 14.25
+right_ft = 28.0
+depth_ft = 8.833
+ceiling_ft = 8.0
+heated = { current = false, renovated = true }
+roof_u = { current = 0.30, renovated = 0.035 }            # uninsulated porch roof now; R-30 after (assumed)
+floor_u = { current = 0.30, renovated = 0.05 }            # over the porch void now; R-19 after (assumed)
+air_changes_per_hour = { current = 1.5, renovated = 0.5 }
+
+[shading]
+# Self-shading by the house (eaves, porch roof, dormers, chimney) and shading by neighbouring buildings, by
+# casting rays from points on each window toward a grid of sun positions (trimesh with Embree).
+points_per_side = 4                   # sample points across each window, per side
+azimuth_step_deg = 5.0
+altitude_step_deg = 2.5
+surface_offset_m = 0.02               # rays start just outside the glass
+include_surroundings = true
+surroundings = "surroundings.json"    # in model_dir: county building footprints within 60 m
+# Neighbours become gabled boxes on their footprint rectangle, ridge along the long side, with eave and ridge
+# heights scaled from this house's by the county's relative height attribute (its units are undocumented, so
+# only the ratio is used). Trees are not modelled.
+
+[weather]
+interval_minutes = 60
+label = "end"                         # Open-Meteo radiation is the mean over the hour ending at the time stamp
+
+[zones]
+# Which windows heat which thermostat zone: zone id from system.json → opening names from the opening schedule.
+# Unmapped windows count toward the house total only. To be filled in; `python -m niagara_analytics openings`
+# lists every opening with its side, floor and position.

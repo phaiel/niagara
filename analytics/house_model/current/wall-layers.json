@@ -1,0 +1,102 @@
+{
+  "layers": [
+    {
+      "system": "Masonry",
+      "layer": "Outer brick wythe",
+      "inches": 3.625,
+      "volume_ft3": 366.9198114308918,
+      "exposed_ft2_by_elevation": {
+        "Left": 288.70121085690283,
+        "Front": 280.9697820760588,
+        "Back": 326.80820615237286,
+        "Right": 320.76924006692985
+      },
+      "boundary_ft2": {
+        "House to outdoors / Left": 288.70121085690283,
+        "House to unheated sunroom / Front": 74.29903846153407,
+        "House to outdoors / Front": 206.67074361452467,
+        "House to outdoors / Back": 326.80820615237286,
+        "House to outdoors / Right": 320.76924006692985
+      }
+    },
+    {
+      "system": "Masonry",
+      "layer": "Mortar joint",
+      "inches": 0.375,
+      "volume_ft3": 37.862374854680326,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    },
+    {
+      "system": "Masonry",
+      "layer": "Inner brick wythe",
+      "inches": 3.625,
+      "volume_ft3": 364.25820226206025,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    },
+    {
+      "system": "Masonry",
+      "layer": "Furring space",
+      "inches": 0.75,
+      "volume_ft3": 74.63243844906106,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    },
+    {
+      "system": "Masonry",
+      "layer": "Drywall",
+      "inches": 0.5,
+      "volume_ft3": 49.597265882247704,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    },
+    {
+      "system": "Wood",
+      "layer": "Siding",
+      "inches": 0.75,
+      "volume_ft3": 24.504562473181075,
+      "exposed_ft2_by_elevation": {
+        "Left": 103.82771945050142,
+        "Front": 134.11505228096985,
+        "Back": 60.93171894768235,
+        "Right": 95.98771945051142
+      },
+      "boundary_ft2": {
+        "Unheated sunroom to outdoors / Left": 53.61111111104389,
+        "House to outdoors / Left": 50.21660833945752,
+        "House to outdoors / Front": 60.93171894768235,
+        "House to outdoors / Back": 60.93171894768235,
+        "Unheated sunroom to outdoors / Front": 73.18333333328748,
+        "Unheated sunroom to outdoors / Right": 45.77111111105389,
+        "House to outdoors / Right": 50.21660833945752
+      }
+    },
+    {
+      "system": "Wood",
+      "layer": "Sheathing",
+      "inches": 0.5,
+      "volume_ft3": 16.143096442871713,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    },
+    {
+      "system": "Wood",
+      "layer": "Existing framing cavity",
+      "inches": 3.5,
+      "volume_ft3": 108.70777695039432,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    },
+    {
+      "system": "Wood",
+      "layer": "Drywall",
+      "inches": 0.5,
+      "volume_ft3": 14.921074042705147,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    }
+  ],
+  "max_overlap_ft3": 1.239540683788641e-08,
+  "volume_difference_ft3": -1.284013251279248e-07
+}

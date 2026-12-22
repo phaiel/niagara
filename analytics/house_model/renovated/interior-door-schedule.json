@@ -1,0 +1,272 @@
+[
+  {
+    "name": "First floor bathroom",
+    "level": 1,
+    "floor_elevation_ft": 3.0,
+    "start_ft": [
+      15.4,
+      40.44
+    ],
+    "end_ft": [
+      18.44,
+      40.44
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 2.1343749994412047
+  },
+  {
+    "name": "First floor rear room",
+    "level": 1,
+    "floor_elevation_ft": 3.0,
+    "start_ft": [
+      18.44,
+      40.44
+    ],
+    "end_ft": [
+      18.44,
+      37.52
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 2.059374996460973
+  },
+  {
+    "name": "Rear room closet door",
+    "level": 1,
+    "floor_elevation_ft": 3.0,
+    "start_ft": [
+      25.44,
+      37.52
+    ],
+    "end_ft": [
+      28.0,
+      37.52
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 1.8343750014901121
+  },
+  {
+    "name": "First floor service room sliding opening",
+    "level": 1,
+    "floor_elevation_ft": 3.0,
+    "start_ft": [
+      7.8,
+      34.72
+    ],
+    "end_ft": [
+      11.68,
+      34.72
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 2.659375001676375
+  },
+  {
+    "name": "First floor rear hallway opening",
+    "level": 1,
+    "floor_elevation_ft": 3.0,
+    "start_ft": [
+      11.68,
+      34.52
+    ],
+    "end_ft": [
+      14.84,
+      34.52
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 2.209375002421443
+  },
+  {
+    "name": "First floor rear closet opening",
+    "level": 1,
+    "floor_elevation_ft": 3.0,
+    "start_ft": [
+      18.4,
+      34.52
+    ],
+    "end_ft": [
+      21.88,
+      34.52
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 2.4093750026076983
+  },
+  {
+    "name": "Front walk-in closet",
+    "level": 2,
+    "floor_elevation_ft": 12.083333333333334,
+    "start_ft": [
+      14.56,
+      20.88
+    ],
+    "end_ft": [
+      14.56,
+      17.4
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 3.4862944064406487
+  },
+  {
+    "name": "Front bathroom",
+    "level": 2,
+    "floor_elevation_ft": 12.083333333333334,
+    "start_ft": [
+      18.56,
+      19.36
+    ],
+    "end_ft": [
+      18.56,
+      16.4
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 1.3233247442106562
+  },
+  {
+    "name": "Front WC",
+    "level": 2,
+    "floor_elevation_ft": 12.083333333333334,
+    "start_ft": [
+      18.8,
+      19.6
+    ],
+    "end_ft": [
+      21.2,
+      19.6
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 0.8014172924854428
+  },
+  {
+    "name": "Middle west bedroom",
+    "level": 2,
+    "floor_elevation_ft": 12.083333333333334,
+    "start_ft": [
+      14.56,
+      35.0
+    ],
+    "end_ft": [
+      14.56,
+      32.32
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 2.7628091826484726
+  },
+  {
+    "name": "Middle east bedroom",
+    "level": 2,
+    "floor_elevation_ft": 12.083333333333334,
+    "start_ft": [
+      18.56,
+      34.92
+    ],
+    "end_ft": [
+      18.56,
+      32.4
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 1.1487331747529261
+  },
+  {
+    "name": "Middle west rear closet",
+    "level": 2,
+    "floor_elevation_ft": 12.083333333333334,
+    "start_ft": [
+      9.4,
+      37.16
+    ],
+    "end_ft": [
+      11.96,
+      37.16
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 1.2724663860156253
+  },
+  {
+    "name": "Rear bathroom entry",
+    "level": 2,
+    "floor_elevation_ft": 12.083333333333334,
+    "start_ft": [
+      19.6,
+      37.16
+    ],
+    "end_ft": [
+      22.2,
+      37.16
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 0.6583645951024368
+  },
+  {
+    "name": "Rear WC",
+    "level": 2,
+    "floor_elevation_ft": 12.083333333333334,
+    "start_ft": [
+      15.8,
+      46.48
+    ],
+    "end_ft": [
+      15.8,
+      44.0
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 1.703760536421517
+  },
+  {
+    "name": "Front bathroom closet",
+    "level": 2,
+    "floor_elevation_ft": 12.083333333333334,
+    "start_ft": [
+      23.0,
+      19.6
+    ],
+    "end_ft": [
+      25.8,
+      19.6
+    ],
+    "clear_height_ft": 6.0,
+    "head_volume_ft3": 0.6629368987634946
+  },
+  {
+    "name": "Rear linen closet",
+    "level": 2,
+    "floor_elevation_ft": 12.083333333333334,
+    "start_ft": [
+      17.76,
+      39.48
+    ],
+    "end_ft": [
+      17.76,
+      37.64
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 0.8523723349949232
+  },
+  {
+    "name": "Front suite bedroom doorway",
+    "level": 2,
+    "floor_elevation_ft": 12.083333333333334,
+    "start_ft": [
+      14.56,
+      23.2
+    ],
+    "end_ft": [
+      17.76,
+      23.2
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 2.228484217995555
+  },
+  {
+    "name": "Bedroom hall sliding doorway",
+    "level": 2,
+    "floor_elevation_ft": 12.083333333333334,
+    "start_ft": [
+      14.56,
+      37.16
+    ],
+    "end_ft": [
+      18.56,
+      37.16
+    ],
+    "clear_height_ft": 6.666666666666667,
+    "head_volume_ft3": 2.558673438905457
+  }
+]
