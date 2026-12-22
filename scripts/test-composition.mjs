@@ -119,3 +119,13 @@ const json = (body, headers = {}) => new Response(JSON.stringify(body), {headers
 }
 
 console.log('PASS: frontend composition (roles, connection-driven branches, batched signal_states, cursor paging, isolated data modes, dry-run edits)');
+
+// 8. Simulated values do not depend on the order the API returns signals in.
+{
+  const a = boot(), b = boot();
+  b.run('model.signals.reverse();rebuildStores()');
+  assert.equal(a.run('JSON.stringify(Object.entries(mock).sort())'), b.run('JSON.stringify(Object.entries(mock).sort())'));
+  assert.equal(a.run(`val(signalFor('boiler','supply_temperature'))`), 109.7);
+  assert.equal(a.run(`val(signalFor('ufman','supply_temperature'))`), 92.3);
+  console.log('PASS: simulated values are independent of API ordering');
+}

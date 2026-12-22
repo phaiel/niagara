@@ -62,9 +62,21 @@ pip install -r scripts/requirements.txt
 python scripts/generate-openapi.py
 python scripts/build-worker.py
 node scripts/test-worker.mjs
+node scripts/test-contract.mjs         # shared vectors, Worker side
 node scripts/test-ui.mjs
-python -m unittest discover -s local/tests
+node scripts/test-composition.mjs      # resource/role/connection-driven frontend
+python -m unittest discover -s local/tests   # includes the shared vectors, Python side
+python scripts/validate-openapi.py
+python scripts/validate-responses.py   # live Worker responses vs OpenAPI schemas
 ```
+
+`tests/contract-vectors.json` is the single behavioural contract for both storage engines:
+cursor pagination, numeric and relative-time ranges, mutations and dry runs, referential
+integrity and burner-cycle inference (telemetry gaps, counter resets, unobserved starts,
+out-of-order rows). Add a vector before changing either implementation. Timestamps are
+RFC 3339 UTC with millisecond precision in both engines. Numbers in query strings follow one
+grammar (sign, digits, fraction, exponent; no hex, digit separators or Infinity) and `per_page`
+accepts ASCII digits only.
 
 Examples:
 ```http
@@ -121,6 +133,13 @@ Content-Type: application/json
   advertise fake endpoints. Device command APIs are intentionally out of scope.
 
 The browser consumes canonical resources and bounded projections, not dashboard-specific API responses.
+Signals are located by `metadata.role` and owning asset or zone (`signalFor(asset, role)`), never by
+hard-coded ID; every signal declares a role. Manifold branches are drawn by tracing connection
+records from the manifold takeoff through the zone valve and emitter back to a manifold return;
+a missing link is labelled on the map rather than inferred from port names. Telemetry is read from
+`/api/signal_states` in batches of at most 20 signals. Simulation, recorded and live modes keep
+separate stores; outside live mode, configuration edits are sent with `simulate=true` and applied
+to the local view only.
 Owned resources and useful references are nested one level, with `include=none` or named includes
 for selective payloads. Child collections are independently paginated. Grafana panels use the
 read-only database role and are embedded directly; no client chart renderer.
