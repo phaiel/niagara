@@ -11,7 +11,10 @@ from niagara_analytics import geometry as G
 HERE = pathlib.Path(__file__).resolve().parent
 DOC = HERE.parents[1] / "docs" / "house-model.md"
 SOLAR = HERE / "results" / "solar_january.json"
-GROUPS = ["Masonry wall", "Wood wall", "windows", "doors", "through the unheated sunroom", "sunroom roof, floor and air"]
+GROUPS = ["Masonry wall", "Wood wall", "windows", "doors", "through the unheated sunroom", "sunroom roof, floor and air",
+          "basement walls above grade", "basement walls below grade", "basement floor", "basement windows"]
+BASEMENT = ["basement walls above grade", "basement walls below grade", "basement floor", "basement windows"]
+INSULATION = {"none": "None (as built)", "spray_foam_2in": "2″ closed-cell foam", "spray_foam_2in_rockwool_2x4": "2″ foam + Rockwool in a 2×4 wall"}
 
 
 def pct(x):
@@ -30,9 +33,22 @@ def main():
     parts = G.components(cfg, "current")
     hl = G.heat_loss(parts)
     bnow = G.building(cfg, "current")
-    u = {sys_: G.wall_u(cfg, layers, cfg.scenario.existing_cavity) for sys_, layers in bnow.wall_layers.items()}
-    u_new = G.wall_u(cfg, G.building(cfg, "renovated").wall_layers["Wood"], cfg.scenario.existing_cavity)
-    u_r11 = G.wall_u(cfg, bnow.wall_layers["Wood"], "r11_batt")
+    u = {sys_: G.wall_u(cfg, layers) for sys_, layers in bnow.wall_layers.items()}
+    u_new = G.wall_u(cfg, G.building(cfg, "renovated").wall_layers["Wood"])
+    u_r11 = G.wall_u(cfg, bnow.wall_layers["Wood"], G.chosen(cfg, existing_cavity="r11_batt"))
+    base_bsmt = sum(now[g] for g in BASEMENT)
+    ins = {k: G.breakdown(cfg, "current", basement_insulation=k) for k in cfg.unknowns.basement_insulation}
+    bsmt = lambda d: sum(d[g] for g in BASEMENT)
+    ins_rows = "\n".join(f"| {INSULATION.get(k, k)} | {f0(d['basement walls above grade'])} | {f0(d['basement walls below grade'])} | "
+                         f"{f0(d['basement floor'])} | {f0(bsmt(d))} | {f0(d['total'])} |" for k, d in ins.items())
+    foam, both = ins["spray_foam_2in"], ins["spray_foam_2in_rockwool_2x4"]
+    walls = lambda d: d["basement walls above grade"] + d["basement walls below grade"]
+    ground_now = now["basement walls below grade"] + now["basement floor"]
+    alt = {k: G.breakdown(cfg, "current", **{name: k}) for name in ("foundation_wall", "basement_depth_ft")
+           for k in getattr(cfg.unknowns, name) if k != getattr(cfg.scenario, name)}
+    depth = cfg.unknowns.basement_depth_ft
+    width, length = bnow.roof["shell_m"]
+    b_area, b_perim = width * length / G.M2_PER_FT2, 2 * (width + length) / G.M_PER_FT
     sunroom_glass = sum(o.area_ft2 for o in bnow.openings if o.boundary == G.SUNROOM_OUTDOORS and o.kind == "window")
     walls_now, walls_after = now["Masonry wall"] + now["Wood wall"], after["Masonry wall"] + after["Wood wall"]
     solar = json.loads(SOLAR.read_text())
@@ -70,7 +86,7 @@ The site is stored at two decimals ({cfg.site.latitude_deg}, {cfg.site.longitude
 
 ## Envelope: current and renovated
 
-The model's schedules cover the above-grade walls, windows and doors. The main roof, the basement and the main house's air leakage aren't in them, so they are left out of both phases. The numbers below are heat-loss coefficients (UA, Btu/h·°F) under the base case: an empty cavity in the current wood walls and double-pane clear windows. Every R-value, U-value and the sunroom's roof, floor and air leakage are assumptions in `house_model.toml`.
+The model's schedules cover the above-grade walls, windows and doors. The export stops at grade, so the basement is added from the brick shell's footprint (see Basement below). The main roof and the main house's air leakage aren't in the model and are left out of both phases. The numbers below are heat-loss coefficients (UA, Btu/h·°F) under the base case: an empty cavity in the current wood walls, double-pane clear windows and an uninsulated 8″ block foundation. Every R-value and U-value, and the sunroom's roof, floor and air leakage, are assumptions in `house_model.toml`.
 
 The brick walls are two 3⅝″ wythes with a furring space and drywall, R-{1 / u['Masonry']:.1f} including air films (U {u['Masonry']:.3f}). The current wood walls come to R-{1 / u['Wood']:.1f} if the cavity is empty and R-{1 / u_r11:.1f} with R-11 batts. The renovated wood wall, with ZIP-R R-6 and stone wool, comes to R-{1 / u_new:.1f}. These are parallel-path values over 25% framing.
 
@@ -89,7 +105,23 @@ The unknowns move these totals more than the renovation does:
 |---|---:|---:|---:|
 {scen}
 
-If the current wood cavities already hold insulation, the renovated house loses slightly more through these elements than today's. Single-pane windows without storms add more than a hundred to both phases. A whole-house figure also needs the roof, the basement and a blower-door number, none of which the model covers.
+If the current wood cavities already hold insulation, the renovated house loses slightly more through these elements than today's. Single-pane windows without storms add more than a hundred to both phases. A whole-house figure also needs the roof and a blower-door number, which the model doesn't cover.
+
+## Basement
+
+The export models the foundation only from grade to the first floor, so the basement is added under the brick shell: {f0(b_area)} ft² of floor and {f0(b_perim)} ft of perimeter. The floor sits {depth[cfg.scenario.basement_depth_ft]:.1f} ft below grade, the model's value inferred from the split stair's five risers. The first floor is {bnow.first_floor_ft:.0f} ft above grade, so a {bnow.first_floor_ft:.0f} ft strip of foundation stands in outdoor air. The basement counts as part of the heated house, because the boiler and pipes are there and the first floor isn't insulated from it.
+
+Below grade, heat goes through the soil. The model uses the heated-basement method of ISO 13370, with clay or silt soil (1.5 W/m·K). That method gives steady-state values, which describe heat flow averaged over months rather than hour by hour, because the soil around a basement warms and cools over weeks to months. The strip above grade is an ordinary wall with the same layers. Insulation goes on the inside of the foundation over its full height, strip included; the slab stays uninsulated in every option.
+
+| Insulation | Walls above grade | Walls below grade | Floor | Basement | House (current) |
+|---|---:|---:|---:|---:|---:|
+{ins_rows}
+
+As built, the basement is {f0(base_bsmt)} of the current house's {f0(now['total'])}, and the {bnow.first_floor_ft:.0f} ft strip above grade carries {now['basement walls above grade'] / base_bsmt * 100:.0f}% of it. That strip is 8″ of hollow block between the basement air and outdoor air, at U {G.wall_u(cfg, [(x.layer, x.inches) for x in cfg.unknowns.foundation_wall[cfg.scenario.foundation_wall]]):.2f}, against {u['Masonry']:.2f} for the brick above. Two inches of closed-cell foam cut the basement walls from {f0(walls(now))} to {f0(walls(foam))}, {(1 - walls(foam) / walls(now)) * 100:.0f}% less, and the house total by {(1 - foam['total'] / now['total']) * 100:.0f}%. Adding Rockwool in a 2×4 wall takes the walls to {f0(walls(both))}, another {f0(walls(foam) - walls(both))}. With either, the uninsulated slab at {f0(foam['basement floor'])} becomes the largest part of what's left.
+
+The below-grade walls and the floor together come to {f0(ground_now)} as built. Because the ground responds over months, the learner, which works hour by hour, will see that part as a slowly changing load rather than one that follows the outdoor temperature.
+
+The foundation material and the basement's depth are unknowns too. A poured 8″ concrete foundation raises the uninsulated basement to {f0(bsmt(alt['poured_concrete_8in']))}, and a 12″ brick one lowers it to {f0(bsmt(alt['brick_12in']))}. A floor at {depth['seven_foot_ceiling']:.2f} ft (7 ft of headroom) gives {f0(bsmt(alt['seven_foot_ceiling']))}. If the basement runs well below room temperature today, its real losses are lower than these, and so is the saving from insulating it.
 
 ## Solar gain
 
@@ -118,7 +150,8 @@ When the renovation is done, set `[phase] installed = "renovated"`. The solar si
 - **Zone map.** Which windows belong to which thermostat zone (`[zones]`).
 - **Windows.** The glazing: single, single with storms, double clear or double low-e.
 - **Wood-wall cavity.** What fills the 3½″ cavity in the current wood walls.
-- **Attic and basement.** Whether either is conditioned. Neither is in the envelope numbers.
+- **Attic.** Whether it is conditioned. The main roof isn't in the envelope numbers.
+- **Basement.** The foundation's material and the floor's depth below grade. The basement is assumed heated.
 - **Sunroom.** Its roof and floor U-values and its air leakage, in both phases.
 - **Trees and the neighbours' real heights.** Trees aren't modelled. The neighbours' heights are scaled from a county attribute whose units aren't documented, so only its ratio to this house's value is used.
 """

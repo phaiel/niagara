@@ -23,6 +23,8 @@ class ConfigTests(unittest.TestCase):
         cfg = G.load()
         self.assertEqual(cfg.phase.installed, "current")
         for overrides in ({"scenario": {"windows": "triple"}}, {"layers": {"Siding": {"r": 1.0, "r_per_inch": 1.0}}},
+                          {"scenario": {"basement_insulation": "fibreglass"}}, {"basement": {"floor": [{"layer": "Granite", "inches": 4.0}]}},
+                          {"unknowns": {"basement_depth_ft": {"slab": 0.0}}},
                           {"sunroom": {"roof_u": {"current": 0.3}}}, {"site": {"front_azimuth_deg": 400.0}}, {"site": {"unexpected": 1}}):
             with self.subTest(overrides=overrides), self.assertRaises(ValueError):
                 G.load(**overrides)
@@ -32,12 +34,15 @@ class ConfigTests(unittest.TestCase):
         keys = [k for section, values in data.items() if section not in DATA_TABLES | {"unknowns"} for k in values]
         keys += [k for spec in data["layers"].values() for k in spec]
         keys += [k for option in data["unknowns"]["windows"].values() for k in option]
-        keys += list(data["unknowns"])
-        self.assertEqual(sorted({k for k in keys if f".{k}" not in SOURCE}), [])
+        # Scenario keys and the [unknowns] tables of the same names are read together, by name, through chosen().
+        generic = set(G.Scenario.model_fields)
+        self.assertEqual(set(data["unknowns"]), generic)
+        self.assertEqual(sorted({k for k in keys if f".{k}" not in SOURCE and k not in generic}), [])
 
     def test_every_wall_layer_has_an_r_value_and_every_r_value_is_used(self):
         cfg = G.load()
-        used = set()
+        used = {u.layer for u in cfg.basement.floor}
+        used |= {u.layer for stacks in (cfg.unknowns.basement_insulation, cfg.unknowns.foundation_wall) for stack in stacks.values() for u in stack}
         for phase in cfg.phase.compare:
             for layers in G.building(cfg, phase).wall_layers.values():
                 used |= {name for name, _ in layers}
@@ -121,16 +126,16 @@ class EnvelopeTests(unittest.TestCase):
         cfg = G.load()
         layers = G.building(cfg, "current").wall_layers["Masonry"]
         r = 0.17 + 0.68 + 0.20 * (3.625 * 2 + 0.375) + 0.90 + 0.90 * 0.5
-        self.assertAlmostEqual(G.wall_u(cfg, layers, "empty"), 1 / r, places=6)
+        self.assertAlmostEqual(G.wall_u(cfg, layers), 1 / r, places=6)
 
     def test_framed_wall_uses_parallel_paths(self):
         cfg = G.load()
         layers = G.building(cfg, "renovated").wall_layers["Wood"]
         common = 0.17 + 0.68 + 1.07 * 0.75 + 6.0 + 0.90 * 0.5
         expected = 0.25 / (common + 1.25 * 3.5) + 0.75 / (common + 15.0)
-        self.assertAlmostEqual(G.wall_u(cfg, layers, "empty"), expected, places=6)
+        self.assertAlmostEqual(G.wall_u(cfg, layers), expected, places=6)
         current = G.building(cfg, "current").wall_layers["Wood"]
-        self.assertGreater(G.wall_u(cfg, current, "empty"), G.wall_u(cfg, current, "r13_dense_pack"))
+        self.assertGreater(G.wall_u(cfg, current), G.wall_u(cfg, current, G.chosen(cfg, existing_cavity="r13_dense_pack")))
 
     def test_unheated_sunroom_is_a_buffer(self):
         cfg = G.load()
@@ -143,10 +148,44 @@ class EnvelopeTests(unittest.TestCase):
     def test_comparison_covers_every_option(self):
         cfg = G.load()
         table = G.compare(cfg)
-        cases = 1 + len(cfg.unknowns.existing_cavity) - 1 + len(cfg.unknowns.windows) - 1
+        cases = 1 + sum(len(getattr(cfg.unknowns, name)) - 1 for name in cfg.scenario.model_dump())
         self.assertEqual(len(table), cases * len(cfg.phase.compare))
         base = table[table.case == "base"].set_index("phase")
         self.assertLess(base.loc["renovated", "Wood wall"], base.loc["current", "Wood wall"])
+
+
+class BasementTests(unittest.TestCase):
+    def ua(self, **options):
+        return {c.name: c.ua for c in G.components(G.load(), "current", **options) if c.name.startswith("basement walls") or c.name == "basement floor"}
+
+    def test_iso_13370_by_hand(self):
+        """Base case worked independently in SI: 8″ block, uninsulated 4″ slab, floor 3 ft down, clay (λ = 1.5)."""
+        lam, z, w = 1.5, 3.0 * 0.3048, 0.7395833 * 0.3048
+        width, length = 28.75 * 0.3048, (50.5 - 8.833) * 0.3048
+        area, perimeter = width * length, 2 * (width + length)
+        d_t = w + lam * (0.17 + 4 * 0.08 * 0.17611 + 0.04)
+        d_w = lam * (0.13 + 1.11 * 0.17611 + 0.04)
+        b = area / (perimeter / 2)
+        u_bf = 2 * lam / (np.pi * b + d_t + z / 2) * np.log(np.pi * b / (d_t + z / 2) + 1)
+        u_bw = 2 * lam / (np.pi * z) * (1 + 0.5 * d_w / (d_w + z)) * np.log(z / d_w + 1)    # d_w < d_t, so d_w replaces d_t
+        w_per_k_to_us = 3.412142 / 1.8
+        got = self.ua()
+        self.assertAlmostEqual(got["basement floor"], area * u_bf * w_per_k_to_us, delta=0.5)
+        self.assertAlmostEqual(got["basement walls below grade"], z * perimeter * u_bw * w_per_k_to_us, delta=0.5)
+        strip = perimeter / 0.3048 * 3.0 - 8 * 2.8 * 1.4 - 2.3 * 3.0          # basement windows and the side door's lower part
+        self.assertAlmostEqual(got["basement walls above grade"], strip / (0.17 + 0.68 + 1.11), delta=0.5)
+
+    def test_insulation_cuts_the_walls_and_leaves_the_floor(self):
+        bare, foam, both = self.ua(), self.ua(basement_insulation="spray_foam_2in"), self.ua(basement_insulation="spray_foam_2in_rockwool_2x4")
+        for part in ("basement walls above grade", "basement walls below grade"):
+            self.assertGreater(bare[part], foam[part])
+            self.assertGreater(foam[part], both[part])
+        self.assertEqual(bare["basement floor"], foam["basement floor"])
+
+    def test_deeper_basement_moves_loss_from_floor_to_walls(self):
+        shallow, deep = self.ua(), self.ua(basement_depth_ft="seven_foot_ceiling")
+        self.assertGreater(deep["basement walls below grade"], shallow["basement walls below grade"])
+        self.assertLess(deep["basement floor"], shallow["basement floor"])
 
 
 class ShadingTests(unittest.TestCase):
@@ -184,11 +223,11 @@ class SolarTests(unittest.TestCase):
 
     def test_house_total_counts_sunroom_glass_only_once_it_is_heated(self):
         now = G.house_solar(self.cfg, self.gains, "current")
-        inside = [c for c in self.gains if "basement" not in c and c not in ("Front TV triple window", "right0", "Existing sunroom to living window")]
+        inside = [c for c in self.gains if c not in ("Front TV triple window", "right0", "Existing sunroom to living window")]
         np.testing.assert_allclose(now, self.gains[inside].sum(axis=1))
         after = G.solar_gains(self.cfg, self.weather, "renovated")
         self.assertIn("Front TV triple window", after)
-        np.testing.assert_allclose(G.house_solar(self.cfg, after, "renovated"), after[[c for c in after if "basement" not in c]].sum(axis=1))
+        np.testing.assert_allclose(G.house_solar(self.cfg, after, "renovated"), after.sum(axis=1))
 
     def test_zone_map_is_checked(self):
         cfg = G.load(zones={"living": ["Front TV triple window", "no such window"]})

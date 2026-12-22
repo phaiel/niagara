@@ -4,6 +4,13 @@ This package was rebuilt from the v0.1 source zip, using the summary of commit `
 It was not produced from that commit itself, so expect differences if you merge it with
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
+## Basement in the house model
+- The export stops at grade, so the basement is added under the brick shell and counted inside the heated envelope: ISO 13370's heated-basement method below grade (steady state), and an ordinary wall for the 3 ft strip above grade.
+- New unknowns, each a named option in `house_model.toml`: `basement_insulation` (none, 2″ closed-cell spray foam, or foam plus Rockwool in a 2×4 wall), `foundation_wall` (8″ block, 8″ poured concrete, 12″ brick) and `basement_depth_ft` (3 ft from the model's stair, or 4.75 ft for 7 ft of headroom). Soil conductivity and ISO's surface resistances are settings.
+- Basement windows now count in the envelope and in the house's solar total.
+- `compare()` and `components()` take any unknown as an option, so a new unknown needs only config.
+- As built the basement is 403 of 936 Btu/h·°F (base case); 2″ of foam takes the house to 695 (−26%), and Rockwool on top to 675.
+
 ## House model: orientation, envelope and solar gain
 - **Orientation verified:** the front faces 91° (east), from Cuyahoga County's 2023 and 2017 building footprints and the assessor's sketch; the 138° compass reading was 47° off. The model's right side (+x) faces north.
 - **`analytics/house_model/`:** the current and renovated 3D models (GLB and JSON schedules) and `surroundings.json`, neighbouring buildings from the county's 2023 footprints, relative to this house.

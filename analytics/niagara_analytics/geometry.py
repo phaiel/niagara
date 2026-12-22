@@ -8,6 +8,9 @@ Methods and libraries:
 - Wall U-values: the ASHRAE parallel-path method over the model's layers and the configured R-values.
 - The unheated sunroom: the ISO 13789 adjustment factor b = H_ue / (H_iu + H_ue), where H_iu is the heat
   transfer from the house into the sunroom and H_ue from the sunroom to outdoors.
+- The basement, which the export doesn't contain below grade: inside the heated envelope, with the ISO 13370
+  heated-basement method for the walls and floor below grade (steady state, so it describes heat flow over
+  months, not hours) and an ordinary wall U-value for the strip between grade and the first floor.
 - Sun position, irradiance on each facade and the glass's response to incidence angle: pvlib.
 - Shading by the house itself and by neighbouring buildings: ray casting with trimesh (Embree when installed).
 
@@ -36,6 +39,9 @@ AIR_BTU_PER_FT3_F = 0.018            # volumetric heat capacity of air at standa
 RIGHT_ANGLE_DEG = 90.0
 FULL_TURN_DEG = 360.0
 MINUTES_PER_HOUR = 60
+F_PER_K = 1.8
+R_SI_PER_R_US = 0.17611              # m²·K/W per hr·ft²·°F/Btu; the same factor takes U in W/m²·K to Btu/h·ft²·°F
+ISO13370_INSULATED_FLOOR = 0.457     # coefficient of B′ in ISO 13370's equation for well-insulated floors
 PLANE_TOLERANCE_FT = 0.1             # schedule positions are given to about an inch
 GLB, OPENINGS, WALL_LAYERS, GEOMETRY_CHECKS = "niagara-rebuilt.glb", "opening-schedule.json", "wall-layers.json", "geometry-checks.json"
 ROOF_NODE_PREFIX = "Resolved roof"
@@ -69,6 +75,14 @@ class Phase(Strict):
 class Scenario(Strict):
     existing_cavity: str
     windows: str
+    basement_insulation: str
+    foundation_wall: str
+    basement_depth_ft: str
+
+
+class LayerUse(Strict):
+    layer: str
+    inches: float = Field(gt=0)
 
 
 class Films(Strict):
@@ -106,6 +120,17 @@ class WindowOption(Strict):
 class Unknowns(Strict):
     existing_cavity: dict[str, float]
     windows: dict[str, WindowOption]
+    basement_insulation: dict[str, list[LayerUse]]
+    foundation_wall: dict[str, list[LayerUse]]
+    basement_depth_ft: dict[str, float]
+
+
+class Basement(Strict):
+    floor: list[LayerUse]
+    ground_conductivity_w_per_m_k: float = Field(gt=0)
+    inside_r_wall_m2k_per_w: float = Field(ge=0)
+    inside_r_floor_m2k_per_w: float = Field(ge=0)
+    outside_r_m2k_per_w: float = Field(ge=0)
 
 
 class Doors(Strict):
@@ -153,6 +178,7 @@ class HouseModel(Strict):
     doors: Doors
     openings: OpeningSettings
     sunroom: Sunroom
+    basement: Basement
     shading: Shading
     weather: Weather
     zones: dict[str, list[str]]
@@ -163,10 +189,15 @@ class HouseModel(Strict):
         for name in ("heated", "roof_u", "floor_u", "air_changes_per_hour"):
             if missing := phases - set(getattr(self.sunroom, name)):
                 raise ValueError(f"sunroom.{name} has no value for {sorted(missing)}")
-        if self.scenario.existing_cavity not in self.unknowns.existing_cavity:
-            raise ValueError(f"scenario.existing_cavity {self.scenario.existing_cavity!r} is not an option")
-        if self.scenario.windows not in self.unknowns.windows:
-            raise ValueError(f"scenario.windows {self.scenario.windows!r} is not an option")
+        for name, chosen in self.scenario.model_dump().items():
+            if chosen not in getattr(self.unknowns, name):
+                raise ValueError(f"scenario.{name} {chosen!r} is not one of the options in [unknowns.{name}]")
+        stacks = [*self.basement.floor, *(u for v in self.unknowns.basement_insulation.values() for u in v),
+                  *(u for v in self.unknowns.foundation_wall.values() for u in v)]
+        if missing := sorted({u.layer for u in stacks} - set(self.layers)):
+            raise ValueError(f"layers with no R-value in [layers]: {missing}")
+        if min(self.unknowns.basement_depth_ft.values()) <= 0:
+            raise ValueError("basement depths must be below grade (positive)")
         return self
 
 
@@ -259,7 +290,9 @@ class Building:
     def __init__(self, cfg: HouseModel, phase: str, root: pathlib.Path):
         self.cfg, self.phase, self.folder = cfg, phase, root / phase
         read = lambda name: json.loads((self.folder / name).read_text())
-        self.first_floor_ft = read(GEOMETRY_CHECKS)["parameters"]["first_floor_ft"]
+        checks = read(GEOMETRY_CHECKS)["parameters"]
+        self.first_floor_ft = checks["first_floor_ft"]
+        self.masonry_wall_ft = checks["masonry_wall_ft"]
         heated = cfg.sunroom.heated[phase]
         self.openings = [Opening(o["name"], o["side"], o["type"], _boundary(o, cfg.sunroom, heated, self.first_floor_ft),
                                  o["w"] * o["h"], o["z"], *_rectangle(o), o["w"] * M_PER_FT, o["h"] * M_PER_FT)
@@ -298,7 +331,8 @@ class Building:
         top = trimesh.util.concatenate(self.node_meshes(ROOF_NODE_PREFIX)).bounds
         shell = trimesh.util.concatenate(self.node_meshes(MAIN_WALLS_NODE)).bounds
         return dict(eave_m=float(top[0, 1]), ridge_m=float(top[1, 1]),
-                    centre_xz=(float(shell[:, 0].mean()), float(shell[:, 2].mean())))
+                    centre_xz=(float(shell[:, 0].mean()), float(shell[:, 2].mean())),
+                    shell_m=(float(np.ptp(shell[:, 0])), float(np.ptp(shell[:, 2]))))
 
 
 _BUILDINGS: dict[tuple[str, str, str], Building] = {}
@@ -316,51 +350,104 @@ def building(cfg: HouseModel, phase: str | None = None, config_path=DEFAULT_PATH
 
 
 # ------------------------------------------------------------------------------------- envelope heat loss
-def wall_u(cfg: HouseModel, layers: list[tuple[str, float]], existing_cavity: str) -> float:
+def chosen(cfg: HouseModel, **options) -> dict[str, str]:
+    """The scenario: the base case from [scenario], with any unknown set to another of its options."""
+    return {**cfg.scenario.model_dump(), **{k: v for k, v in options.items() if v is not None}}
+
+
+def _paths(cfg: HouseModel, layers: list[tuple[str, float]], choice: dict) -> tuple[float, float, bool]:
+    """Series R of a layer stack, without air films, through the studs and through the cavities."""
+    stud = cavity = 0.0
+    framed = False
+    for name, inches in layers:
+        spec = cfg.layers[name]
+        if spec.r_per_inch is not None or spec.r is not None:
+            r = spec.r_per_inch * inches if spec.r_per_inch is not None else spec.r
+            stud, cavity = stud + r, cavity + r
+        else:
+            framed = True
+            stud += cfg.framing.stud_r_per_inch * inches
+            cavity += spec.cavity_r if spec.cavity_r is not None else getattr(cfg.unknowns, spec.cavity)[choice[spec.cavity]]
+    return stud, cavity, framed
+
+
+def wall_u(cfg: HouseModel, layers: list[tuple[str, float]], choice: dict | None = None) -> float:
     """U-value of a wall by the parallel-path method: a framed layer is stud over `framing.fraction` of the
     wall and cavity fill elsewhere; every other layer is in series in both paths, with both air films."""
-    def path_r(through_stud: bool) -> float:
-        r = cfg.films.outside_r + cfg.films.inside_r
-        for name, inches in layers:
-            spec = cfg.layers[name]
-            if spec.r_per_inch is not None:
-                r += spec.r_per_inch * inches
-            elif spec.r is not None:
-                r += spec.r
-            elif through_stud:
-                r += cfg.framing.stud_r_per_inch * inches
-            else:
-                r += spec.cavity_r if spec.cavity_r is not None else getattr(cfg.unknowns, spec.cavity)[existing_cavity]
-        return r
-    if not any(cfg.layers[name].framed for name, _ in layers):
-        return 1 / path_r(False)
+    stud, cavity, framed = _paths(cfg, layers, choice or chosen(cfg))
+    films = cfg.films.outside_r + cfg.films.inside_r
+    if not framed:
+        return 1 / (films + cavity)
     f = cfg.framing.fraction
-    return f / path_r(True) + (1 - f) / path_r(False)
+    return f / (films + stud) + (1 - f) / (films + cavity)
 
 
-def components(cfg: HouseModel, phase: str, existing_cavity: str | None = None, windows: str | None = None,
-               config_path=DEFAULT_PATH) -> list[Component]:
-    """Every heat path of the above-grade walls, windows, doors and the sunroom, for one phase and scenario.
-    Main roof, basement and the main house's air leakage are not in the model's schedules and are left out."""
+def layers_r(cfg: HouseModel, layers: list[tuple[str, float]], choice: dict | None = None) -> float:
+    """R of a layer stack without air films, the parallel paths combined into one value."""
+    stud, cavity, framed = _paths(cfg, layers, choice or chosen(cfg))
+    f = cfg.framing.fraction if framed else 0.0
+    return 1 / (f / stud + (1 - f) / cavity) if framed else cavity
+
+
+def basement_components(cfg: HouseModel, b: Building, choice: dict) -> list[Component]:
+    """The basement under the brick shell, inside the heated envelope. Below grade, ISO 13370's heated-basement
+    method (clause 9.3 of the 2007 edition): with B′ = A / (P/2), floor equivalent thickness
+    d_t = w + λ(R_si + R_f + R_se) and wall equivalent thickness d_w = λ(R_si + R_w + R_se),
+      floor  U_bf = 2λ / (πB′ + d_t + z/2) · ln(πB′ / (d_t + z/2) + 1)  if d_t + z/2 < B′, else λ / (0.457B′ + d_t + z/2)
+      walls  U_bw = 2λ / (πz) · (1 + 0.5·d_t / (d_t + z)) · ln(z / d_w + 1), with d_w in place of d_t when d_w < d_t.
+    Between grade and the first floor, the foundation is an ordinary wall to outdoor air."""
+    g = cfg.basement
+    lam = g.ground_conductivity_w_per_m_k
+    width, length = b.roof["shell_m"]
+    area, perimeter = width * length, 2 * (width + length)
+    z = cfg.unknowns.basement_depth_ft[choice["basement_depth_ft"]] * M_PER_FT
+    wall = [(u.layer, u.inches) for u in cfg.unknowns.foundation_wall[choice["foundation_wall"]]
+            + cfg.unknowns.basement_insulation[choice["basement_insulation"]]]
+    floor = [(u.layer, u.inches) for u in g.floor]
+    d_t = b.masonry_wall_ft * M_PER_FT + lam * (g.inside_r_floor_m2k_per_w + layers_r(cfg, floor, choice) * R_SI_PER_R_US + g.outside_r_m2k_per_w)
+    d_w = lam * (g.inside_r_wall_m2k_per_w + layers_r(cfg, wall, choice) * R_SI_PER_R_US + g.outside_r_m2k_per_w)
+    b_dim = area / (perimeter / 2)
+    if d_t + z / 2 < b_dim:
+        u_floor = 2 * lam / (math.pi * b_dim + d_t + z / 2) * math.log(math.pi * b_dim / (d_t + z / 2) + 1)
+    else:
+        u_floor = lam / (ISO13370_INSULATED_FLOOR * b_dim + d_t + z / 2)
+    d = min(d_t, d_w)
+    u_wall = 2 * lam / (math.pi * z) * (1 + 0.5 * d / (d + z)) * math.log(z / d_w + 1)
+    to_us = BTUH_PER_W / F_PER_K                                    # W/K → Btu/h·°F
+    strip_ft = b.first_floor_ft
+    cut = sum(max(0.0, min(o.sill_ft + o.height_m / M_PER_FT, strip_ft) - max(o.sill_ft, 0.0)) * o.width_m / M_PER_FT
+              for o in b.openings if o.kind != "passage")
+    above = perimeter / M_PER_FT * strip_ft - cut
+    u_above = wall_u(cfg, wall, choice)
+    return [Component("basement walls above grade", OUTDOORS, above * u_above, above, u_above),
+            Component("basement walls below grade", OUTDOORS, z * perimeter * u_wall * to_us, z * perimeter / M2_PER_FT2, u_wall * R_SI_PER_R_US),
+            Component("basement floor", OUTDOORS, area * u_floor * to_us, area / M2_PER_FT2, u_floor * R_SI_PER_R_US)]
+
+
+def components(cfg: HouseModel, phase: str, config_path=DEFAULT_PATH, **options) -> list[Component]:
+    """Every heat path of the above-grade walls, windows, doors, the sunroom and the basement, for one phase.
+    `options` sets unknowns away from the base case, e.g. basement_insulation="spray_foam_2in". The main roof
+    and the main house's air leakage are not in the model's schedules and are left out."""
     b = building(cfg, phase, config_path)
-    cavity = existing_cavity or cfg.scenario.existing_cavity
-    window = cfg.unknowns.windows[windows or cfg.scenario.windows]
+    choice = chosen(cfg, **options)
+    window = cfg.unknowns.windows[choice["windows"]]
     out = []
     for system, layers in b.wall_layers.items():
-        u = wall_u(cfg, layers, cavity)
+        u = wall_u(cfg, layers, choice)
         for (boundary, side), area in b.wall_areas.get(system, {}).items():
             out.append(Component(f"{system} wall, {side}", boundary, area * u, area, u))
     for o in b.openings:
-        if o.boundary in (OUTDOORS, HOUSE_SUNROOM, SUNROOM_OUTDOORS):
+        if o.boundary in (OUTDOORS, HOUSE_SUNROOM, SUNROOM_OUTDOORS, BASEMENT):
             u = window.u if o.kind == "window" else cfg.doors.u
-            out.append(Component(f"{o.kind}: {o.name}", o.boundary, o.area_ft2 * u, o.area_ft2, u))
+            kind = f"basement {o.kind}" if o.boundary == BASEMENT else o.kind
+            out.append(Component(f"{kind}: {o.name}", OUTDOORS if o.boundary == BASEMENT else o.boundary, o.area_ft2 * u, o.area_ft2, u))
     s = cfg.sunroom
     shell = OUTDOORS if s.heated[phase] else SUNROOM_OUTDOORS
     plan = (s.right_ft - s.left_ft) * s.depth_ft
     out += [Component("sunroom roof", shell, plan * s.roof_u[phase], plan, s.roof_u[phase]),
             Component("sunroom floor", shell, plan * s.floor_u[phase], plan, s.floor_u[phase]),
             Component("sunroom air leakage", shell, s.air_changes_per_hour[phase] * plan * s.ceiling_ft * AIR_BTU_PER_FT3_F)]
-    return out
+    return out + basement_components(cfg, b, choice)
 
 
 def heat_loss(parts: list[Component]) -> dict:
@@ -372,17 +459,16 @@ def heat_loss(parts: list[Component]) -> dict:
                 through_sunroom=h[HOUSE_SUNROOM] * b, total=h[OUTDOORS] + h[HOUSE_SUNROOM] * b)
 
 
-def breakdown(cfg: HouseModel, phase: str, existing_cavity: str | None = None, windows: str | None = None,
-              config_path=DEFAULT_PATH) -> dict[str, float]:
-    """Effective UA by element group (Btu/h·°F): walls by system, windows, doors, and the sunroom."""
-    parts = components(cfg, phase, existing_cavity, windows, config_path)
+def breakdown(cfg: HouseModel, phase: str, config_path=DEFAULT_PATH, **options) -> dict[str, float]:
+    """Effective UA by element group (Btu/h·°F): walls by system, windows, doors, the sunroom and the basement."""
+    parts = components(cfg, phase, config_path, **options)
     totals = heat_loss(parts)
     groups: dict[str, float] = {}
     for c in parts:
         if c.boundary != OUTDOORS:
             continue
         key = c.name.split(",")[0].split(":")[0]
-        key = {"window": "windows", "door": "doors"}.get(key, key)
+        key = {"window": "windows", "door": "doors", "basement window": "basement windows"}.get(key, key)
         key = "sunroom roof, floor and air" if key.startswith("sunroom") else key
         groups[key] = groups.get(key, 0.0) + c.ua
     if totals["into_sunroom"]:
@@ -392,14 +478,12 @@ def breakdown(cfg: HouseModel, phase: str, existing_cavity: str | None = None, w
 
 
 def compare(cfg: HouseModel, config_path=DEFAULT_PATH) -> pd.DataFrame:
-    """Effective UA by element group for every phase under every option of each unknown (the others at base)."""
-    rows = []
-    cases = [("base", None, None)]
-    cases += [(f"cavity: {k}", k, None) for k in cfg.unknowns.existing_cavity if k != cfg.scenario.existing_cavity]
-    cases += [(f"windows: {k}", None, k) for k in cfg.unknowns.windows if k != cfg.scenario.windows]
-    for label, cavity, windows in cases:
-        for phase in cfg.phase.compare:
-            rows.append(dict(case=label, phase=phase, **breakdown(cfg, phase, cavity, windows, config_path)))
+    """Effective UA by element group for every phase under every option of each unknown, the others at base."""
+    cases = [("base", {})]
+    for name, base in cfg.scenario.model_dump().items():
+        cases += [(f"{name}: {option}", {name: option}) for option in getattr(cfg.unknowns, name) if option != base]
+    rows = [dict(case=label, phase=phase, **breakdown(cfg, phase, config_path, **options))
+            for label, options in cases for phase in cfg.phase.compare]
     return pd.DataFrame(rows).fillna(0.0)
 
 
@@ -526,7 +610,7 @@ def solar_gains(cfg: HouseModel, weather: pd.DataFrame, phase: str | None = None
     sun = pvlib.solarposition.get_solarposition(middle, cfg.site.latitude_deg, cfg.site.longitude_deg)
     zenith, azimuth = sun["apparent_zenith"].to_numpy(), sun["azimuth"].to_numpy()
     altitude = RIGHT_ANGLE_DEG - zenith
-    shgc = cfg.unknowns.windows[cfg.scenario.windows].shgc
+    shgc = cfg.unknowns.windows[chosen(cfg)["windows"]].shgc
     k = cfg.openings.incidence_b
     diffuse_iam = pvlib.iam.marion_diffuse("ashrae", RIGHT_ANGLE_DEG, b=k)
     bearings = facade_azimuths(cfg)
@@ -554,9 +638,9 @@ def interval_start(cfg: HouseModel, index: pd.DatetimeIndex) -> pd.DatetimeIndex
 
 
 def house_solar(cfg: HouseModel, per_window: pd.DataFrame, phase: str | None = None, config_path=DEFAULT_PATH) -> pd.Series:
-    """Solar heat entering the heated house: windows to outdoors only (sunroom glass heats the sunroom)."""
+    """Solar heat entering the heated house, basement included; an unheated sunroom's glass heats the sunroom."""
     b = building(cfg, phase or cfg.phase.installed, config_path)
-    names = [o.name for o in b.openings if o.boundary == OUTDOORS and o.name in per_window]
+    names = [o.name for o in b.openings if o.boundary in (OUTDOORS, BASEMENT) and o.name in per_window]
     return per_window[names].sum(axis=1)
 
 

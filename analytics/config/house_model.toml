@@ -20,16 +20,19 @@ ground_albedo = 0.2                   # winter mix of lawn, pavement and occasio
 installed = "current"                 # the phase the sensors see; switch to "renovated" when the work is done
 compare = ["current", "renovated"]
 
-[scenario]                            # base case for each unknown
+[scenario]                            # base case for each unknown: an option name from [unknowns.<same key>]
 existing_cavity = "empty"
 windows = "double_clear"
+basement_insulation = "none"          # set to "spray_foam_2in" or "spray_foam_2in_rockwool_2x4" to model the work
+foundation_wall = "concrete_block_8in"
+basement_depth_ft = "model_stair"
 
 [films]                               # surface resistances (ASHRAE Handbook of Fundamentals, ch. 26)
 outside_r = 0.17                      # 15 mph winter wind
 inside_r = 0.68                       # still air, heat flowing sideways
 
 [layers]
-# R of every wall layer named in wall-layers.json. A material gives r_per_inch (the thickness comes from the
+# R of every wall layer named in wall-layers.json or in the basement's layer lists. A material gives r_per_inch (the thickness comes from the
 # model); an air space or rated product gives r. A framed layer gives what fills the cavity, as cavity_r or the
 # name of an unknown (cavity); its studs use [framing]. Typical values from ASHRAE Fundamentals ch. 26.
 "Outer brick wythe" = { r_per_inch = 0.20 }
@@ -42,6 +45,10 @@ inside_r = 0.68                       # still air, heat flowing sideways
 "ZIP R-6 panel" = { r = 6.0 }                  # the specified panel's rating
 "Existing framing cavity" = { cavity = "existing_cavity" }
 "Framing cavity with Rockwool" = { cavity_r = 15.0 }   # 3½″ stone-wool batt
+"Closed-cell spray foam" = { r_per_inch = 6.5 }        # aged value; fresh foam reads higher
+"Hollow concrete block" = { r = 1.11 }                 # 8″ normal-weight block, cores empty
+"Poured concrete" = { r_per_inch = 0.08 }
+"Foundation brick" = { r_per_inch = 0.20 }
 
 [framing]                             # parallel-path method (ASHRAE Fundamentals ch. 27)
 fraction = 0.25                       # share of a framed wall that is studs, plates and headers
@@ -58,6 +65,24 @@ single = { u = 0.89, shgc = 0.64 }
 single_with_storm = { u = 0.50, shgc = 0.56 }
 double_clear = { u = 0.49, shgc = 0.56 }
 double_low_e = { u = 0.30, shgc = 0.35 }
+
+[unknowns.basement_insulation]       # layers added on the inside of the foundation walls, grade strip included
+none = []
+spray_foam_2in = [{ layer = "Closed-cell spray foam", inches = 2.0 }]
+spray_foam_2in_rockwool_2x4 = [
+  { layer = "Closed-cell spray foam", inches = 2.0 },
+  { layer = "Framing cavity with Rockwool", inches = 3.5 },   # 2×4 wall in front of the foam; studs use [framing]
+  { layer = "Drywall", inches = 0.5 },
+]
+
+[unknowns.foundation_wall]           # what the foundation is; the model's foundation ring is about 8″ thick
+concrete_block_8in = [{ layer = "Hollow concrete block", inches = 8.0 }]
+poured_concrete_8in = [{ layer = "Poured concrete", inches = 8.0 }]
+brick_12in = [{ layer = "Foundation brick", inches = 12.0 }]
+
+[unknowns.basement_depth_ft]         # basement floor below outside grade
+model_stair = 3.0                    # the model's inferred value: the split stair's five risers down from the side door
+seven_foot_ceiling = 4.75            # 7 ft clear under the 0.75 ft first-floor framing, first floor 3 ft above grade
 
 [doors]
 u = 0.40                              # 1¾″ solid wood, no storm door
@@ -77,6 +102,17 @@ heated = { current = false, renovated = true }
 roof_u = { current = 0.30, renovated = 0.035 }            # uninsulated porch roof now; R-30 after (assumed)
 floor_u = { current = 0.30, renovated = 0.05 }            # over the porch void now; R-19 after (assumed)
 air_changes_per_hour = { current = 1.5, renovated = 0.5 }
+
+[basement]
+# The export has the foundation only from grade up. The basement is modelled under the brick shell and inside the
+# heated envelope, since the boiler and pipes are there and the first floor isn't insulated from it. Below grade,
+# ISO 13370's heated-basement method (steady state: it describes heat flow over months, not hours); between grade
+# and the first floor, an ordinary wall. Surface resistances are ISO's, in SI units.
+floor = [{ layer = "Poured concrete", inches = 4.0 }]   # uninsulated slab
+ground_conductivity_w_per_m_k = 1.5   # clay or silt (ISO 13370: clay/silt 1.5, sand/gravel 2.0, rock 3.5)
+inside_r_wall_m2k_per_w = 0.13
+inside_r_floor_m2k_per_w = 0.17
+outside_r_m2k_per_w = 0.04
 
 [shading]
 # Self-shading by the house (eaves, porch roof, dormers, chimney) and shading by neighbouring buildings, by

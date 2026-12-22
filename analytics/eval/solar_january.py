@@ -31,7 +31,7 @@ def read_compact(path=DATA) -> pd.DataFrame:
 def by_side(cfg, per_window, phase):
     b = G.building(cfg, phase)
     side = {o.name: o.side for o in b.openings}
-    heated = {o.name for o in b.openings if o.boundary == G.OUTDOORS}
+    heated = {o.name for o in b.openings if o.boundary in (G.OUTDOORS, G.BASEMENT)}
     cols = [c for c in per_window if c in heated]
     kwh = per_window[cols].sum() / G.BTUH_PER_W / 1000          # BTU/h summed over hours → kWh
     return {s: round(float(kwh[[c for c in cols if side[c] == s]].sum()), 1) for s in G.SIDES}, round(float(kwh.sum()), 1)
