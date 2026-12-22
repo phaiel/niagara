@@ -4,7 +4,8 @@ Skipped unless NIAGARA_TEST_PG is set to a libpq connection string for a server 
 user may create databases, e.g. NIAGARA_TEST_PG="host=/tmp port=5433 user=postgres".
 Each run creates and drops its own database.
 """
-import os, pathlib, unittest, datetime as dt, uuid
+import os, pathlib, sys, unittest, datetime as dt, uuid, json
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 DSN = os.getenv("NIAGARA_TEST_PG")
 MIGRATIONS = sorted((pathlib.Path(__file__).resolve().parents[1] / "migrations").glob("[0-9][0-9][0-9]_*.sql"))
@@ -80,6 +81,19 @@ class TimeseriesMigrationTests(unittest.TestCase):
             self.assertEqual(late, (1,))
             latest = c.execute("SELECT value_number FROM latest_observation WHERE signal_id='old'").fetchone()[0]
             self.assertEqual(latest, 1.0)  # 23:00 row is still newest
+
+    def test_05_policies_follow_config(self):
+        import storage_policies
+        cfg = storage_policies.load()
+        with self.conn(autocommit=True) as c:
+            storage_policies.apply(c); storage_policies.apply(c)   # re-applying replaces, never duplicates
+            jobs = c.execute("SELECT proc_name, schedule_interval::text, config FROM timescaledb_information.jobs "
+                             "WHERE proc_name IN ('policy_refresh_continuous_aggregate', 'policy_compression') ORDER BY proc_name").fetchall()
+            self.assertEqual([j[0] for j in jobs], ["policy_compression", "policy_refresh_continuous_aggregate"])
+            compress_after = c.execute("SELECT %s::interval", (cfg["compression"]["compress_after"],)).fetchone()[0]
+            self.assertEqual(c.execute("SELECT (%s::jsonb->>'compress_after')::interval", (json.dumps(jobs[0][2]),)).fetchone()[0], compress_after)
+            schedule = c.execute("SELECT %s::interval::text", (cfg["rollup_refresh"]["schedule_interval"],)).fetchone()[0]
+            self.assertEqual(jobs[1][1], schedule)
 
     def test_04_hourly_rollup_matches_raw(self):
         with self.conn(autocommit=True) as c:

@@ -1,0 +1,36 @@
+{
+  "events": [
+    {
+      "kind": "guests",
+      "room_ids": ["living", "dining"],
+      "start": "2026-12-19T18:00:00-05:00",
+      "end": "2026-12-19T23:00:00-05:00",
+      "exclude_from_training": true,
+      "note": "About 8 guests; heat from people and cooking that the model cannot see."
+    },
+    {
+      "kind": "window_open",
+      "room_ids": ["bed2"],
+      "start": "2026-12-20T21:00:00-05:00",
+      "end": "2026-12-21T07:00:00-05:00",
+      "exclude_from_training": true,
+      "note": "Window cracked 'Sunday night'; start assumed 21:00, closed about 07:00 Monday."
+    },
+    {
+      "kind": "away",
+      "room_ids": ["living", "dining", "bed1", "bed2", "bed3", "other_ci", "warmboard", "bath"],
+      "start": "2026-12-21T07:00:00-05:00",
+      "end": "2026-12-23T00:00:00-05:00",
+      "exclude_from_training": false,
+      "note": "Unoccupied with normal setpoints, so internal gains are low: good quiet training hours. Departure assumed after 07:00 Monday, return assumed end of Tuesday."
+    },
+    {
+      "kind": "other",
+      "room_ids": [],
+      "start": "2026-12-20T12:00:00-05:00",
+      "end": "2026-12-20T17:00:00-05:00",
+      "exclude_from_training": true,
+      "note": "Attic hatch in the hallway open 'most of Sunday afternoon'; times assumed 12:00-17:00. No room id for the hallway, so this applies to the whole house."
+    }
+  ]
+}

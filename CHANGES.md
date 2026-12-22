@@ -12,10 +12,18 @@ Both original migrations ran cleanly against TimescaleDB 2.32.3 on PostgreSQL 16
 - `server.py` now runs every `NNN_*.sql` migration in order, then backfills the rollup outside a transaction.
 - `local/tests/test_timeseries_db.py` covers these against a real server and skips when `NIAGARA_TEST_PG` is unset.
 
-## Analytics evaluation and build plan
-- `docs/analytics-build-plan.md` records the library and estimator evaluation and the infrastructure-first build order.
-- `analytics/eval/` holds the scripts that produced its numbers, with the package versions tested.
-- `docs/niagara-data-opportunities.md` and `docs/niagara-ui-and-product-review.md` are the earlier research documents, now in the repo; the data document's estimator section reflects the evaluation.
+## Analytics: machine-learning learner, hosted-AI contract, configuration
+- `analytics/` is now a package, `niagara_analytics`:
+  - **Bayesian grey-box learner** (NumPyro model; SciPy trust-region Newton with JAX gradients and Hessians; Laplace posterior).
+  - **Memory:** a 60-night replay horizon refitted jointly, plus a Gaussian anchor for older nights.
+  - **Learned gains:** an hour-of-day gain profile per room, with a Gaussian-process prior.
+  - **Identification nights,** chosen by expected information gain, with a single-zone-hours gate and a stopping rule.
+  - **Drift detection** with river's Page-Hinkley test.
+  - **Hosted-AI layer:** Anthropic, OpenAI or xAI, with JSON schemas, validation, and exclusion masks built from owner events.
+- Every tunable is in `analytics/config/learning.toml`, validated by pydantic. A test fails on any bare number in the package.
+- Tests: config, the AI route with mock transports for all three providers (Claude's own answers to the fixture prompts pass the same contract), and learner acceptance on the synthetic house.
+- `analytics/eval/learning_experiments.py` (E1–E7) produced the evidence in `docs/analytics-build-plan.md`. The earlier hand-written least-squares, UKF and change-point scripts are removed.
+- TimescaleDB policy intervals moved from migration 003 to `local/config/storage.json`, applied on start by `local/storage_policies.py`, and covered by `test_timeseries_db.py`.
 
 ## Shared contract testing
 - `tests/contract-vectors.json` holds 67 vectors in five groups: pagination, ranges and range results, mutations and dry runs, referential integrity, and burner cycles.

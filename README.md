@@ -44,7 +44,7 @@ Thermostat adapters ─ MQTT normalized topics ┘      └── derived heat  
 * **State event**: transitions for burner, thermostat call, valve end switch. Start-counter discontinuities/missed starts are recorded.
 * **Firing cycle**: inferred from polling edges. Gaps and the opening in-progress cycle are partial; only complete observed cycles enter cycle averages. Transition times are approximate to poll cadence and the source's update cadence, not exact ignition timestamps.
 * **Derived signals**: every 30 seconds, water-side heat = 500 × US gal/min × supply-return °F, with source freshness and join-window checks. Do not treat as a calibrated heat meter. The 500 factor assumes water; verify fluid composition and physical calibration. If either manifold lacks fresh data, combined secondary BTU/h is unknown, not zero.
-* Nothing is ever deleted automatically; there is no retention policy. Migration `003_timeseries.sql` compresses `observation` chunks older than 7 days (545 MB of synthetic 60-day history became 127 MB) and maintains an hourly rollup, `obs_hourly`. The undo statements are in the migration. Pin tested image/package versions before production.
+* Nothing is ever deleted automatically; there is no retention policy. Migration `003_timeseries.sql` compresses older `observation` chunks (on synthetic history, 431 MB of chunks became 13 MB) and maintains an hourly rollup, `obs_hourly`. The schedules are in `local/config/storage.json`, and the undo statements are in the migration. Pin tested image/package versions before production.
 
 ### MQTT contract (test wiring only)
 
@@ -84,6 +84,8 @@ Unit tests exercise model referential integrity and topic ownership, normalizati
 python -m unittest discover -s local/tests -v
 # against a real TimescaleDB (creates and drops its own database):
 NIAGARA_TEST_PG="host=/tmp port=5433 user=postgres" python -m unittest local.tests.test_timeseries_db -v
+# analytics (learner, AI contract, config):
+(cd analytics && python -m unittest discover -s tests)
 node --check dist/app.js
 ```
 

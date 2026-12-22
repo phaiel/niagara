@@ -53,9 +53,11 @@ When several zones are open, don't fix the split in advance. Treat each open roo
 q_z(t)  =  UA_z·(T_z − T_out) + C_z·dT_z/dt − A_sol,z·I_facade,z − gains_z   (each room's balance)
 ```
 
-A room that warms quickly for its known heat loss took a larger share; a room that barely moves took less. Each new combination of open zones adds equations. Rooms that are sometimes open alone, or open with different partners, become separable, and their shares, emitter curves and heat loss converge together. This is parameter estimation on a physics model. Published work does it with a Kalman filter, which learns the parameters of a multi-zone thermal network quickly during periods of known loads, then characterizes the unknown ones ([Radecki & Hencey](https://arxiv.org/pdf/1601.02947v1.pdf)). The evaluation in `analytics-build-plan.md` compared that against a nightly batch fit over a rolling window: they matched when rooms call independently, and the batch fit did better when they don't, so Niagara uses the batch fit. The single-zone windows from Step 1 are the known-load periods. They anchor the fit; the multi-zone periods refine it.
+A room that warms quickly for its known heat loss took a larger share; a room that barely moves took less. Each new combination of open zones adds equations. Rooms that are sometimes open alone, or open with different partners, become separable, and their shares, emitter curves and heat loss converge together. This is machine learning on a physics model. The room equations are written as a probabilistic program (NumPyro), and every parameter is learned as a distribution: heat loss, capacity, emitter constant, solar aperture, sensor and meter noise, and a daily internal-gain profile with a Gaussian-process prior. Published work does the same with a Kalman filter, which learns the parameters of a multi-zone thermal network quickly during periods of known loads, then characterizes the unknown ones ([Radecki & Hencey](https://arxiv.org/pdf/1601.02947v1.pdf)). The single-zone windows from Step 1 are those known-load periods.
 
-The 3D model section below supplies the priors. Rooms that always call together can't be separated without them.
+The learner keeps a memory between nights: it refits the last 60 nights jointly, and folds older nights into a Gaussian prior. Identification nights are chosen by expected information gain, and a drift detector lets a room re-learn after a real change. `analytics-build-plan.md` has the design, its tunables and the evaluation.
+
+The 3D model section below supplies the priors that matter while rooms can't yet be separated.
 
 ### What would make this exact
 
@@ -218,7 +220,7 @@ Tracking the ratio against return temperature turns R1's condensing verdict from
 
   These are projections with provenance, like `interval_summary`, not editable configuration.
 
-Fitting runs nightly on the NAS in Python (pandas, scipy and pvlib), and results land in TimescaleDB. The browser only reads them.
+Learning runs nightly on the NAS in Python (NumPyro, SciPy, river and pvlib), and results land in TimescaleDB. The browser only reads them.
 
 ## How to know the numbers are right
 
@@ -230,7 +232,7 @@ Extend the contract-vector approach that already exists. Build a synthetic house
 |---|---|---|
 | 1 | Open-Meteo source; change-point model; measured efficiency; design-day load; single-zone window detection | None |
 | 2 | 3D model import and room mapping; geometry priors; per-window shading by hour; synthetic validation house built from the real geometry | None |
-| 3 | Joint nightly fit for manifold shares, emitter curves and per-room `UA`, `C` and solar aperture; identification nights; learning-state UI; 3D heat-loss view | Optional: return probe per loop |
+| 3 | Nightly Bayesian learner with memory for manifold shares, emitter curves and per-room `UA`, `C` and solar aperture; identification nights; learning-state UI; 3D heat-loss view | Optional: return probe per loop |
 | 4 | Calibrated EnergyPlus model; index room and reset curve; heat-pump readiness; retrofit what-ifs; forecast and pre-heat recommendations | Optional: gas meter pulse reader |
 
 The synthetic house in Phase 2 should come from the real 3D model: generate a winter of data from the simulation with parameters you choose, run Niagara's estimator on it, and check it recovers them. That turns the house model into the test fixture for the learning code, before any real data has to be trusted.

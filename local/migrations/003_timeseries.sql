@@ -39,12 +39,10 @@ WHERE quality IN ('good', 'estimated')
 GROUP BY signal_id, bucket
 WITH NO DATA;
 
-SELECT add_continuous_aggregate_policy('obs_hourly',
-  start_offset => INTERVAL '3 days', end_offset => INTERVAL '1 hour',
-  schedule_interval => INTERVAL '15 minutes', if_not_exists => TRUE);
+-- Refresh and compression schedules are tunables in config/storage.json, applied by storage_policies.py.
 
--- Compression: chunks older than 7 days are stored column-wise per signal. Late inserts and
--- ON CONFLICT DO NOTHING still work on compressed chunks. Nothing is deleted.
+-- Compression: chunks older than compress_after (config/storage.json) are stored column-wise per signal.
+-- Late inserts and ON CONFLICT DO NOTHING still work on compressed chunks. Nothing is deleted.
 -- Undo: SELECT remove_compression_policy('observation');
 --       SELECT decompress_chunk(c, true) FROM show_chunks('observation') c;
 DO $$
@@ -57,4 +55,3 @@ BEGIN
       timescaledb.compress_orderby = 'time DESC, received_at DESC');
   END IF;
 END $$;
-SELECT add_compression_policy('observation', INTERVAL '7 days', if_not_exists => TRUE);

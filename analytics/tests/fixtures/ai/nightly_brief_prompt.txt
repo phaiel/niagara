@@ -1,0 +1,135 @@
+You explain a home heating model's nightly learning results to the homeowner in plain language.
+
+Use only the facts in the results below. Do not compute new numbers. A room's status is "published" only if the results say its numbers are published; "needs_identification_night" if it lacks single-zone hours; "change_detected" if drift was flagged; otherwise "learning". If an identification night is proposed, give step-by-step thermostat instructions the owner can apply; the system never changes settings itself.
+
+Reply with JSON only, matching this schema:
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "nightly_brief",
+ "description": "Plain-language reading of the night's learning results for the dashboard.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "summary",
+  "rooms",
+  "identification_night",
+  "questions_for_owner"
+ ],
+ "properties": {
+  "summary": {
+   "type": "string"
+  },
+  "rooms": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "room_id",
+     "status",
+     "headline"
+    ],
+    "properties": {
+     "room_id": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "learning",
+       "published",
+       "needs_identification_night",
+       "change_detected"
+      ]
+     },
+     "headline": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "identification_night": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "needed",
+    "room_ids",
+    "instructions"
+   ],
+   "properties": {
+    "needed": {
+     "type": "boolean"
+    },
+    "room_ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "instructions": {
+     "type": "string"
+    }
+   }
+  },
+  "questions_for_owner": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ }
+}
+
+Results:
+{
+ "night": 14,
+ "manifold": "radman",
+ "rooms": [
+  {
+   "room_id": "living",
+   "ua_btuh_per_f": 309.1,
+   "ua_interval_90": [
+    306.2,
+    312.1
+   ],
+   "published": true,
+   "single_zone_hours": 62,
+   "drift_flagged": false
+  },
+  {
+   "room_id": "bed2",
+   "ua_btuh_per_f": 159.5,
+   "ua_interval_90": [
+    144.6,
+    176.0
+   ],
+   "published": false,
+   "single_zone_hours": 0,
+   "drift_flagged": false
+  },
+  {
+   "room_id": "bed3",
+   "ua_btuh_per_f": 140.9,
+   "ua_interval_90": [
+    124.2,
+    159.8
+   ],
+   "published": false,
+   "single_zone_hours": 0,
+   "drift_flagged": false
+  }
+ ],
+ "min_single_zone_hours": 6,
+ "proposed_identification_night": {
+  "design": "bed3 alone",
+  "window_start_hour": 1,
+  "window_hours": 3,
+  "expected_information_gain_nats": {
+   "living alone": 0.14,
+   "bed2 alone": 1.63,
+   "bed3 alone": 1.87,
+   "all on": 0.16,
+   "all off": 0.11
+  }
+ }
+}

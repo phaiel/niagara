@@ -1,145 +1,166 @@
-# Building Niagara's analytics: evaluation and infrastructure-first plan
+# Niagara analytics: machine-learning design, evaluation and build plan
 
-22 December 2026. The scripts behind every number here are in `analytics/eval/`, and the database checks are in `local/tests/test_timeseries_db.py`.
+22 December 2026. This replaces the first version of this plan, which fitted rooms with hand-written least squares. The learning is now Bayesian machine learning on established libraries. It keeps a memory between nights, and its training regime is a set of named parameters. Hosted AI handles the language work through a fixed JSON contract. Every number below comes from `analytics/eval/learning_experiments.py` (results in `analytics/eval/results/`) or from the test suites. Every tunable lives in `analytics/config/learning.toml` or `local/config/storage.json`.
 
-## What was tested
+## What learns what
 
-This was the first run of the local stack against a real TimescaleDB: version 2.32.3 built from source on PostgreSQL 16.16, with Mosquitto and the collector (`server.py`). Both original migrations applied cleanly. Without credentials, Viessmann reported that OAuth was required, as expected. Readings published over MQTT reached `/api/signal_states`, and the 30-second derived loop computed boiler ΔT and BTU/h from them. I then loaded 60 days of synthetic history and timed the queries the app and the analytics will run. The history held 2.3 million rows across 55 signals, at roughly the cadence the real sources report.
-
-Each analytics library was installed under Python 3.13 and given the Niagara job it would be chosen for, rather than its own examples. Four things could not be tested here:
-- the Open-Meteo API, which this sandbox's network blocks
-- an EnergyPlus binary, which has no PyPI package and whose GitHub release downloads are blocked here
-- your 3D model, whose format is still unknown
-- the NAS itself
-
-## The database: one fix, now in the repo
-
-| Query | Where it runs | Before | After |
-|---|---|---|---|
-| Latest value of every signal | `state()` and the dashboard | 1,698 ms | 1.4 ms |
-| Latest value of one signal | `server.py`, before every insert | 21 ms | 0.4 ms |
-| Latest values of a 5-signal batch | `/api/signal_states` | not measured | 0.5 ms |
-| 60 days of hourly features per room | analytics | 835 ms from raw rows | 35 ms from `obs_hourly` |
-
-The `latest_observation` view used `DISTINCT ON`, which sorts every row of every signal. Its cost grew with history, and the ingest path paid it on every reading. Migration `003_timeseries.sql` replaces it with one `LATERAL ... LIMIT 1` index probe per signal. On the 60-day data the new view returns exactly the rows the old one did.
-
-The same migration adds `obs_hourly`, a continuous aggregate with the mean, minimum, maximum, boolean duty and sample count for each signal-hour. It also compresses chunks older than 7 days. Compressed chunks shrank 33-fold, from 431 MB to 13 MB. At this rate a year of history needs about 100 MB once compressed, plus about 115 MB for the uncompressed newest two weeks. Synthetic readings may compress differently from real ones, so check the ratio after a month on the NAS. Nothing is deleted, and the undo statements are in the migration. `server.py` now runs every numbered migration in order and then backfills the rollup, which took 1.7 s the first time and 0.04 s on later starts.
-
-`test_timeseries_db.py` creates its own database and checks:
-- the new view returns what the old one did, including a newest reading that is invalid and must still win
-- compressed history accepts late rows and still rejects duplicates under `ON CONFLICT DO NOTHING`
-- the hourly rollup matches the raw rows and leaves out invalid ones
-- a second run of all migrations changes nothing
-
-It is skipped unless `NIAGARA_TEST_PG` is set.
-
-The rollup's `duty` column is the mean of boolean samples. That equals the fraction of the hour a zone was calling only when the signal is sampled on a fixed period. If the thermostats report only on change, duty has to come from intervals in `state_event` instead, which is step 2 of the build order.
-
-The compose file pulls `timescale/timescaledb:latest-pg16`. That image is the Timescale License build, and compression and continuous aggregates need it; an Apache-only build has neither. Pin the image to the tested version before deploying.
-
-## The per-room estimator: a nightly batch fit
-
-The open question from the data document is whether metered manifold heat plus room temperatures can recover each room's parameters when several rooms share one meter. The parameters are heat loss (`UA`), heat capacity (`C`), emitter constant (`K`) and solar aperture (`A`). I built a synthetic manifold of three rooms with known values and simulated 45 days hourly. The simulation includes thermostat hysteresis with a night setback, outdoor-reset supply temperature, 0.15°F sensor noise and 3% meter noise. I then fitted it two ways: a batch least-squares fit over the whole window (scipy), and an unscented Kalman filter updated every hour (filterpy).
-
-| Case | Batch fit | Hourly filter |
+| Job | Library | How it is used |
 |---|---|---|
-| A. Rooms call independently | `UA` and `K` within 0.4%; under 1% after 3 days | Within 10% after 13 hours; final error under 1% |
-| B. Rooms 2 and 3 always call together | Room 1 exact; `UA2` +28%, `UA3` −39% | `UA2` −35%, `UA3` +47% |
-| C. As B, with 3D-model priors off by up to ±40% (20 draws) | Median error 6.3%, 90th percentile 13.5%, worst 17.8% | Median 8.3%, 90th percentile 14.7%, worst 23.6% |
-| D. Unmeasured evening gains in room 1, all hours fitted | `UA1` −1.8%, solar aperture `A1` −35.6% | not run |
-| D, room equations fitted on midnight to 6 am only | `UA1` +0.2% | not run |
+| Per-room heat loss, capacity, emitter constant and solar aperture | NumPyro 0.23 (JAX) | The room physics is written as a probabilistic program, and the parameters are learned as a posterior distribution, not as point values |
+| Fitting each night | SciPy 1.18 trust-region Newton-CG, with exact gradients and Hessians from JAX | Finds the posterior mode; the Laplace approximation there gives the uncertainty |
+| People, cooking and appliances | Gaussian-process prior inside the NumPyro model | Each room learns a smooth heat-gain profile by hour of day, so those gains stop distorting heat loss and solar gain |
+| Which identification night to run | Expected information gain (Bayesian D-optimal design), with Jacobians from JAX | Scores each candidate night by how much it should shrink the uncertainty |
+| Noticing that a room changed | river 0.27, Page-Hinkley test | Watches each room's nightly prediction error and flags a sustained shift |
+| Whole-house weather baseline | piecewise-regression 1.5 (Muggeo's breakpoint method) | Balance point and slope, each with a confidence interval |
+| Hosted AI | Official `anthropic` and `openai` SDKs (the `openai` SDK also reaches Grok) | Owner notes become training events; results become a plain-language brief |
+| Contracts and configuration | jsonschema, pydantic | AI replies are validated against a schema; the config is typed, and unknown keys are rejected |
 
-The batch fit is the estimator to build. The filter matched it when rooms call independently and did worse when they don't. A batch fit of three rooms over 45 days took 30 ms, so a full season for all eight zones remains a trivial nightly job, and any published number can be reproduced from stored data by rerunning the fit. The data document described this step as a filter; it now says nightly batch fit.
+Not used:
+- **Torch-based libraries** (Pyro, NeuroMANCER, Chronos). Torch on PyPI pulls several gigabytes of CUDA libraries, and the JAX libraries above cover the same ground.
+- **Local foundation models and Hugging Face.** Dropped at your request; AI runs through a provider's API.
+- **eemeter.** It fails on current pandas and numpy.
+- **pySIP**, a building grey-box library. It isn't on PyPI; the PyPI package of that name is unrelated.
 
-Priors are required for rooms that share calls. In case B the data alone cannot divide the heat between two rooms that always heat together, and more data of the same pattern doesn't help. Priors as rough as ±40% brought the median error down to about 6%. Priors contain the confounding; the identification nights proposed in the data document are what remove it, by giving each zone hours of calling alone.
+## Memory
 
-`UA` should be fitted on night hours. When all hours were used, unmeasured evening gains barely moved `UA` but were absorbed into the solar aperture, which came out a third too low. Restricting the room equations to midnight to 6 am put `UA` within 0.2%. The solar aperture then needs its own fit on sunny daytime hours with `UA` held fixed, and that fit is where the 3D shading earns its place.
+The learner's state persists from night to night. It has three parts.
 
-## Libraries for each job
+**A replay horizon.** The last `replay_nights` nights (default 60) are refitted jointly every night. This is moving-horizon estimation. Each refit took 0.13 s for 60 nights of three rooms with gain profiles (86 parameters), after a 2.3 s first compile.
 
-| Job | Candidate (version, licence) | Result here | Decision |
+**An anchor.** Nights older than the horizon are folded one at a time into a Gaussian posterior. The anchor is the prior for the joint refit; in estimation terms, it is the arrival cost. `forgetting_per_night` widens the anchor each time a night is folded in.
+
+**Counters.** Nights learned, and single-zone hours per room.
+
+The horizon exists because a Gaussian summary of nights when rooms heated together throws away information that a joint refit keeps. On eight simulated houses where two rooms always heated together for 14 nights before two identification nights each, the error on those rooms after night 18 was:
+
+| Memory | Median error | Worst | Seeds whose linked parameters all fell inside their 90% interval |
 |---|---|---|---|
-| Storage | TimescaleDB 2.32.3 (Timescale License) | Migrations, rollup, compression and integration tests pass | Keep; pin the image |
-| Ingest | Mosquitto; paho-mqtt 2.2.0 (EPL-2.0 or BSD-3) | Publish-to-API worked end to end | Keep |
-| Weather | Open-Meteo through openmeteo-requests 1.7.6 (MIT) | Blocked from this sandbox | Use; confirm from the NAS |
-| Sun position and facade irradiance | pvlib 0.16.2 (BSD-3) | Clear 15 January, vertical facades: south 1,539 BTU/ft²·day on bare ground and 1,753 with snow; north 135 and 349 | Use |
-| Shading from geometry | trimesh 5.2.6 (MIT), Embree ray engine | Window under a 0.9 m eave: fully sunlit at noon on 15 January, fully shaded at 1 pm on 21 June | Use |
-| IFC import | ifcopenshell 0.9.0.post1 (LGPL-3.0) | Built a wall and read back its 13.5 m² face | Use if the model is IFC |
-| gbXML import and simulation input | OpenStudio SDK 3.11.0 (BSD-3) | gbXML round trip gave 6 spaces and 8 exterior walls with azimuths; wrote a 239-object EnergyPlus input | Use |
-| Simulation engine | EnergyPlus | Not installable here; the OpenStudio wheel doesn't include it | Install NREL's release on whichever machine simulates |
-| Ladybug Tools | honeybee-energy 1.128.16, ladybug-core 0.45.8 (AGPL-3.0) | Installed, not needed | Skip; OpenStudio covers the same path under BSD |
-| Weather-normalized baseline | eemeter 4.1.1 (Apache-2.0), last released February 2025 | Fails on pandas 3 and numpy 2.5. With both pinned back it found the 62°F balance point, but added a cooling term that isn't in the data, took 21.8 s, and flags any baseline under 329 days | Keep only as a one-off reference |
-| Change-point model (3-parameter heating, ASHRAE Guideline 14) | numpy, written in-house | Balance point 61.9°F (true 62), slope 0.552 (0.55), base 0.818 (0.8), CV(RMSE) 10.9%, 9 ms | Use |
-| Per-room estimator | scipy 1.18.1 `least_squares` | See the table above | Use |
-| Hourly filter | filterpy 2.0.0 (MIT) | See the table above | Not needed |
-| Bayesian fitting | numpyro 0.23, PyMC 6.5 | Not exercised | Revisit only if the fit's intervals prove unreliable |
-| Data validation | pandera 0.37.1 (MIT) | Rejected a 170°F room reading | Use where SQL results enter the fitting code |
-| Scheduling | APScheduler 3.11.4 (MIT) | Installed, not needed | A nightly loop in its own compose service is enough |
+| Fold every night into the Gaussian (no replay) | 2.8% | 13.7% | 1 of 8 |
+| Replay 14 nights | 1.8% | 9.3% | 2 of 8 |
+| Joint refit of all nights (replay ≥ 18) | 1.1% | 1.7% | 6 of 8 |
 
-Every package marked "use" publishes aarch64 or pure-Python wheels, so the NAS's processor doesn't constrain the Python side. EnergyPlus is the one to check: if NREL ships no Linux ARM build of the current release, run simulations on another machine and store only their results.
+In production the state is saved after every night as one row per manifold, holding the anchor, the dates of the nights in the horizon, and the counters. Each night it rebuilds its windows from `obs_hourly`. `Learner.state()` and `Learner.from_state()` round-trip exactly, and a test checks this.
 
-Open-Meteo's free API is for non-commercial use, up to 10,000 calls a day, and its data is licensed CC BY 4.0, which requires a link to open-meteo.com wherever the data is shown ([terms](https://open-meteo.com/en/terms), [licence](https://open-meteo.com/en/licence)). A one-time backfill and a daily fetch stay far under that limit. Not every source behind the historical archive supplies snow depth ([historical API](https://open-meteo.com/en/docs/historical-weather-api)), so check that field for the site before relying on it for ground reflectance.
+## The training regime is configuration
 
-## Where the code goes
+| Parameter | Default | What it controls | Evidence |
+|---|---|---|---|
+| `training.replay_nights` | 60 | Nights refitted jointly | Table above |
+| `gains.enabled`, `gains.gp_*` | on; GP sd 1.5, lengthscale 2 h | Learned hour-of-day gain profile per room | E5 |
+| `training.room_hours` | `all` | `quiet` fits room equations on 00:00–06:00 only | E5 |
+| `training.min_single_zone_hours` | 6 | A room isn't published, and keeps getting identification nights, until it has heated alone this long | E7 |
+| `excitation.window_start_hour`, `window_hours` | 01:00, 3 h | When an identification night forces valves | E4, E7 |
+| `excitation.stop_when_best_eig_below_nats` | 0.5 | Stop proposing nights once the best adds less than this | E4 |
+| `excitation.max_nights_per_week` | 2 | Upper limit on disruption | Not tested |
+| `training.min_nights_before_publish`, `publish_max_relative_width` | 7 nights, 20% | When a room's heat loss is shown as a number, not "learning" | E1 |
+| `training.holdout_nights_per_week` | 1 | Nights scored but not trained on | Not tested |
+| `drift.*` | Page-Hinkley: 7-night warm-up, 0.02 °F/h tolerance, 0.5 °F/h threshold; widen ×25 | Detects a room that changed and lets it re-learn | E6 |
+| `training.forgetting_per_night` | 0 | Ageing of evidence older than the horizon | E6 |
+| Owner events with `exclude_from_training` | from the AI layer | Removes parties, open windows and similar from training | `tests/test_ai.py` |
 
-- `analytics/` becomes a Python package of pure functions that take query results and return fitted records. It never writes configuration, which keeps the app's read-only rule.
-- A new compose service, `analytics`, runs the package nightly and writes to a `model_fit` table. Each row is a projection with provenance: the data window, the number of single-zone hours used, and an interval per parameter, in the style of `interval_summary`.
-- The API serves those rows read-only. The browser never fits anything.
-- The synthetic manifold becomes the package's acceptance suite, playing the role `tests/contract-vectors.json` plays for the API.
+Noise levels aren't fixed: room-sensor and meter noise are learned with the room parameters. After 30 nights on the synthetic house, the sensor noise was learned as 0.21 °F, which is right for one-step prediction with 0.15 °F noise at each end of the step. The meter noise was learned as 2.7%, against a true 3%.
+
+## Evidence
+
+All runs use the synthetic manifold in `analytics/tests/fixtures/synthetic_house.toml`: three radiator rooms on one meter with known parameters, an outdoor-reset supply temperature, thermostats with a night setback, 0.15 °F sensor noise and 3% meter noise.
+
+**E1. Learning curve, rooms heating independently.** The worst error on heat loss and emitter constants was 3.1% after 1 night, 1.5% after 3 and 0.4% after 7, when every room was published. After 30 nights it was 0.7%, identical to a single fit on all 30 nights. Solar aperture is harder: the north-facing room's was still 17% off after 30 nights, which is the case geometry priors are for.
+
+**E2. Calibration.** Across 8 weather and noise realisations of 14 nights each, 91.7% of the 90% intervals contained the true value.
+
+**E5. Unmeasured evening gains in one room (1,200 BTU/h on a random daily scale).**
+
+| Model | Heat loss after 30 nights | Solar aperture after 30 nights |
+|---|---|---|
+| No gain model | −2.1% | −45% |
+| Learned gain profile | −0.3% | −7.1% |
+| Quiet hours only | −0.3% | not learnable (no daytime data) |
+
+The learned profile put 626 BTU/h in the evening hours, against a true average of 784, and about 33 BTU/h at other hours. The rooms without gains learned about 11 BTU/h.
+
+**E7. Rooms that always heat together, 8 realisations, scored after night 18.**
+
+| Identification nights per linked room | Median error | Worst | Published while outside its 90% interval |
+|---|---|---|---|
+| 0 | 15% | 48% | 0 of 8, because the single-zone gate held them back |
+| 1 (3 hours alone) | 2.0% | 2.6% | 0 of 8 |
+| 2 (6 hours alone) | 1.1% | 1.7% | 2 of 8, with errors of 1.7% or less |
+
+**E4. Choosing the nights.** On the first night, expected information gain rated the two linked rooms' single-room nights at 2.91 and 2.80 nats. Every other design scored 0.52 or less. After one night the linked error was 0.6%. The single-zone gate served both linked rooms twice, and the stopping rule ended the run after four nights, when the best remaining night was worth 0.21 nats.
+
+**E6. A room that changes.** Room 1's heat loss dropped 15% on night 20, as new windows might cause:
+- **Memory alone:** still 9.3% off on night 40.
+- **Forgetting:** no effect inside the 60-night horizon, as designed, because it only ages nights older than the horizon.
+- **Drift monitor:** flagged the room on night 22. The error was 1.8% by night 25 and 0.0% by night 40, with the truth back inside the interval from night 30.
+
+Across 40 unchanged nights the monitor raised no false alarms.
+
+**E3. Geometry-like priors** (each parameter off by up to ±40%, 20 draws, 30 nights of linked calls). The median error on linked rooms was 3.2%, the 90th percentile 8.8% and the worst 12.7%. With the generic wide prior in the same realisation, the 30 nights separated the rooms to within 1.1%. Priors help when the data can't separate rooms and cost a little when it can, so their width needs validating on a synthetic house built from the real geometry (build step 7).
+
+## Where hosted AI fits
+
+The AI never fits or changes a parameter. It has two jobs:
+- **`owner_events`** turns the owner's notes into training events: kind, rooms, start, end, and whether to exclude them from training. Parties, open windows and fires are excluded; an absence becomes a quiet period that improves training. `ai.exclusion_mask` turns the events into the room-by-hour mask the learner uses.
+- **`nightly_brief`** turns the night's results into a summary for the dashboard: a status per room, and identification-night instructions the owner applies, since Niagara never changes settings.
+
+The contract is the same for every provider:
+1. The JSON schema goes in the prompt and in the provider's structured-output parameter: `output_config.format` for Anthropic, `response_format` with `json_schema` and `strict` for OpenAI and xAI.
+2. A reply that was cut off or refused is rejected.
+3. The JSON is validated against the schema with jsonschema.
+4. Checks a schema can't express come last: room IDs must exist, and times need UTC offsets with each end after its start.
+
+`tests/test_ai.py` checks the route without a key. It builds each provider's request through a mock transport and checks the URL, auth header, model, token limit and schema. It also checks that truncated and malformed replies are rejected. The answers in `tests/fixtures/ai/*_claude.json` are Claude's own replies to the fixture prompts, and they pass the same contract. Two details turned up along the way: Anthropic's SDK 2.x sends the key as a bearer token, and both SDKs are built on `httpx2`. The provider, model, token limit, timeout and retries are configuration. The OpenAI and xAI model names are left empty on purpose, and config validation refuses a selected provider without one.
+
+## Configuration
+
+- `analytics/config/learning.toml`: physics, priors, noise, gains, training regime, excitation, drift, inference and AI. It is validated by pydantic on load; out-of-range values and unknown keys are errors.
+- `local/config/storage.json`: rollup refresh and compression schedules. `local/storage_policies.py` applies them on every start and replaces existing policies, so edits take effect.
+- `analytics/tests/fixtures/synthetic_house.toml`: test data and acceptance tolerances. These aren't product tunables.
+- `tests/test_config.py` parses the package source and fails on any number other than 0, 1, 2, 0.5 and −1, unless it is a named module constant (`HOURS_PER_DAY`, `DAYS_PER_WEEK`).
+
+## Known limits
+
+- **Intervals run a little narrow after identification nights.** In 2 of 8 linked-room cases a published heat loss sat outside its 90% interval, though both errors were 1.7% or less. The next step is to model room temperature as a latent state with a Kalman-filter likelihood, so sensor noise isn't treated as exact input, and to check coverage with simulation-based calibration. The JAX state-space library dynamax is the candidate.
+- **Weakly sunlit rooms learn their solar aperture slowly.** It needs the geometry prior.
+- **Untested here:** real data, eight zones on two manifolds, Open-Meteo access from the NAS, and a live AI call (deliberately).
+
+## Database (done)
+
+- **Migration 003:**
+  - `latest_observation` rewritten as a per-signal `LATERAL ... LIMIT 1`: 1,698 ms to 1.4 ms unfiltered, and 21 ms to 0.4 ms for the lookup before every insert.
+  - An `obs_hourly` continuous aggregate.
+  - Compression: 431 MB of chunks became 13 MB.
+- **Storage policies:** now configured in `storage.json` and applied on start.
+- **TimescaleDB telemetry:** the stock image runs a `policy_telemetry` job. For a home system, set `timescaledb.telemetry_level=off` in the compose file.
 
 ## Build order
 
-Steps 1 to 3 are infrastructure, and the analytics after them are only as trustworthy as those steps. Each step ends with the check that says it is done.
+1. **Reproducible deployment.** Pin the TimescaleDB image, turn telemetry off, back up nightly with one restore rehearsal, and add CI that runs the Python tests, contract vectors, `test_timeseries_db.py` and the analytics suite.
+2. **Windows from the database.** A SQL view builds each manifold's hourly windows from `obs_hourly` and `state_event`:
+   - mean water temperature from the manifold's supply and return
+   - valve-proven open hours
+   - masks from data quality and owner events
 
-**0. Database performance.** Done: migration 003 and its integration tests, commit `88de940`.
+   Done when contract vectors cover gaps, restarts and partial days.
+3. **Weather and solar inputs.** Open-Meteo history and forecast, and pvlib irradiance on each room's glazing, using room metadata (glazing azimuth and area) until geometry exists.
+4. **Whole-house baseline** with piecewise-regression, written nightly.
+5. **Nightly learner service.** A compose service, `analytics`. For each manifold it:
+   - loads the state
+   - builds the night's window
+   - checks drift
+   - updates the learner
+   - proposes the next identification night
+   - saves the new state and `model_fit` rows
 
-**1. Reproducible deployment.**
-- Pin the TimescaleDB image to the tested version, and record the version in the README.
-- Back up nightly with `pg_dump -Fc` to a separate NAS volume. Rehearse one restore into a scratch database, wrapping `pg_restore` in `timescaledb_pre_restore()` and `timescaledb_post_restore()`.
-- Add a CI job that runs the Python tests, the contract vectors and `test_timeseries_db.py`, using the TimescaleDB image as a service container.
-
-Done when a fresh clone passes CI, and a restored backup serves the same `/api/signal_states` response as its source.
-
-**2. Data quality and zone intervals.**
-- A calibration offset per signal in `signal.meta`, applied when the analytics read a value, never by rewriting stored rows.
-- Sanity ranges checked with pandera as rows enter the analytics; a reading out of range becomes a gap.
-- A SQL view of zone call intervals built from `state_event`: start, stop, completeness, and which other zones on the same manifold were calling. Single-zone windows per manifold come from that view.
-
-Done when contract vectors cover interval extraction across data gaps and restarts, as they already do for burner cycles.
-
-**3. Weather source.**
-- Site latitude and longitude in server configuration, out of the browser.
-- An Open-Meteo source in the collector, storing hourly temperature, wind, direct and diffuse radiation, cloud cover and snow depth as observations on `weather.om.*` signals.
-- A one-time archive backfill covering the history already stored, then a daily fetch of the previous day.
-- The attribution link on every view that shows the data.
-
-Done when `obs_hourly` holds a weather row for every hour that has boiler data, and the Open-Meteo temperature tracks the outdoor reset sensor with a steady offset.
-
-**4. Whole-house models.** The change-point baseline, measured efficiency and design-day load from the data document, written to `model_fit` nightly. Done when the in-house balance point and slope match eemeter's within 1% on the same daily data (eemeter run once in a pinned environment), and the dashboard's gas figure is weather-adjusted.
-
-**5. The synthetic house as acceptance suite.** Promote `analytics/eval/test_manifold_split.py` into tests, with tolerances taken from this evaluation:
-- rooms calling independently: `UA` and `K` within 2% after 7 days
-- shared calls with ±40% priors: 90th-percentile error under 15% across 20 prior draws
-- unmeasured evening gains: overnight-only `UA` within 1%
-
-Then add the confounders the data document lists: heat flow between adjacent rooms, a night with a window open, and a room sensor drifting by 1°F. Done when the suite runs in CI in under a minute.
-
-**6. Per-room nightly fit.** Run the batch estimator on real data. Single-zone windows anchor it, shared-call periods refine it with priors, `UA` comes from night hours, and the solar aperture from sunny hours with `UA` held. Until step 7 exists, priors come from hand-entered room metadata: floor area, exterior walls by azimuth, and window area. Each room's record carries its intervals and the count of single-zone hours behind them, and a room stays provisional until its `UA` interval is narrower than a set width. The same job proposes identification nights for zones that have never called alone. Done when, for every room, next-week temperature predictions beat a persistence forecast, with that comparison published as a metric.
-
-**7. Geometry pipeline.** The importer depends on the model's format:
-- IFC goes through ifcopenshell.
-- gbXML goes through OpenStudio's reverse translator.
-- A mesh (OBJ, glTF, STL) loads into trimesh directly, with room boundaries assigned by hand.
-
-From any of them: map model spaces to Niagara room IDs, derive exterior surfaces with area, azimuth and tilt, and compute a year of hourly sunlit fractions per window with trimesh and pvlib. Store the results as configuration, and replace step 6's hand-entered priors with them. Done when the synthetic house is regenerated from the real geometry and step 5's tolerances still hold.
-
-**8. Simulation and calibration.** Generate the EnergyPlus input through OpenStudio from the same geometry, and calibrate it to measured data against ASHRAE Guideline 14's hourly limits: CV(RMSE) at most 30% and NMBE within ±10%. This runs wherever EnergyPlus is installed.
-
-**9. Interface.** The learning-state view, per-room heat loss with its intervals, the 3D heat-loss view, and identification-night proposals. It comes last because steps 4 to 8 decide what can honestly be shown.
+   The synthetic-house suite runs in CI.
+6. **AI layer.** An owner-notes box that produces events, and the nightly brief. Pick a provider and model and put the key in `.env`.
+7. **Geometry priors** from the 3D model, with prior widths validated on a synthetic house built from that geometry.
+8. **Simulation and calibration** (OpenStudio and EnergyPlus).
+9. **Interface:** learning state, per-room heat loss with intervals, and identification-night proposals.
 
 ## Still open
 
-- **The 3D model's format.** It picks step 7's importer. IFC and gbXML carry rooms and constructions; a SketchUp or mesh export carries only surfaces.
-- **The NAS's processor.** The Python side runs on either architecture; EnergyPlus may need another machine.
-- **How thermostats report calling.** Fixed-period samples make `obs_hourly.duty` usable as is; on-change reports need step 2's intervals.
-- **Open-Meteo from the NAS.** Run `analytics/eval/test_libraries.py` there. Its Open-Meteo check failed here only because of this sandbox's network.
+- The 3D model's format, which decides step 7's importer.
+- The NAS's processor. JAX, NumPyro, river and the SDKs all have ARM wheels; EnergyPlus may need another machine.
+- Whether thermostats report calling on a fixed period or only on change.
+- Which AI provider and model to use.

@@ -1,0 +1,100 @@
+{
+ "memory only": {
+  "curve": {
+   "20": {
+    "UA1": 309.8,
+    "err": -0.1,
+    "inside_90": true
+   },
+   "22": {
+    "UA1": 306.4,
+    "err": 16.3,
+    "inside_90": false
+   },
+   "25": {
+    "UA1": 300.2,
+    "err": 13.9,
+    "inside_90": false
+   },
+   "30": {
+    "UA1": 294.0,
+    "err": 11.6,
+    "inside_90": false
+   },
+   "40": {
+    "UA1": 288.0,
+    "err": 9.3,
+    "inside_90": false
+   }
+  },
+  "flags": []
+ },
+ "forgetting 0.05/night": {
+  "curve": {
+   "20": {
+    "UA1": 309.8,
+    "err": -0.1,
+    "inside_90": true
+   },
+   "22": {
+    "UA1": 306.4,
+    "err": 16.3,
+    "inside_90": false
+   },
+   "25": {
+    "UA1": 300.2,
+    "err": 13.9,
+    "inside_90": false
+   },
+   "30": {
+    "UA1": 294.0,
+    "err": 11.6,
+    "inside_90": false
+   },
+   "40": {
+    "UA1": 288.0,
+    "err": 9.3,
+    "inside_90": false
+   }
+  },
+  "flags": []
+ },
+ "drift monitor": {
+  "curve": {
+   "20": {
+    "UA1": 309.8,
+    "err": -0.1,
+    "inside_90": true
+   },
+   "22": {
+    "UA1": 279.1,
+    "err": 5.9,
+    "inside_90": false
+   },
+   "25": {
+    "UA1": 268.1,
+    "err": 1.8,
+    "inside_90": false
+   },
+   "30": {
+    "UA1": 263.1,
+    "err": -0.2,
+    "inside_90": true
+   },
+   "40": {
+    "UA1": 263.4,
+    "err": -0.0,
+    "inside_90": true
+   }
+  },
+  "flags": [
+   [
+    22,
+    [
+     "living"
+    ]
+   ]
+  ]
+ },
+ "false alarms, 40 unchanged nights": []
+}

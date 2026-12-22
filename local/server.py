@@ -7,6 +7,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from oauth import exchange, save_token, TOKEN_FILE, OPENER
+import storage_policies
 import resource_api as resource
 import api
 import mutations
@@ -48,7 +49,8 @@ def initialise():
     # Continuous-aggregate refresh cannot run in a transaction. It only recomputes invalidated
     # ranges, so after the first backfill this is cheap on every start.
     with psycopg.connect(**DB,autocommit=True) as c:
-        c.execute("CALL refresh_continuous_aggregate('obs_hourly', NULL, now() - interval '1 hour')")
+        storage_policies.apply(c)
+        c.execute("CALL refresh_continuous_aggregate('obs_hourly', NULL, now() - %s::interval)",(storage_policies.load()["rollup_refresh"]["end_offset"],))
     with conn() as c:
         for r in MODEL["sources"]:
             c.execute("INSERT INTO source(id,label,kind) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING",(r["id"],r["label"],r["kind"]))
