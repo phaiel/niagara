@@ -2621,7 +2621,8 @@
       "source_id": "viessmann",
       "binding": {},
       "meta": {
-        "feature": "heating.burners.0|active"
+        "feature": "heating.burners.0|active",
+        "role": "burner_state"
       }
     },
     {
@@ -2635,7 +2636,8 @@
       "source_id": "viessmann",
       "binding": {},
       "meta": {
-        "feature": "heating.burners.0.modulation|value"
+        "feature": "heating.burners.0.modulation|value",
+        "role": "modulation"
       }
     },
     {
@@ -2650,7 +2652,8 @@
       "binding": {},
       "meta": {
         "feature": "heating.burners.0.statistics|hours",
-        "semantic": "counter"
+        "semantic": "counter",
+        "role": "burner_hours"
       }
     },
     {
@@ -2665,7 +2668,8 @@
       "binding": {},
       "meta": {
         "feature": "heating.burners.0.statistics|starts",
-        "semantic": "counter"
+        "semantic": "counter",
+        "role": "burner_starts"
       }
     },
     {
@@ -2679,7 +2683,8 @@
       "source_id": "viessmann",
       "binding": {},
       "meta": {
-        "feature": "heating.boiler.sensors.temperature.commonSupply|value"
+        "feature": "heating.boiler.sensors.temperature.commonSupply|value",
+        "role": "common_supply_temperature"
       }
     },
     {
@@ -2693,7 +2698,8 @@
       "source_id": "viessmann",
       "binding": {},
       "meta": {
-        "feature": "heating.sensors.temperature.outside|value"
+        "feature": "heating.sensors.temperature.outside|value",
+        "role": "outdoor_temperature"
       }
     },
     {
@@ -2707,7 +2713,8 @@
       "source_id": "viessmann",
       "binding": {},
       "meta": {
-        "feature": "heating.gas.consumption.summary.heating|currentDay"
+        "feature": "heating.gas.consumption.summary.heating|currentDay",
+        "role": "gas_daily"
       }
     },
     {
@@ -2721,7 +2728,8 @@
       "source_id": "viessmann",
       "binding": {},
       "meta": {
-        "feature": "heating.gas.consumption.summary.heating|currentYear"
+        "feature": "heating.gas.consumption.summary.heating|currentYear",
+        "role": "gas_yearly"
       }
     },
     {
@@ -2738,7 +2746,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "supply_temperature"
       }
     },
     {
@@ -2755,7 +2764,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "return_temperature"
       }
     },
     {
@@ -2772,7 +2782,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": true
+        "optional": true,
+        "role": "flow"
       }
     },
     {
@@ -2785,7 +2796,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "delta_t"
+      }
     },
     {
       "id": "boiler.btu",
@@ -2797,7 +2810,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "heat_rate"
+      }
     },
     {
       "id": "rad.supply",
@@ -2813,7 +2828,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "supply_temperature"
       }
     },
     {
@@ -2830,7 +2846,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "return_temperature"
       }
     },
     {
@@ -2847,7 +2864,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "flow"
       }
     },
     {
@@ -2860,7 +2878,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "delta_t"
+      }
     },
     {
       "id": "rad.btu",
@@ -2872,7 +2892,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "heat_rate"
+      }
     },
     {
       "id": "uf.supply",
@@ -2888,7 +2910,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "supply_temperature"
       }
     },
     {
@@ -2905,7 +2928,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "return_temperature"
       }
     },
     {
@@ -2922,7 +2946,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "flow"
       }
     },
     {
@@ -2935,7 +2960,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "delta_t"
+      }
     },
     {
       "id": "uf.btu",
@@ -2947,7 +2974,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "heat_rate"
+      }
     },
     {
       "id": "system.btu",
@@ -2959,7 +2988,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "heat_rate"
+      }
     }
   ],
   "sources": [
