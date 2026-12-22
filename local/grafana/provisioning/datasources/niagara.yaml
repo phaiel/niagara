@@ -1,0 +1,19 @@
+apiVersion: 1
+datasources:
+  - name: Niagara Timescale
+    uid: niagara-timescale
+    type: postgres
+    access: proxy
+    url: db:5432
+    user: niagara_grafana
+    secureJsonData:
+      password: $GRAFANA_DB_PASSWORD
+    jsonData:
+      database: niagara
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: true
+      maxOpenConns: 5
+      maxIdleConns: 2
+    isDefault: true
+    editable: false
