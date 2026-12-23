@@ -76,7 +76,7 @@ Until 23 December 2026 these were missing from the house total, which read 936 f
 
 | | Ceilings, ft² | Knee walls, ft² | How it loses heat | Btu/h·°F |
 |---|---:|---:|---|---:|
-| In front: 5″ of closed-cell foam between the rafters, unvented | 763 | 183 | Through 943 ft² of roof at U 0.037 | 35 |
+| In front: 5″ of closed-cell foam between the rafters, unvented | 763 | 186 | Through 943 ft² of roof at U 0.037 | 35 |
 | Behind: vented, no insulation | 308 | 212 | Ceilings at U 0.60 and knee walls at U 0.55, to outdoor air | 301 |
 | Behind, over part of the laundry: 12″ fiberglass batts | 35 | | Ceiling at U 0.028, to outdoor air | 1.0 |
 

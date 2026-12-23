@@ -211,15 +211,22 @@ class HeatMap(G.Strict):
     spread_share: float
     solve_steps: int
     solve_tolerance_f: float
-    scale_f: tuple[float, float, float]
+    sight_rays: int
+    walls_share: float
+    air_share: float
+    seated_ft: float
+    radiator_height_share: float
+    inside_film_r: float
+    soften_ft: float
+    color_tail: float
+    color_by_rank: float
+    color_range_f: float
 
     @model_validator(mode="after")
     def _positive(self):
-        steps = [0.0, *self.scale_f]
-        if any(b <= a for a, b in zip(steps, steps[1:])):
-            raise ValueError("heat_map.scale_f rises from the target outward")
-        if min(v for k, v in self.model_dump().items() if k != "scale_f") <= 0 or self.spread_share > 1:
-            raise ValueError("every [heat_map] setting is positive, and spread_share is at most 1")
+        shares = (self.spread_share, self.walls_share, self.air_share, self.radiator_height_share, self.color_by_rank)
+        if min(self.model_dump().values()) <= 0 or max(shares) > 1 or self.color_tail >= 0.5:
+            raise ValueError("every [heat_map] setting is positive, and a share is at most 1")
         return self
 
 

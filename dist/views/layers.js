@@ -43,7 +43,19 @@ function conditions(when, phase, M) {
   const now = when === 'now' && curHouse().live ? heatNow() : null,
     s = now || M.day,
     flows = s ? s.net.flows(s) : {};
-  return {when: now ? 'now' : 'coldest', phase, s, flows, M, outdoor: s?.outdoor ?? null, target: targetTemp(now)};
+  const felt = s && planLayer === 'temperature' ? s.net.felt(s, closedIn(phase), s.warm) : null,
+    target = targetTemp(now);
+  return {
+    when: now ? 'now' : 'coldest',
+    phase,
+    s,
+    felt,
+    colors: felt && colorScale(felt),
+    flows,
+    M,
+    outdoor: s?.outdoor ?? null,
+    target,
+  };
 }
 // The middle of the temperature scale: what the thermostats ask for.
 function targetTemp(now) {
@@ -61,40 +73,90 @@ function temperatureTile(r, C) {
     sp = z ? val(zoneSignal(z, 'setpoint')) : null;
   return {value: roomTemp(C.s.measured.get(r.id)), label: sp == null ? '' : 'Set ' + degrees(sp)};
 }
-// Color steps out from the target, [heat_map] scale_f: small differences inside a room show, and an unheated sunroom
-// still has somewhere to go.
-const COOLER = ['--cool-tint', '--cool-tint-2', '--cool'],
-  WARMER = ['--heat-tint', '--heat-tint-2', '--heat'];
+// Color follows the field itself: the theme's blue to orange, mixed evenly to the eye (OKLab), over the temperatures on
+// show. Half of a color's place is its degrees and half its rank (histogram equalization), so a gradient across one room
+// shows beside a difference of thirty degrees across the house. The legend reads the same scale back.
+const HEAT_COLORS = ['--cool', '--cool-tint-2', '--cool-tint', '--paper', '--heat-tint', '--heat-tint-2', '--heat'];
 const hexRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-function temperatureStops() {
-  const steps = lib().heat_map.scale_f;
-  return [...steps.map((f, i) => [-f, COOLER[i]]).reverse(), [0, '--paper'], ...steps.map((f, i) => [f, WARMER[i]])];
-}
-let stopColors = null; // one map's worth of theme lookups
-function temperatureColor(v, C) {
-  const stops = (stopColors ??= temperatureStops().map(([f, token]) => [f, hexRgb(themeColor(token))])),
-    x = Math.max(stops[0][0], Math.min(stops.at(-1)[0], v - C.target)),
-    i = Math.max(
-      1,
-      stops.findIndex(([f]) => x <= f),
+const cube = m => v => m.map(row => row.reduce((a, x, i) => a + x * v[i], 0));
+const OKLAB = {
+  toCone: cube([
+    [0.4122214708, 0.5363325363, 0.0514459929],
+    [0.2119034982, 0.6806995451, 0.1073969566],
+    [0.0883024619, 0.2817188376, 0.6299787005],
+  ]),
+  toLab: cube([
+    [0.2104542553, 0.793617785, -0.0040720468],
+    [1.9779984951, -2.428592205, 0.4505937099],
+    [0.0259040371, 0.7827717662, -0.808675766],
+  ]),
+  fromLab: cube([
+    [1, 0.3963377774, 0.2158037573],
+    [1, -0.1055613458, -0.0638541728],
+    [1, -0.0894841775, -1.291485548],
+  ]),
+  fromCone: cube([
+    [4.0767416621, -3.3077115913, 0.2309699292],
+    [-1.2684380046, 2.6097574011, -0.3413193965],
+    [-0.0041960863, -0.7034186147, 1.707614701],
+  ]),
+};
+const toLab = rgb =>
+  OKLAB.toLab(
+    OKLAB.toCone(rgb.map(v => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))).map(
+      Math.cbrt,
     ),
-    [f0, from] = stops[i - 1],
-    [f1, to] = stops[i];
-  return from.map((a, k) => Math.round(a + ((to[k] - a) * (x - f0)) / (f1 - f0)));
+  );
+const fromLab = lab =>
+  OKLAB.fromCone(OKLAB.fromLab(lab).map(v => v ** 3)).map(v =>
+    Math.round(255 * Math.max(0, Math.min(1, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))),
+  );
+function colorScale(field) {
+  const {color_tail: tail, color_by_rank: rank, color_range_f: least} = lib().heat_map,
+    sorted = Float64Array.from(field).sort(),
+    end = share => sorted[Math.round(share * (sorted.length - 1))],
+    slack = Math.max(0, least - (end(1 - tail) - end(tail))) / 2,
+    [low, high] = [end(tail) - slack, end(1 - tail) + slack],
+    labs = HEAT_COLORS.map(token => toLab(hexRgb(themeColor(token)))),
+    // The scale as a table: the place of each of its temperatures, 0 to 1.
+    share = f => {
+      let [a, b] = [0, sorted.length];
+      while (a < b) sorted[(a + b) >> 1] < f ? (a = ((a + b) >> 1) + 1) : (b = (a + b) >> 1);
+      return Math.max(0, Math.min(1, (a / sorted.length - tail) / (1 - 2 * tail)));
+    },
+    blend = slack > 0 ? 0 : rank,
+    place = f => {
+      const x = Math.max(0, Math.min(1, (f - low) / (high - low)));
+      return (1 - blend) * x + blend * share(Math.max(low, Math.min(high, f)));
+    },
+    color = p => {
+      const x = p * (labs.length - 1),
+        i = Math.min(labs.length - 2, Math.floor(x));
+      return fromLab(labs[i].map((v, k) => v + (labs[i + 1][k] - v) * (x - i)));
+    },
+    // The temperature at a place on the scale.
+    read = p => {
+      let [a, b] = [low, high];
+      while (b - a > 0.01) place((a + b) / 2) < p ? (a = (a + b) / 2) : (b = (a + b) / 2);
+      return (a + b) / 2;
+    };
+  return {of: f => color(place(f)), color, read};
 }
 function heatImage(level, C) {
-  if (!C.s) return '';
-  stopColors = null;
-  const im = C.s.net.image(C.s.field, level, v => temperatureColor(v, C));
+  if (!C.felt) return '';
+  const im = C.s.net.image(C.felt, level, C.colors.of);
   return `<image class="fp-field" href="${esc(im.href)}" x="${esc(im.x)}" y="${esc(PLAN.top - im.d - im.depth)}" width="${esc(im.width)}" height="${esc(im.depth)}" preserveAspectRatio="none"/>`;
 }
+const SCALE_STOPS = 16,
+  SCALE_TICKS = [0, 0.25, 0.5, 0.75, 1];
 function temperatureScale(C) {
-  const stops = temperatureStops();
+  if (!C.colors) return null;
   return {
-    background: stops.map(([, token]) => `var(${token})`).join(','),
-    ticks: [stops[0][0], -lib().heat_map.scale_f[1], 0, lib().heat_map.scale_f[1], stops.at(-1)[0]].map(f =>
-      degrees(C.target + f),
-    ),
+    background: Array.from(
+      {length: SCALE_STOPS + 1},
+      (_, i) => `rgb(${C.colors.color(i / SCALE_STOPS).join(' ')})`,
+    ).join(','),
+    ticks: SCALE_TICKS.map(p => degrees(C.colors.read(p))),
     unit: '',
   };
 }
@@ -391,13 +453,13 @@ function roomsSection(M, C, layer) {
             .filter(r => String(r.room.level) === level)
             .map(r => {
               const t = layer.tile(r, C);
-              const T = C.s?.means[r.id];
+              const T = C.felt && C.s.net.average(C.felt, r.id);
               if (!t.value && !t.label)
                 return line(
                   r,
                   T == null
                     ? NONE
-                    : `<i class="swatch heat" style="background:rgb(${esc(temperatureColor(T, C).join(' '))})"></i>`,
+                    : `<i class="swatch heat" style="background:rgb(${esc(C.colors.of(T).join(' '))})"></i>`,
                 );
               return line(r, esc(t.value || t.label) + (t.mark ? ` <small>${esc(t.mark)}</small>` : ''));
             })

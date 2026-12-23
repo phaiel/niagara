@@ -118,7 +118,7 @@ class RoomsPlanTests(unittest.TestCase):
                 RP.RoomsPlan.model_validate(bad)
 
     def test_heat_map_settings_are_checked(self):
-        for name, value in (("scale_f", [6, 2, 16]), ("cell_ft", 0.0), ("closed_door_btuh_per_f", 0.0), ("spread_share", 1.5)):
+        for name, value in (("color_tail", 0.6), ("sight_rays", 0), ("air_share", 1.5), ("cell_ft", 0.0), ("closed_door_btuh_per_f", 0.0), ("spread_share", 1.5)):
             data = self.plan.model_dump()
             data["heat_map"][name] = value
             with self.assertRaises(ValueError, msg=name):

@@ -203,6 +203,76 @@ reset();
 }
 console.log('PASS: doors start as the plan says, and opening or closing one moves the rooms on both sides');
 
+// ---- what each spot feels: the air and what the spot looks at ----
+{
+  const feel = {
+      sight_rays: 72,
+      walls_share: 0.5,
+      air_share: 0.5,
+      seated_ft: 2,
+      radiator_height_share: 0.3,
+      inside_film_r: 0.68,
+      soften_ft: 0.5,
+    },
+    N = 12,
+    rows = Array.from({length: N}, () => '0'.repeat(N)),
+    grid = {
+      x0_ft: 0,
+      d0_ft: 0,
+      cell_ft: 1,
+      doorways: [],
+      levels: {
+        1: {
+          rooms: rows,
+          right: rows.map(() => '0'.repeat(N - 1) + '2'),
+          back: rows.map((_, j) => (j < N - 1 ? '0' : '2').repeat(N)),
+        },
+      },
+    },
+    net = HeatFlow.network({
+      grid,
+      rooms: [room('a')],
+      losses: [{room: 'a', side: 'left', u0: 4, u1: 8, ua: 0.5 * 8 * 4, part: 'windows'}],
+      settings: {...SETTINGS, ...feel},
+    }),
+    air = new Float64Array(net.cells).fill(70),
+    see = (outdoor, radiators = []) => net.felt({field: air, outdoor}, [], {radiators, floors: []}),
+    spot = (f, x, d) => net.read(f, 'a', {x, d});
+  for (const v of see(70)) near(v, 70, 1e-9, 'with nothing cold or warm to see, a spot feels its air');
+  const cold = see(0);
+  assert.ok(
+    spot(cold, 1, 6) < spot(cold, 4, 6) && spot(cold, 4, 6) < spot(cold, 11, 6),
+    'colder all the way to the window',
+  );
+  assert.ok(spot(cold, 1, 6) < spot(cold, 1, 11), 'and beside it less than in front of it');
+  // By hand: half the view of a spot against the glass is a face at 70 − 0.5·0.68·70, a quarter of what it feels.
+  assert.ok(spot(cold, 0.5, 6) > 70 - 0.25 * 0.34 * 70 && spot(cold, 0.5, 6) < 70 - 0.05 * 0.34 * 70);
+  const warm = see(70, [{room: 'a', side: 'right', u0: 4, u1: 8, temp: 150}]);
+  assert.ok(
+    spot(warm, 11, 6) > spot(warm, 6, 6) + 1 && spot(warm, 6, 6) > spot(warm, 1, 6),
+    'a radiator warms what is near it most',
+  );
+}
+reset();
+{
+  const jump =
+    J(`(()=>{const s=coldestDay('current',true),run=shut=>s.net.felt(s,shut,s.warm),f=run(closedIn('current'));
+   let far=0;for(let d=30;d<36;d+=0.5){const a=s.net.read(f,'living',{x:9.5,d:Math.min(d,34.4)});far=Math.max(far,Math.abs(a-s.net.read(f,'living',{x:9.5,d:Math.min(d+0.5,34.4)})))}
+   return {far,inside:s.net.read(f,'living',{x:9.5,d:34.4}),beyond:s.net.read(f,'laundry',{x:9.5,d:34.8})}})()`);
+  assert.ok(
+    jump.far < 0.5 && Math.abs(jump.inside - jump.beyond) < 0.5,
+    'the field runs on through an open door without a step',
+  );
+  const scale = J(
+    `(()=>{const s=heatNow(),c=colorScale(s.net.felt(s,closedIn('current'),s.warm));return [0,0.25,0.5,0.75,1].map(c.read)})()`,
+  );
+  assert.ok(
+    scale.every((t, i) => !i || t > scale[i - 1]),
+    'and the color scale rises with the temperature',
+  );
+}
+console.log('PASS: a spot feels the windows, walls and radiators it can see, smoothly, and through open doors');
+
 // ---- sensors: a reading holds at its place, and moving it changes the answer around it ----
 reset();
 const THERM = 'therm_living',

@@ -201,6 +201,33 @@ function setDoor(phase, id, closed) {
   }
 }
 
+// The warm surfaces in each room: radiators at their water's temperature, floors at what the water under them makes
+// their face. onlyOpen: leave out a room whose valve is shut.
+function warmSurfaces(phase, onlyOpen) {
+  const by = radiatorsByRoom(phase),
+    out = {radiators: [], floors: []},
+    Tin = hEnv().design.indoor_f;
+  for (const r of roomsInside(phase)) {
+    const z = r.zone && zone(r.zone);
+    if (onlyOpen && !(z && roomNow(z).valve === true)) continue;
+    const radiant = roomRadiant(r, phase),
+      water = onlyOpen
+        ? circuitNow(model.circuits.find(c => c.asset_id === z.manifold_id) || {signals: {}}).mean
+        : meanOf(supplies()[radiant ? 'radiant' : 'radiators'], !!radiant);
+    if (water == null) continue;
+    if (radiant)
+      out.floors.push({
+        room: r.id,
+        panels: radiant.p.panels_ft || r.rects_ft,
+        temp: Tin + radiantFlux(radiant.p, water, Tin) * lib().emitters.surface_r,
+      });
+    else
+      for (const x of heatSource(r, phase, by.out[r.id] || [], water).radiators)
+        out.radiators.push({room: r.id, side: x.side, u0: x.u0, u1: x.u1, temp: water});
+  }
+  return out;
+}
+
 // What a room's emitters give with the room at a temperature, at the design water; null when a size is missing.
 function emitterOutput(room, phase, rads) {
   const radiant = roomRadiant(room, phase),
@@ -235,7 +262,7 @@ function coldestDay(phase, limited = false) {
           most: limited ? emitterOutput(r, phase, rads) : null,
         };
       });
-  return {net, ...net.steady(targets, d.outdoor_f, closedIn(phase))};
+  return {net, warm: warmSurfaces(phase, false), ...net.steady(targets, d.outdoor_f, closedIn(phase))};
 }
 
 // Every reading, at its place. A room whose valve is open is heated at its emitters; otherwise what holds it up is the
@@ -263,5 +290,7 @@ function heatNow() {
     if (first) measured.set(r.id, val(s.signalId));
     targets.push({room: r.id, temp: val(s.signalId), source, at: placeOf(s)});
   }
-  return targets.length ? {net, measured, ...net.steady(targets, outdoor, closedIn(phase))} : null;
+  return targets.length
+    ? {net, measured, warm: warmSurfaces(phase, true), ...net.steady(targets, outdoor, closedIn(phase))}
+    : null;
 }

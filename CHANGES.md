@@ -13,7 +13,7 @@ your deployed branch. Every change is in `git log`; the original upload is the `
 - **Doorways follow the measured law for air through a door**: heat grows with the 1.5 power of the difference. The old fixed rate was too low for a cold room beside a warm one.
 - **Doors open and close**, on the plan and in the room panel. Bedrooms and closets start closed, the rest open (`closed_uses` in `rooms_plan.toml`).
 - **Floors give what the water makes them give.** The 85° surface limit guides the design; it no longer caps the calculation.
-- **The coldest-day map is color only.** A finer color scale shows how heat spreads inside a room; walls are quiet under it.
+- **The heat map shows what each spot feels**, not one color per room: the air there and the windows, walls, ceiling, floor and radiators it can see, through open doors too (operative temperature, ASHRAE 55). Its colors come from the field: the temperatures on show set the scale, and the legend reads it back. The coldest-day map is color only.
 - **Rooms from A1**: the front bedroom's two closets and its true width, the rear room's closet, and the wall and door between the bedroom hallway and the rear hall. Closet 3 is the attic and has left the model. Closet 2 is the fridge.
 - **Radiators**: the dining room's American Radiator Co. unit has a size (tube or column still to confirm), and the second-floor bath has a radiator (`emit_bath2`, size and thermostat to come). An emitter without a zone names its room in `meta.plan.room`.
 - All thermal assumptions are in `house_model.toml`. The envelope snapshot lists elements only; the page adds them up for any What if.

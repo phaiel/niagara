@@ -278,6 +278,132 @@ const HeatFlow = (() => {
       return out;
     }
 
+    // ---- what it feels like at each spot ----
+    // Half of what a person feels is the air; the other half is what the spot looks at (operative temperature). A window's
+    // face is colder than the wall beside it, a radiator far warmer, and each counts by how much of the view it fills. So
+    // the field runs on smoothly from a radiator to a cold corner, and through an open door into the next room.
+    // For every cell and side: the UA through the outer wall there, from the losses.
+    const SIDES = {right: 0, back: 1, left: 2, front: 3},
+      outer = new Float64Array(n * 4);
+    for (const w of losses) {
+      const from = edge(byId[w.room], w.side, w.u0, w.u1);
+      for (const k of from) outer[k * 4 + SIDES[w.side]] += w.ua / from.length;
+    }
+    // warm: {radiators: [{room, side, u0, u1, temp}], floors: [{room, panels, temp}]}
+    function felt({field, outdoor}, closed, warm) {
+      const step = [
+          [1, 0],
+          [0, 1],
+          [-1, 0],
+          [0, -1],
+        ],
+        gap = new Set(),
+        rad = new Map(),
+        floorAt = new Float64Array(n);
+      for (const o of doorways) {
+        if (o.upward || closed.includes(o.id)) continue;
+        o.sides[0].forEach((k, i) => gap.add(k * n + o.sides[1][i]).add(o.sides[1][i] * n + k));
+      }
+      for (const r of warm.radiators)
+        for (const k of edge(byId[r.room], r.side, r.u0, r.u1)) rad.set(k * 4 + SIDES[r.side], r.temp);
+      // Faces: the air beside them, less what the still air on them holds back.
+      const face = (air, u, other) => air - Math.min(1, u * S.inside_film_r) * (air - other),
+        next = (k, s) => at(nodes[k].l, nodes[k].i + step[s][0], nodes[k].j + step[s][1]),
+        wallBetween = (k, s) => {
+          const c = nodes[k],
+            g = grid.levels[c.l],
+            [i, j] = [c.i - (s === 2), c.j - (s === 3)];
+          return (s % 2 ? g.back : g.right)[j]?.[i];
+        },
+        through = new Int32Array(n * 4).fill(-1), // the cell a line of sight goes on into
+        seen = new Float64Array(n * 4); // or the face it ends on
+      const lid = new Float64Array(n);
+      nodes.forEach((c, k) => {
+        const r = rooms[c.room],
+          area = cell * r.height_ft;
+        for (let s = 0; s < 4; s++) {
+          const q = next(k, s),
+            id = k * 4 + s;
+          if (q >= 0 && (gap.has(k * n + q) || wallBetween(k, s) === OPEN)) {
+            through[id] = q;
+            continue;
+          }
+          const u = outer[id] / area,
+            wall = u > 0 || q < 0 ? face(field[k], u, outdoor) : face(field[k], S.partition_u, field[q]);
+          seen[id] = rad.has(id) ? S.radiator_height_share * rad.get(id) + (1 - S.radiator_height_share) * wall : wall;
+        }
+        const above = at(levels[levels.indexOf(c.l) + 1], c.i, c.j),
+          under = at(levels[levels.indexOf(c.l) - 1], c.i, c.j),
+          roof = (r.spread.ceiling || 0) / (cellsOf[c.room].length * cell * cell);
+        lid[k] = above >= 0 ? face(field[k], S.floor_u, field[above]) : face(field[k], roof, outdoor);
+        floorAt[k] = under >= 0 ? face(field[k], S.floor_u, field[under]) : field[k];
+      });
+      for (const f of warm.floors)
+        for (const k of cellsOf[byId[f.room]]) {
+          const x = grid.x0_ft + (nodes[k].i + 0.5) * cell,
+            d = grid.d0_ft + (nodes[k].j + 0.5) * cell;
+          if (f.panels.some(([x0, d0, x1, d1]) => x >= x0 && x <= x1 && d >= d0 && d <= d1)) floorAt[k] = f.temp;
+        }
+      // Looking around: walk each line cell by cell to the first face it meets.
+      const around = new Float64Array(n);
+      for (let a = 0; a < S.sight_rays; a++) {
+        const angle = ((a + 0.5) / S.sight_rays) * 2 * Math.PI,
+          [dx, dy] = [Math.cos(angle), Math.sin(angle)],
+          sx = dx > 0 ? 0 : 2,
+          sy = dy > 0 ? 1 : 3,
+          [tx, ty] = [1 / Math.abs(dx), 1 / Math.abs(dy)];
+        for (let k = 0; k < n; k++) {
+          let here = k,
+            x = tx / 2,
+            y = ty / 2;
+          for (;;) {
+            const id = here * 4 + (x < y ? sx : sy);
+            if (through[id] < 0) {
+              around[k] += seen[id];
+              break;
+            }
+            here = through[id];
+            if (x < y) x += tx;
+            else y += ty;
+          }
+        }
+      }
+      // Up and down: a surface at height h fills the view as h² / (r² + h²)², a bell around the spot.
+      const up = spread(lid, rooms[0].height_ft - S.seated_ft, true),
+        down = spread(floorAt, S.seated_ft, true);
+      const out = new Float64Array(n);
+      for (let k = 0; k < n; k++) {
+        const view = (S.walls_share * around[k]) / S.sight_rays + ((1 - S.walls_share) * (up[k] + down[k])) / 2;
+        out[k] = S.air_share * field[k] + (1 - S.air_share) * view;
+      }
+      return spread(out, S.soften_ft, false);
+    }
+    // A weighted average around every cell on its own floor: a surface seen from a distance of `reach`, or a Gaussian.
+    function spread(values, reach, view) {
+      const far = Math.ceil(((view ? 2 : 3) * reach) / cell),
+        skip = Math.max(1, Math.round(reach / cell / 4)), // a wide bell needs only every few cells
+        bell = [];
+      for (let j = -far; j <= far; j += skip)
+        for (let i = -far; i <= far; i += skip) {
+          const r2 = (i * i + j * j) * cell * cell;
+          if (r2 <= (far * cell) ** 2)
+            bell.push([i, j, view ? (reach * reach + r2) ** -2 : Math.exp(-r2 / (2 * reach * reach))]);
+        }
+      const out = new Float64Array(n);
+      nodes.forEach((c, k) => {
+        let sum = 0,
+          weight = 0;
+        for (const [i, j, w] of bell) {
+          const q = at(c.l, c.i + i, c.j + j);
+          if (q < 0 || (view && nodes[q].room !== c.room)) continue;
+          sum += w * values[q];
+          weight += w;
+        }
+        out[k] = sum / weight;
+      });
+      return out;
+    }
+
     // One floor as an image, a pixel per cell. Cells outside the rooms take the nearest room's color, so the smoothed
     // edges never fade to a color that means something else.
     function image(field, l, color) {
@@ -307,7 +433,19 @@ const HeatFlow = (() => {
       return {href: bitmap(rgb, nx, nd), x: grid.x0_ft, d: grid.d0_ft, width: nx * cell, depth: nd * cell};
     }
     const read = (field, room, at) => field[cellAt(byId[room], at)];
-    return {rooms, level, cells: n, doorways, steady, flows, image, read, range: field => [min(field), max(field)]};
+    return {
+      rooms,
+      level,
+      cells: n,
+      doorways,
+      steady,
+      flows,
+      felt,
+      image,
+      read,
+      average: (field, room) => (cellsOf[byId[room]].length ? mean(field, cellsOf[byId[room]]) : null),
+      range: field => [min(field), max(field)],
+    };
   }
 
   const min = a => a.reduce((x, y) => Math.min(x, y), Infinity),

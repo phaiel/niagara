@@ -184,7 +184,7 @@ id = "front_bed"
 use = "bedroom"
 zone = "bed1"
 level = 2
-rects_ft = [[7.3, 9.57, 21.5, 14.1], [7.3, 14.1, 21.5, 18.4], [11.7, 18.4, 21.5, 23.3]]   # A1
+rects_ft = [[7.3, 9.57, 21.5, 18.4], [11.7, 18.4, 21.5, 23.3]]   # A1
 
 [[room]]
 phase = "current"
@@ -618,4 +618,13 @@ spread_share = 0.5                    # share of a radiator's heat that reaches 
                                       # warm layer under the ceiling); the rest starts at the radiator
 solve_steps = 60                      # doorways and short emitters are solved by repeated linear solves, at most this many
 solve_tolerance_f = 0.01              # ... or until no temperature moves more than this
-scale_f = [2, 6, 16]                  # color steps either side of the target: tint, stronger tint, full color
+sight_rays = 72                       # what a spot feels: it looks this many ways around for walls, windows and radiators,
+walls_share = 0.5                     # which make up this much of its surroundings; the ceiling and floor share the rest
+air_share = 0.5                       # and the air counts this much against what it sees (operative temperature, ASHRAE 55)
+seated_ft = 2.0                       # height of the body above the floor
+radiator_height_share = 0.3           # of the wall it hangs on
+inside_film_r = 0.68                  # still air against a wall: sets how cold its face gets
+soften_ft = 1.25                      # the picture is smoothed by a Gaussian this wide, walls included
+color_tail = 0.06                     # colors run over the temperatures on show, less this share of the floor at either end
+color_by_rank = 0.5                   # how far colors follow how much floor is at each temperature, not only the degrees
+color_range_f = 8                     # the least the colors span, so an even house looks even

@@ -57,8 +57,20 @@ svg.fp {
 .fp-heat .fp-stairs {
   opacity: 0.6;
 }
-.fp-heat .fp-name {
+.fp-heat .fp-name,
+.fp-heat .fp-sub {
   fill: var(--ink);
+}
+.fp-heat .fp-rad {
+  fill: var(--text-2);
+  stroke: var(--paper);
+  stroke-width: 0.12;
+}
+.fp-heat .fp-rad.fp-hot {
+  fill: var(--ink);
+}
+.fp-heat .fp-loops {
+  opacity: 0.45;
 }
 .fp-doorway {
   cursor: pointer;
@@ -75,7 +87,7 @@ svg.fp {
   stroke-width: 0.36;
 }
 .fp-doorway.closed .fp-leaf {
-  stroke: var(--ink);
+  stroke: var(--wall);
 }
 .fp-doorway:hover .fp-leaf,
 .fp-doorway:focus-visible .fp-leaf {
