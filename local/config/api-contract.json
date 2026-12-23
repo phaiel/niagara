@@ -710,5 +710,90 @@
       },
       "immutable": []
     }
+  },
+  "aggregates": [
+    "avg",
+    "min",
+    "max",
+    "count"
+  ],
+  "snapshots": [
+    "house",
+    "envelope",
+    "solar",
+    "rooms"
+  ],
+  "model": {
+    "id_pattern": "^[A-Za-z0-9_.:>-]{1,180}$",
+    "max_body_bytes": 32768,
+    "storage_names": {
+      "from_port_id": "from_port",
+      "to_port_id": "to_port",
+      "state_signal_id": "state_signal",
+      "counter_signal_id": "counter_signal",
+      "context_signal_id": "context_signal",
+      "metadata": "meta"
+    },
+    "private_fields": [
+      "access_token",
+      "refresh_token",
+      "client_secret",
+      "token",
+      "password",
+      "secret",
+      "authorization",
+      "api_key",
+      "private_key",
+      "credentials"
+    ],
+    "reserved_fields": [
+      "__proto__",
+      "constructor",
+      "prototype"
+    ],
+    "connection_media": {
+      "supply": "water",
+      "return": "water",
+      "control": "control",
+      "measurement": "telemetry"
+    },
+    "binding_fields": [
+      "topic",
+      "encoding",
+      "field",
+      "scale",
+      "offset",
+      "entity_id",
+      "attribute",
+      "value_map",
+      "unit",
+      "feature",
+      "property",
+      "availability_topic"
+    ],
+    "operation_arity": {
+      "difference": 2,
+      "water_heat": 3
+    },
+    "read_only_references": {
+      "values": {
+        "asset_id": "assets",
+        "controller": "assets",
+        "circuit_id": "circuits",
+        "source_id": "sources",
+        "interval_profile": "interval_profiles",
+        "signal": "signals",
+        "signal_ids": "signals",
+        "hours_signal": "signals",
+        "gas_signal": "signals",
+        "metric": "signals",
+        "state": "signals",
+        "fallback": "signals"
+      },
+      "keys": {
+        "points": "ports",
+        "routes": "connections"
+      }
+    }
   }
 }

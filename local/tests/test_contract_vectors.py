@@ -1,7 +1,7 @@
 """Shared contract vectors: the Worker suite (scripts/test-contract.mjs) loads the same file."""
 import contextlib, copy, datetime as dt, json, pathlib, sys, unittest, urllib.parse
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
-import api, mutations, resource_api
+import api, model_rules, mutations, resource_api
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 VECTORS = json.loads((ROOT / "tests/contract-vectors.json").read_text())
@@ -129,6 +129,19 @@ class ContractVectors(unittest.TestCase):
                 summary = {k: norm(v) for k, v in result["summary"].items()}
                 self.assertEqual(cycles, case["expect"]["cycles"])
                 self.assertEqual(summary, case["expect"]["summary"])
+
+    def test_equality(self):
+        for case in VECTORS["equality"]:
+            with self.subTest(case["name"]):
+                self.assertEqual(model_rules.same_json(case["a"], case["b"]), case["same"])
+
+    def test_model_problems(self):
+        for case in VECTORS["model_problems"]:
+            with self.subTest(case["name"]):
+                model = copy.deepcopy(SEED)
+                if "record" in case:
+                    model[case["collection"]].append(case["record"])
+                self.assertEqual(model_rules.model_problems(model), case["problems"])
 
 
 if __name__ == "__main__":

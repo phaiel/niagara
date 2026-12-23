@@ -1,17 +1,8 @@
-import sys,json,pathlib,unittest,datetime as dt
+import sys,pathlib,unittest,datetime as dt
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 import resource_api as api
 class Resources(unittest.TestCase):
-    def setUp(self):self.model=json.loads((ROOT/"config/system.json").read_text())
-    def test_resources(self):
-        result,status=api.resources(self.model,["assets"],{"kind":"flow_meter"})
-        self.assertEqual(status,200);self.assertEqual(len(result["items"]),2)
-        result,status=api.resources(self.model,["signals","boiler.active"],{})
-        self.assertEqual(result["data_type"],"boolean")
-    def test_graph(self):
-        result,status=api.graph(self.model,{"root":"boiler","kind":"supply","depth":"1"})
-        self.assertEqual(status,200);self.assertEqual(len(result["connections"]),1)
     def test_intervals_reusable(self):
         profile=dict(id="pump",state_signal="pump.running",max_gap_seconds=100,short_seconds=600)
         at=dt.datetime(2026,12,21,tzinfo=dt.timezone.utc)

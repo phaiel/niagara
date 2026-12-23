@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 const V = JSON.parse(readFileSync('tests/contract-vectors.json', 'utf8'));
 const code = readFileSync('dist/server/index.js', 'utf8') +
-  '\nexport {listCatalog,parseRange,assertParams,mutationCandidate,canonical,inferCycles,seedModel,ApiError};';
+  '\nexport {listCatalog,parseRange,assertParams,mutationCandidate,canonical,inferCycles,seedModel,ApiError,sameJson,modelProblems};';
 const W = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 const anchor = Date.parse(V.anchor);
 const clone = x => structuredClone(x);
@@ -99,5 +99,15 @@ for (const c of V.cycles) {
   });
 }
 
+// JSON equality and whole-model validation
+for (const c of V.equality) check('equality', c.name, () => assert.equal(W.sameJson(c.a, c.b), c.same));
+for (const c of V.model_problems) {
+  check('model_problems', c.name, () => {
+    const model = clone(W.seedModel);
+    if (c.record) model[c.collection].push(c.record);
+    assert.deepEqual(W.modelProblems(model), c.problems);
+  });
+}
+
 if (failures) { console.error(`${failures} contract vector(s) failed, ${passed} passed`); process.exit(1); }
-console.log(`PASS: ${passed} shared contract vectors (pagination, ranges, mutations, integrity, cycles)`);
+console.log(`PASS: ${passed} shared contract vectors (pagination, ranges, mutations, integrity, equality, model problems, cycles)`);

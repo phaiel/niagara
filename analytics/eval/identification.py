@@ -1,6 +1,5 @@
 import sys, datetime as dt, json; sys.path.insert(0, "/home/claude/nh-src/niagara-hydronics/analytics")
 import warnings; warnings.filterwarnings("ignore")
-import numpy as np
 from niagara_analytics import config, evaluate, house as HS, windows, learning as L
 from tests.fixtures import realistic_house as RH
 mode, per_room = sys.argv[1], int(sys.argv[2])

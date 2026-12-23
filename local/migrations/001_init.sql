@@ -60,6 +60,3 @@ CREATE OR REPLACE VIEW latest_observation AS
 SELECT DISTINCT ON (signal_id) signal_id,source_id,time,source_time,received_at,
  value_number,value_bool,value_text,quality
 FROM observation ORDER BY signal_id,time DESC,received_at DESC;
-
-CREATE TABLE IF NOT EXISTS model_revision(id integer PRIMARY KEY CHECK(id=1), revision bigint NOT NULL DEFAULT 1);
-INSERT INTO model_revision(id) VALUES(1) ON CONFLICT DO NOTHING;

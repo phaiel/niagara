@@ -1,4 +1,4 @@
-"""Integration tests for migrations 001-003 against a real TimescaleDB.
+"""Integration tests for the migrations against a real TimescaleDB.
 
 Skipped unless NIAGARA_TEST_PG is set to a libpq connection string for a server where the
 user may create databases, e.g. NIAGARA_TEST_PG="host=/tmp port=5433 user=postgres".
@@ -8,6 +8,7 @@ import os, pathlib, sys, unittest, datetime as dt, uuid, json
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 DSN = os.getenv("NIAGARA_TEST_PG")
+VECTORS = json.loads((pathlib.Path(__file__).resolve().parents[2] / "tests/contract-vectors.json").read_text())
 MIGRATIONS = sorted((pathlib.Path(__file__).resolve().parents[1] / "migrations").glob("[0-9][0-9][0-9]_*.sql"))
 OLD_LATEST = """SELECT DISTINCT ON (signal_id) signal_id,source_id,time,source_time,received_at,
   value_number,value_bool,value_text,quality FROM observation ORDER BY signal_id,time DESC,received_at DESC"""
@@ -144,6 +145,56 @@ class TimeseriesMigrationTests(unittest.TestCase):
             row = c.execute("SELECT meta FROM asset WHERE id='emit_dining'").fetchone()
         self.assertEqual(next(a for a in doc["assets"] if a["id"] == "emit_dining")["meta"]["plan"], units)
         self.assertEqual(row["meta"]["plan"]["units"][0]["rating"]["sections"], 10)
+
+    def test_08_storage_vectors(self):
+        """The same rows and tie-breaks run against SQLite in scripts/test-storage.mjs."""
+        at = dt.datetime(2026, 2, 1, tzinfo=UTC)
+        insert = """INSERT INTO observation(time,signal_id,source_id,received_at,value_number,value_bool,value_text,quality)
+                    VALUES(%s,%s,%s,%s,%s,%s,%s,%s)"""
+        with self.conn() as c:
+            self.seed(c, [("v", "number")] + [(f"latest{i}", "number") for i in range(len(VECTORS["latest"]))])
+            c.execute("INSERT INTO source(id,label,kind) VALUES('a','a','mqtt'),('b','b','mqtt')")
+        for i, case in enumerate(VECTORS["storage"]):
+            with self.subTest(case["name"]), self.conn(autocommit=True) as c:
+                row = (at + dt.timedelta(seconds=i), "v", "s", at, *case["values"], case["quality"])
+                if case["accepted"]:
+                    c.execute(insert, row)
+                else:
+                    with self.assertRaises(self.psycopg.errors.CheckViolation):
+                        c.execute(insert, row)
+        for i, case in enumerate(VECTORS["latest"]):
+            with self.subTest(case["name"]), self.conn() as c:
+                for source, time, received in case["rows"]:
+                    c.execute(insert, (at + dt.timedelta(seconds=time), f"latest{i}", source, at + dt.timedelta(seconds=received), 1.0, None, None, "good"))
+                got = c.execute("SELECT source_id FROM latest_observation WHERE signal_id=%s", (f"latest{i}",)).fetchone()[0]
+                self.assertEqual(got, case["source"])
+
+    def test_09_integrity_upgrades_a_database_with_bad_compressed_rows(self):
+        """005 on a store that already holds an empty good row in a compressed chunk."""
+        bad = dt.datetime(2025, 3, 1, tzinfo=UTC)
+        with self.conn(autocommit=True) as c:
+            self.seed(c, [("legacy", "number")])
+            c.execute("ALTER TABLE observation DROP CONSTRAINT observation_value_present")
+            c.execute("INSERT INTO observation(time,signal_id,source_id,quality) VALUES(%s,'legacy','s','good')", (bad,))
+            c.execute("SELECT compress_chunk(x, true) FROM show_chunks('observation', older_than => '2025-04-01'::timestamptz) x")
+        self.migrate()
+        self.migrate()
+        with self.conn() as c:
+            self.assertEqual(c.execute("SELECT quality FROM observation WHERE signal_id='legacy'").fetchone()[0], "invalid")
+            self.assertTrue(c.execute("SELECT 1 FROM pg_constraint WHERE conname='observation_value_present'").fetchone())
+
+    def test_10_seeding_is_repeatable_and_keeps_edits(self):
+        import mutations
+        model = json.loads((pathlib.Path(__file__).resolve().parents[1] / "config/system.json").read_text())
+        with self.conn() as c:
+            for _ in range(2):
+                for collection in mutations.COLUMNS:
+                    for record in model[collection]:
+                        mutations.mirror(c, collection, record, on_conflict="keep")
+                c.execute("UPDATE asset SET name='Edited' WHERE id='boiler'")
+            self.assertEqual(c.execute("SELECT name FROM asset WHERE id='boiler'").fetchone()[0], "Edited")
+            self.assertEqual(c.execute("SELECT count(*) FROM connection").fetchone()[0], len(model["connections"]))
+
 
 if __name__ == "__main__":
     unittest.main()

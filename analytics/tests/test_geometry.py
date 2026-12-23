@@ -1,6 +1,6 @@
 """The house model: config guards, agreement between the schedules and the 3D model, envelope arithmetic,
 shading physics and the solar signal the learner reads."""
-import ast, pathlib, subprocess, sys, tomllib, unittest
+import pathlib, subprocess, sys, tomllib, unittest
 import numpy as np
 import pandas as pd
 ROOT = pathlib.Path(__file__).resolve().parents[1]

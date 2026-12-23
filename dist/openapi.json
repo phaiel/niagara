@@ -14638,18 +14638,26 @@
                 "description": "Table.",
                 "additionalProperties": true
               },
-              "grafana_panels": {
-                "type": "array",
-                "description": "Grafana panels.",
-                "items": {
-                  "type": "object",
-                  "description": "Grafana panels item.",
-                  "additionalProperties": true
-                }
+              "faults": {
+                "type": "object",
+                "description": "Faults.",
+                "additionalProperties": true
+              },
+              "recent_events": {
+                "type": "integer",
+                "description": "Recent events."
               },
               "interval_profile": {
                 "type": "string",
                 "description": "Interval profile."
+              },
+              "window_hours": {
+                "type": "integer",
+                "description": "Window hours."
+              },
+              "cycle_rows": {
+                "type": "integer",
+                "description": "Cycle rows."
               },
               "hours_signal": {
                 "type": "string",
@@ -14658,6 +14666,15 @@
               "gas_signal": {
                 "type": "string",
                 "description": "Gas signal."
+              },
+              "grafana_panels": {
+                "type": "array",
+                "description": "Grafana panels.",
+                "items": {
+                  "type": "object",
+                  "description": "Grafana panels item.",
+                  "additionalProperties": true
+                }
               },
               "width": {
                 "type": "integer",
@@ -14726,6 +14743,59 @@
                 "items": {
                   "type": "object",
                   "description": "Manifolds item.",
+                  "additionalProperties": true
+                }
+              },
+              "comfort_band_f": {
+                "type": "number",
+                "description": "Comfort band f."
+              },
+              "tint_step2_f": {
+                "type": "number",
+                "description": "Tint step2 f."
+              },
+              "valve_proving_s": {
+                "type": "integer",
+                "description": "Valve proving s."
+              },
+              "stale_s": {
+                "type": "integer",
+                "description": "Stale s."
+              },
+              "sparkline_h": {
+                "type": "integer",
+                "description": "Sparkline h."
+              },
+              "chart_h": {
+                "type": "integer",
+                "description": "Chart h."
+              },
+              "trend_min": {
+                "type": "integer",
+                "description": "Trend min."
+              },
+              "eta_min_rate_f_per_h": {
+                "type": "number",
+                "description": "Eta min rate f per h."
+              },
+              "eta_max_h": {
+                "type": "integer",
+                "description": "Eta max h."
+              },
+              "kind": {
+                "type": "string",
+                "description": "Kind."
+              },
+              "label": {
+                "type": "string",
+                "description": "Label."
+              },
+              "items": {
+                "type": "array",
+                "description": "Items.",
+                "items": {
+                  "type": "object",
+                  "description": "Items item.",
                   "additionalProperties": true
                 }
               },
