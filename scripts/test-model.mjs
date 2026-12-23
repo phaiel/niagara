@@ -39,12 +39,16 @@ assert.ok(Math.abs(R.painted.q-R.col.q*R.E.derate.paint.metallic*R.E.derate.cove
 // radiant floors: a straight line through room temperature, and its inverse, which stops at the floor-surface limit
 const F=JSON.parse(evalCode(`{const p=radiantProduct({product:'warmboard'}),E=lib().emitters;JSON.stringify({p,s:E.surface_r,f100:radiantFlux(p,100,68),f200:radiantFlux(p,200,68),back:radiantMeanFor(p,radiantFlux(p,100,68),68),over:radiantMeanFor(p,99,68)})}`));
 assert.ok(Math.abs(F.f100-32/(F.p.panel_r+F.p.cover_r+F.s))<1e-9);assert.ok(Math.abs(F.f200-132/(F.p.panel_r+F.p.cover_r+F.s))<1e-9,'warm water gives what it gives, past the comfort limit too');assert.ok(Math.abs(F.back-100)<1e-9);assert.equal(F.over,null);
+{const [heat,flux]=JSON.parse(evalCode(`JSON.stringify((r=>{const p=roomRadiant(r,'current').p;return [radiantHeat(p,r,100,68),radiantFlux(p,100,68)]})(roomById('laundry')))`));
+ // 92 ft² of open floor, and 41 ft² under cabinets where R 1.0 becomes R 2.8
+ assert.ok(Math.abs(heat/flux-(92+41/2.8))<1,'floor under a cabinet gives less');
+ assert.equal(evalCode(`Math.round(panelArea(roomRadiant(roomById('bath1'),'current').p))`),42,'no tubing under the tub')}
 console.log('PASS: radiator ratings at their rating points, the power law against the old rule, radiant output and its inverse');
 
 // the design check: after the renovation the TV room and entry have no heat, the planned Warmboard rooms are covered,
 // radiator rooms need sizes; the front bedroom's radiator is spare; nothing simulated feeds the check
 let ck=JSON.parse(evalCode(`JSON.stringify(Object.fromEntries(phaseChecks('renovated').checks.map(c=>[c.room.id,c.status])))`));
-assert.equal(ck.tv,'none');assert.equal(ck.entry,'none');for(const r of ['primary_bed','wic','primary_bath'])assert.ok(['ok','tight'].includes(ck[r]),r+' '+ck[r]);assert.equal(ck.laundry,'tight');assert.equal(ck.living,'ok','sized by the owner, and enough');
+assert.equal(ck.tv,'none');assert.equal(ck.entry,'none');for(const r of ['primary_bed','wic','primary_bath'])assert.ok(['ok','tight'].includes(ck[r]),r+' '+ck[r]);assert.equal(ck.laundry,'ok');assert.equal(ck.living,'ok','sized by the owner, and enough');
 assert.deepEqual(JSON.parse(evalCode(`JSON.stringify(radiatorsByRoom('renovated').spare.map(x=>x.key))`)),['emit_bed1#r1']);
 assert.equal(evalCode(`roomCheck(roomById('living','current'),'current').source`),'modeled','the simulated learner never sizes the real house');
 // sizes entered for the living room's radiators: their outputs add up, and the lowest supply found really meets the load

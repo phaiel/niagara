@@ -9,6 +9,7 @@ your deployed branch. Every change is in `git log`; the original upload is the `
 - **The basement is an unheated space.** It was counted as heated to 68°. The first floor now loses heat into it through its own floor.
 - **The vented attic is warmed by the bare ceilings under it.** It was taken at the outdoor temperature.
 - **Radiators have their real length, height and depth**: Baseray 10 ft by 9⅞ in, Regent 18½ by 59 in, dining radiator 8 sections by 38 in. They were all drawn 2 ft high. The bedroom and rear-room radiators were 3 to 3½ ft placeholders; until they are measured they are drawn at the smallest size that carries their room.
+- **Warm floors reach where the tubing does**: the laundry edge to edge, under cabinets and appliances, up to the stairs (133 ft², was 92), where the covered part gives less; the first-floor bath everywhere but the tub (42 ft²).
 - **People and appliances** heat the rooms.
 - **A 3D model of the air, conduction and radiation inside the house** (`analytics/niagara_analytics/air.py`, `python -m niagara_analytics air`) gives the heat map its pattern inside each room. It is for calculation only; no page draws it.
 
@@ -33,7 +34,7 @@ your deployed branch. Every change is in `git log`; the original upload is the `
 - **Every interior square foot belongs to a room**: halls, stairs, closets and the back entry are on the plan, and the config loader rejects a gap. A space without a sensor shows color, not a number.
 - **Sensors have places.** Put a thermostat or a new sensor on the plan, and its reading holds at that spot in the calculation.
 - **The living room, dining room and kitchen are one zone** with one thermostat and three radiators. The `dining` zone, its thermostat, valve, emitter, ports and signals are gone from `system.json`.
-- **Real emitters**: Burnham Baseray 9A, 10 ft (east wall, under the window); Hudson Reed Regent, 1355 W at ΔT50 (north wall, east corner). The Warmboard-S covers 92 ft² as laid out on the owner's plan, and the first-floor stairs are where that plan has them.
+- **Real emitters**: Burnham Baseray 9A, 10 ft (east wall, under the window); Hudson Reed Regent, 1355 W at ΔT50 (north wall, east corner). The first-floor stairs are where the owner's Warmboard plan has them.
 - Baseboard ratings drop the 15% "heating effect" that I=B=R figures include.
 - Walls are lighter, windows and doors close the wall at any height, and the dashed frames are gone.
 

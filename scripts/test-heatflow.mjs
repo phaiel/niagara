@@ -195,7 +195,7 @@ reset();
     'rear_closet~rear',
   ]);
   set('living~laundry', true);
-  assert.ok(laundry() < open - 0.5, 'closing the dining room door costs the laundry some heat');
+  assert.ok(laundry() < open - 0.2, 'closing the dining room door costs the laundry some heat');
   set('living~laundry', false);
   near(laundry(), open, 1e-6, 'and opening it brings them back');
   set('left_bed~hallway', false);

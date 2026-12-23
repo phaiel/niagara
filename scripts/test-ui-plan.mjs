@@ -158,7 +158,7 @@ reset(`planLayer='supply'`);
 assert.equal(tile('front_bed').value, btu(J(`heatSplit().bed1.btuh`)), "now: the meter's heat by room");
 assert.equal(tile('living').value, '0');
 reset(`planLayer='supply';planWhen='coldest'`);
-assert.match(tile('laundry').label, /^Has 4,/, 'what the floor can give, against what the room needs');
+assert.match(tile('laundry').label, /^Has 5,/, 'what the floor can give, against what the room needs');
 reset(`planLayer='sun'`);
 const sun = J(`Object.fromEntries(phaseRooms('current').map(r=>[r.id,roomSun(r,'current')]))`);
 assert.equal(tile('living').value, J(`fmt(${sun.living},0)`));
@@ -192,7 +192,7 @@ for (const t of [
 reset(`roomSel='hall2'`);
 assert.ok(!panel().includes('plan-answer') && !panel().includes('<h3>Radiators'), 'a hall has no radiators to edit');
 reset(`roomSel='laundry'`);
-assert.equal(row('Heated area'), '92 ft²', 'the panels as installed');
+assert.equal(row('Heated area'), '133 ft²', 'edge to edge, up to the stairs');
 console.log('PASS: the room panel balances its heat and names what heats it');
 
 // ---- the address, selection and keys ----

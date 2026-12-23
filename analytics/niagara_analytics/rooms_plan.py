@@ -161,6 +161,7 @@ class Emitters(G.Strict):
     radiator_drop_f: float
     radiant_drop_f: float
     surface_r: float
+    covered_r: float
     types: dict[str, EmitterType]
     rating_points: RatingPoints
     edr_per_section: dict[str, dict[str, dict[str, float]]]

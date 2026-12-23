@@ -256,7 +256,7 @@ function warmSurfaces(phase, onlyOpen) {
 function emitterOutput(room, phase, rads) {
   const radiant = roomRadiant(room, phase),
     mean = meanOf(supplies()[radiant ? 'radiant' : 'radiators'], !!radiant);
-  if (radiant) return roomF => radiantFlux(radiant.p, mean, roomF) * panelArea(radiant.p, room);
+  if (radiant) return roomF => radiantHeat(radiant.p, room, mean, roomF);
   if (!rads.length || rads.some(x => !radiatorRef(x.unit.rating))) return null;
   return roomF => rads.reduce((a, x) => a + radiatorOutput(x.unit.rating, mean, roomF), 0);
 }

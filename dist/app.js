@@ -404,6 +404,9 @@ function oldRuleOutput(r,meanF,roomF){const E=lib()?.emitters,ref=radiatorRef(r)
 function radiantProduct(p){const base=lib()?.emitters.radiant[p?.product];if(!base)return null;const own=Object.fromEntries(Object.entries(p).filter(([k,v])=>k!=='product'&&v!==''&&v!=null).map(([k,v])=>[k,typeof v==='string'&&v.trim()!==''&&Number.isFinite(+v)?+v:v]));return {...base,...own,product:p.product}}
 // The floor with tubing under it: the panels as installed, or the product's usual share of the room.
 const panelArea=(p,room)=>p.panels_ft?rectArea(p.panels_ft):rectArea(room.rects_ft)*p.coverage;
+// What a warm floor gives the room. Panels under cabinets and appliances (outside p.open_ft) work through their base too.
+function radiantArea(p,room){const E=lib().emitters,all=panelArea(p,room),open=p.open_ft?rectArea(p.open_ft):all,r=p.panel_r+p.cover_r+E.surface_r;return open+(all-open)*r/(r+E.covered_r)}
+const radiantHeat=(p,room,meanF,roomF)=>radiantFlux(p,meanF,roomF)*radiantArea(p,room);
 // Radiant floors: Btu/h per square foot of panel, (mean water - room) over the resistances. The surface limit is for
 // comfort and the flooring; it caps the design (radiantMeanFor), not what warm water gives.
 function radiantFlux(p,meanF,roomF){return Math.max(0,(meanF-roomF)/(p.panel_r+p.cover_r+lib().emitters.surface_r))}
@@ -431,7 +434,7 @@ function roomRadiant(room,phase){if(room.radiant)return {p:radiantProduct({produ
 // The meter's heat is shared among the rooms whose valves are proven open: by each room's emitter output at the
 // current mean water temperature when every open room's emitters are known (rated, or learned), otherwise evenly.
 function emitterCapacity(z,meanF,roomF){const em=zoneEmitter(z.id),room=roomOfZone(z.id);const rp=em&&emitterRadiant(em);
- if(rp&&room)return radiantFlux(rp,meanF,roomF)*panelArea(rp,room);
+ if(rp&&room)return radiantHeat(rp,room,meanF,roomF);
  const units=emitterUnits(em),outs=units.map(u=>radiatorOutput(u.rating,meanF,roomF));if(units.length&&outs.every(v=>v!=null))return outs.reduce((a,b)=>a+b,0);
  const k=emitterK(learnedRoom(z.id));return k?k.K*Math.max(0,meanF-roomF)**k.n:null}
 function heatSplit(){const out={};for(const c of model.circuits||[]){if(!c.signals)continue;const now=circuitNow(c),zs=model.zones.filter(z=>z.manifold_id===c.asset_id);
@@ -451,13 +454,13 @@ function roomCheck(room,phase,byRoom=radiatorsByRoom(phase),heat=coldestDay(phas
  const learned=phase===installedPhase()&&room.zone&&houseData?.rooms?.source==='live'?learnedRoom(room.zone):null,load=roomLoad(room,phase),ua=learned?learned.ua.mean:load?.ua??null;
  const need=room.heated===false||ua==null?null:!learned&&heat!=null?heat:ua*designDelta(),radiant=roomRadiant(room,phase),rads=radiant?[]:byRoom.out[room.id]||[],circuit=radiant?'radiant':'radiators',mean=meanOf(sup[circuit],!!radiant);
  const area=rectArea(room.rects_ft),warm=radiant?panelArea(radiant.p,room):null,outs=rads.map(x=>radiatorOutput(x.unit.rating,mean,Tin)),rated=outs.every(v=>v!=null);
- const have=radiant?radiantFlux(radiant.p,mean,Tin)*warm:rads.length?outs.reduce((a,b)=>a+(b||0),0):null;
+ const have=radiant?radiantHeat(radiant.p,room,mean,Tin):rads.length?outs.reduce((a,b)=>a+(b||0),0):null;
  let minSupply=null;
- if(need!=null&&radiant){const m=radiantMeanFor(radiant.p,need/warm,Tin);minSupply=m==null?Infinity:m+L.emitters.radiant_drop_f/2}
+ if(need!=null&&radiant){const m=radiantMeanFor(radiant.p,need/radiantArea(radiant.p,room),Tin);minSupply=m==null?Infinity:m+L.emitters.radiant_drop_f/2}
  else if(need!=null&&rads.length&&rated){const give=m=>rads.reduce((a,x)=>a+radiatorOutput(x.unit.rating,m,Tin),0);let lo=Tin,hi=meanOf(range[1],false);
   if(give(hi)<need)minSupply=Infinity;else{for(let i=0;i<SOLVE_STEPS;i++){const mid=(lo+hi)/2;if(give(mid)>=need)hi=mid;else lo=mid}minSupply=hi+L.emitters.radiator_drop_f/2}}
  const status=room.heated===false?'unheated':need==null?'unrated':!radiant&&!rads.length?'none':!rated?'unrated':have>=need*(1+L.design.margin_tight)?'ok':have>=need?'tight':'short';
- const floorF=radiant?Tin+have/warm*L.emitters.surface_r:null;
+ const floorF=radiant?Tin+radiantFlux(radiant.p,mean,Tin)*L.emitters.surface_r:null;
  return {room,need,have,mean,circuit,radiant,rads,outs,rated,minSupply,status,learned,load,ua,area,warm,floorF,source:learned?(learned.published?'learned':'learning'):'modeled'}}
 function phaseChecks(phase){const by=radiatorsByRoom(phase),heat=coldestDay(phase)?.heat||{};return {checks:roomsInside(phase).map(r=>roomCheck(r,phase,by,heat[r.id])),spare:by.spare}}
 function circuitNeeds(checks){const out={};for(const c of checks){if(c.minSupply==null||c.room.heated===false)continue;const k=c.circuit;if(!out[k]||c.minSupply>out[k].minSupply)out[k]={minSupply:c.minSupply,room:c.room}}return out}

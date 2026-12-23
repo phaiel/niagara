@@ -502,6 +502,8 @@ old_rule_btuh_per_edr_per_f = 2.0     # the old straight-line rule: 20 Btu/h per
 section_in = 2.5                      # width of one cast-iron section: sets how long a radiator is
 radiator_drop_f = 20                  # supply less return at design, so mean water = supply - drop / 2
 radiant_drop_f = 10
+covered_r = 1.8                       # more on top where a cabinet or an appliance stands on a warm floor: a still air space
+                                      # (R 0.9) and a 3/4 in plywood base (R 0.9), both ASHRAE
 surface_r = 0.5                       # floor surface to room, h·ft²·°F/Btu: 2 Btu/h·ft²·°F, which fits Warmboard's chart
 
 [emitters.types.cast_iron_column]

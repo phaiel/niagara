@@ -497,6 +497,38 @@
             "product": "warmboard",
             "panels_ft": [
               [
+                0.74,
+                34.6,
+                11.65,
+                43.35
+              ],
+              [
+                11.65,
+                40.7,
+                12.6,
+                43.35
+              ],
+              [
+                0.74,
+                43.35,
+                12.6,
+                43.65
+              ],
+              [
+                6.65,
+                43.65,
+                12.6,
+                46.67
+              ],
+              [
+                8.28,
+                46.67,
+                12.6,
+                49.77
+              ]
+            ],
+            "open_ft": [
+              [
                 3.02,
                 35.41,
                 11.64,
@@ -542,7 +574,7 @@
             "tubes_along": "depth"
           },
           "provisional": true,
-          "basis": "Panels from the owner's laundry floor plan: none under the stairs, cabinets, washer and dryer. Warmboard-S, sales order 50405.10: 2 left, 1 right, 2 double panels, 160 ft² before trimming; one loop, tubes parallel to the walkway."
+          "basis": "Edge to edge, under the cabinets, washer and dryer, up to the stairs (owner). open_ft is the walking floor on the owner's laundry floor plan. Warmboard-S, sales order 50405.10: 2 left, 1 right, 2 double panels, 160 ft² before trimming; one loop, tubes parallel to the walkway."
         }
       }
     },
@@ -581,9 +613,18 @@
         "manifold": "ufman",
         "plan": {
           "radiant": {
-            "product": "mortar_bed"
+            "product": "mortar_bed",
+            "panels_ft": [
+              [
+                12.6,
+                40.45,
+                18.5,
+                47.64
+              ]
+            ]
           },
-          "provisional": true
+          "provisional": true,
+          "basis": "Everywhere but the tub (owner). The tub's front edge is from the 3D model."
         }
       }
     },
