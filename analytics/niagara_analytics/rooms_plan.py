@@ -125,6 +125,7 @@ class Room(G.Strict):
 
 class Loads(G.Strict):
     ceiling_height_ft: dict[str, float]
+    people_share: dict[str, float]
 
 
 class EmitterType(G.Strict):
@@ -432,6 +433,7 @@ class Enclosure:
     footprint_ft2: dict[str, float] # attic space → ft² of house under its roof
     knee_walls: list[KneeWall]
     open_floors: dict[str, float]   # room → ft² of floor over the porch void, in a heated sunroom
+    first_floor: dict[str, float]   # room → ft² of floor over the basement
     volume_ft3: float               # air in the heated house's rooms
 
 
@@ -486,7 +488,8 @@ def enclosure(hm: G.HouseModel, phase: str, config_path=G.DEFAULT_PATH, plan_pat
                     knee.append(KneeWall(r.id, cover, r.level, side, line[0][1 if across else 0], lo, hi, (hi - lo) * height[str(r.level)]))
     volume = sum(float(outline(r).area) * height[str(r.level)] for r in rooms)
     _ENCLOSURES[key] = Enclosure(ceilings, {k: float(house.intersection(v).area) for k, v in spaces.items()}, knee,
-                                 {r.id: float(outline(r).area) for r in rooms if porch.contains(outline(r).centroid) and r.level == min(LEVELS)}, volume)
+                                 {r.id: float(outline(r).area) for r in rooms if porch.contains(outline(r).centroid) and r.level == min(LEVELS)},
+                                 {r.id: float(outline(r).area) for r in rooms if not porch.contains(outline(r).centroid) and r.level == min(LEVELS)}, volume)
     return _ENCLOSURES[key]
 
 
@@ -623,7 +626,8 @@ def rooms_for(plan: RoomsPlan, phase: str, space: Enclosure) -> list[dict]:
                       for w in space.knee_walls if w.room == r.id]
     return [r.model_dump(exclude_none=True, exclude_defaults=False) | dict(
                 outline_ft=_flat(outline(r).exterior.coords), ceilings=[dict(cover=c.cover, area_ft2=round(c.area_ft2, PLAN_DECIMALS)) for c in space.ceilings if c.room == r.id], knee_walls=knee(r),
-                open_floor_ft2=round(space.open_floors.get(r.id, 0.0), PLAN_DECIMALS))
+                open_floor_ft2=round(space.open_floors.get(r.id, 0.0), PLAN_DECIMALS),
+                basement_ft2=round(space.first_floor.get(r.id, 0.0), PLAN_DECIMALS))
             for r in plan.room if r.phase == phase]
 
 

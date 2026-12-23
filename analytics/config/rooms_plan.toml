@@ -489,6 +489,7 @@ heated = false
 # Room loads beyond the walls and windows the envelope model covers. Assumptions until a blower-door test and a
 # look in the attic replace them.
 [loads]                               # what the envelope is made of and how much air leaks is in house_model.toml
+people_share = { living = 0.6 }       # of the heat from people, cooking and appliances; the other rooms share the rest by area
 ceiling_height_ft = { "1" = 8.5, "2" = 7.5 }
 
 # Emitter output. Every emitter follows output = Q_ref × (ΔT / ΔT_ref)^n, where ΔT is mean water temperature less

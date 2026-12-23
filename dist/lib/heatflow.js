@@ -134,6 +134,17 @@ const HeatFlow = (() => {
       return responses.get(key);
     }
 
+    // What the rooms get whatever the weather: people, cooking, appliances (rooms[].gain, Btu/h).
+    let gained = null;
+    function always() {
+      if (!gained) {
+        const p = new Float64Array(n);
+        rooms.forEach((r, i) => cellsOf[i].forEach(k => (p[k] = (r.gain || 0) / cellsOf[i].length)));
+        gained = solve(p);
+      }
+      return gained;
+    }
+
     // The cell of a room nearest a place on its floor.
     function cellAt(room, {x, d}) {
       const away = k =>
@@ -200,7 +211,8 @@ const HeatFlow = (() => {
         t.push({...x, i, read, short: false, now: x.temp, field: response(i, x.source)});
       }
       const open = doorways.map(o => ({o, shut: closed.includes(o.id), field: carried(o), drop: START_F}));
-      const unknowns = [...t, ...open],
+      const given = {field: always()};
+      const unknowns = [...t, ...open, given],
         reads = t.map(x => unknowns.map(u => x.read(u.field))),
         drops = open.map(x => unknowns.map(u => x.o.drop(u.field)));
       let heat = [];
@@ -224,6 +236,8 @@ const HeatFlow = (() => {
           rows.push(unknowns.map((_, u) => (u === t.length + m ? 1 : 0) - g * drops[m][u]));
           known.push(0);
         });
+        rows.push(unknowns.map(u => +(u === given)));
+        known.push(1);
         heat = dense(rows, known);
         const sum = row => row.reduce((a, v, u) => a + v * heat[u], 0);
         let moved = 0;
@@ -249,6 +263,7 @@ const HeatFlow = (() => {
       return {
         field,
         outdoor,
+        gains: Object.fromEntries(rooms.map(r => [r.id, r.gain || 0])),
         heat: t.reduce((sum, x, m) => ({...sum, [x.room]: (sum[x.room] || 0) + heat[m]}), {}),
         short: t.filter(x => x.short).map(x => x.room),
         means: Object.fromEntries(rooms.map((x, i) => [x.id, cellsOf[i].length ? mean(field, cellsOf[i]) : null])),

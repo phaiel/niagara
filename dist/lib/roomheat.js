@@ -8,7 +8,7 @@ const LOSS_PARTS = {
   knee: 'Knee walls',
   air: 'Air leakage',
   ceiling: 'Ceiling',
-  floor: 'Floor',
+  floor: 'Floor below',
 };
 const HEAT_CACHE = 6; // houses kept factored: both phases with a few what-ifs each
 const heatNetworks = new Map();
@@ -96,14 +96,28 @@ function learnedScale(phase) {
   );
 }
 
+// Heat from people, cooking and appliances, by room.
+function peopleHeat(phase) {
+  const total = hEnv().calibration.people_btuh,
+    share = lib().loads.people_share,
+    rooms = roomsInside(phase).filter(r => r.basement_ft2 || r.level > 1),
+    others = rooms.filter(r => !(r.id in share)),
+    rest = 1 - rooms.reduce((a, r) => a + (share[r.id] || 0), 0),
+    area = others.reduce((a, r) => a + rectArea(r.rects_ft), 0);
+  return Object.fromEntries(
+    rooms.map(r => [r.id, total * (share[r.id] ?? (rest * rectArea(r.rects_ft)) / area)]),
+  );
+}
+
 function heatNetwork(phase) {
   const ph = hHouse()?.phases[phase],
     L = lib();
   if (!ph?.heat_grid || !L?.heat_map || !houseCase(phase)) return null;
   const scale = learnedScale(phase),
-    key = JSON.stringify([phase, scale, houseChoice, L.heat_map, L.loads, houseData.house.computed_at]);
+    key = JSON.stringify([phase, scale, houseChoice, hEnv().calibration.factor, L.heat_map, L.loads, houseData.house.computed_at]);
   if (!heatNetworks.has(key)) {
     const parts = envelopeParts(phase),
+      gain = peopleHeat(phase),
       sunroom = sunroomId(parts),
       measured = (id, ua) => ua * (scale[id] ?? 1);
     if (heatNetworks.size >= HEAT_CACHE) heatNetworks.delete(heatNetworks.keys().next().value);
@@ -115,6 +129,7 @@ function heatNetwork(phase) {
         rooms: phaseRooms(phase).map(r => ({
           id: r.id,
           stairs: r.stairs,
+          gain: gain[r.id] || 0,
           height_ft: L.loads.ceiling_height_ft[String(r.level)],
           spread: Object.fromEntries(
             Object.entries(spreadLosses(r, phase, sunroom)).map(([part, ua]) => [part, measured(r.id, ua)]),

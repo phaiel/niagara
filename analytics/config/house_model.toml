@@ -28,6 +28,23 @@ foundation_wall = "concrete_block_8in"
 basement_depth_ft = "model_stair"
 vented_attic_insulation = "none"      # as it is; the others are what-ifs
 
+[calibration]
+# What the boiler says the house loses, against what the drawings add up to. Every heat path is scaled by the ratio.
+# From the Viessmann reading of 2026-12-21 15:04 (heating gas since midnight; the burner at 10.5%, its minimum, and 109 °F
+# supply agree with it). Replace it with a longer, colder record as the collector builds one.
+date = "2026-12-21"
+gas_m3 = 5.0
+hours = 15.07
+gas_btu_per_m3 = 36600                # 1,037 Btu per cubic foot
+efficiency = 0.95                     # condensing, at 109 °F supply
+outdoor_f = 38.0                      # average since midnight: forecast low 32 to 34, 45.5 at the reading
+indoor_f = 69.0
+people_btuh = 3000                    # people, cooking, lights and appliances, always on
+sun_btuh = 1800                       # that morning's, through the glass
+gas_error = 0.1                       # how far each may be off; together they give the range
+temperature_error_f = 4.0             # of the indoor-outdoor difference, and heat the walls held from the day before
+gains_error_btuh = 1500
+
 [films]                               # surface resistances (ASHRAE Handbook of Fundamentals, ch. 26)
 outside_r = 0.17                      # 15 mph winter wind
 inside_r = 0.68                       # still air, heat flowing sideways
@@ -62,6 +79,10 @@ upward_r = 0.61                       # still air, heat flowing up: both faces o
 "Drywall" = 13.0
 "Siding" = 9.8
 "Sheathing" = 9.9
+
+[measured]
+# Solid brick loses less than its layers say: 85 walls measured in place averaged 83% of their calculated U (BRE, 2014).
+brick_share = 0.83
 
 [framing]                             # parallel-path method (ASHRAE Fundamentals ch. 27)
 fraction = 0.25                       # share of a framed wall that is studs, plates and headers
@@ -178,6 +199,8 @@ air_changes_per_hour = 1.5            # while unheated; heated, its air is part 
 # and the first floor, an ordinary wall. Surface resistances are ISO's, in SI units.
 floor = [{ layer = "Poured concrete", inches = 4.0 }]   # uninsulated slab
 ground_conductivity_w_per_m_k = 1.5   # clay or silt (ISO 13370: clay/silt 1.5, sand/gravel 2.0, rock 3.5)
+ceiling_u = 0.25                      # the first floor over it: wood floor, joist space, no insulation. The basement is a
+                                      # space with no heat of its own, between the rooms above and the ground (ISO 13789)
 floor_framing_ft = 0.75               # first-floor framing over the basement, as modelled
 inside_r_wall_m2k_per_w = 0.13
 inside_r_floor_m2k_per_w = 0.17

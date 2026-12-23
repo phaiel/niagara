@@ -365,6 +365,7 @@ function flowSection(r, C) {
     ]),
     items = [
       [source, heat, 'heat'],
+      ['People and appliances', C.s.gains[r.id], 'gain'],
       ...Object.entries(f.out).map(([k, q]) => [LOSS_PARTS[k], -q, k]),
       ...rooms.filter(x => Math.abs(x[1]) >= small),
       ...rest,
@@ -483,7 +484,12 @@ function lossGroups(C) {
     max = Math.max(1, ...groups.map(g => c.groups[g]));
   const line = g =>
     `<button class="plan-group${houseGroup === g ? ' active' : ''}" data-action="house-group:${esc(g)}" aria-pressed="${houseGroup === g}"><span>${esc(e.groups[g])}</span><i style="width:${esc(((c.groups[g] / max) * 100).toFixed(1))}%"></i><b>${esc(fmt(c.groups[g], 0))}</b></button>`;
-  return `<section class="plan-sec"><h3>Whole house <small>Btu/h·°F</small></h3><div class="plan-load"><b>${esc(fmt(c.total, 0))}</b></div>${groups.map(line).join('')}</section>`;
+  return `<section class="plan-sec"><h3>Whole house <small>Btu/h·°F</small></h3><div class="plan-load"><b>${esc(fmt(c.total, 0))}</b></div>${groups.map(line).join('')}</section>${calibrationSection()}`;
+}
+// What the boiler says the house loses, and what the drawings alone would.
+function calibrationSection() {
+  const k = hEnv().calibration;
+  return `<section class="plan-sec"><h3>Boiler check <small>Btu/h·°F</small></h3>${row('Measured', `${esc(fmt(k.ua, 0))} <small>${esc(fmt(k.low, 0))} to ${esc(fmt(k.high, 0))}</small>`)}${row('Drawings', esc(fmt(k.model_ua, 0)))}${row('Reading', esc(dayText(k.date)))}</section>`;
 }
 function whatIfSection(C) {
   const e = hEnv(),
@@ -495,7 +501,7 @@ function whatIfSection(C) {
     const x = houseCase(C.phase, {...houseChoice, [k]: o});
     return `<option value="${esc(o)}" ${houseChoice[k] === o ? 'selected' : ''}>${esc(unknownLabel(k, o))}${o === e.base[k] ? ' (assumed)' : ''} · ${esc(fmt(x?.total, 0))}</option>`;
   };
-  return `<section class="plan-sec"><div class="plan-sec-head"><h3>What if</h3><button class="link-button" data-action="house-reset">Reset</button></div>${order.map(k => `<label class="house-field"><span>${esc(HOUSE_UNKNOWNS[k]?.[0] || kindLabel(k))}</span><select data-house-unknown="${esc(k)}">${e.unknowns[k].map(o => option(k, o)).join('')}</select></label>`).join('')}${row('Air changes', `${esc(fmt(air.ach, 2))} ACH <small>${air.source === 'assumed' ? 'Assumed' : 'Blower door'}</small>`)}</section>`;
+  return `<section class="plan-sec"><div class="plan-sec-head"><h3>What if</h3><button class="link-button" data-action="house-reset">Reset</button></div>${order.map(k => `<label class="house-field"><span>${esc(HOUSE_UNKNOWNS[k]?.[0] || kindLabel(k))}</span><select data-house-unknown="${esc(k)}">${e.unknowns[k].map(o => option(k, o)).join('')}</select></label>`).join('')}${row('Air changes', `${esc(fmt(air.ach * e.calibration.factor, 2))} ACH <small>${air.source === 'assumed' ? 'Boiler check' : 'Blower door'}</small>`)}</section>`;
 }
 // What the learner has measured, and what it still needs.
 function learnedSection() {
@@ -543,6 +549,7 @@ function facadeSection(C) {
     `<div class="sun-row"><span>${esc(x.f.label)} ${x.f.faces_deg == null ? '' : `<small>${esc(amount(x.f.faces_deg, '°'))} ${esc(compass(x.f.faces_deg))}</small>`}</span><div class="sun-bar">${bar(x, 'open')}${bar(x, 'self')}${bar(x, 'real')}</div><b>${esc(fmt(x.real, 0))}</b></div>`;
   return `<section class="plan-sec"><h3>Sun by facade <small>kWh</small></h3>${sides.map(line).join('')}<div class="sun-legend"><span><i class="real"></i>With neighbors</span><span><i class="self"></i>House shades itself</span><span><i class="open"></i>Open sky</span></div>${row('Largest hour', `${esc(planBtu(ph.peak_btuh))} <small>Btu/h</small>`)}</section>`;
 }
+const dayText = d => new Date(d + 'T12:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
 function sourceSection() {
   const s = hSolar(),
     month = t => new Date(t).toLocaleString('en-US', {month: 'short', year: 'numeric', timeZone: 'UTC'});

@@ -38,7 +38,7 @@ CORNERS = 3                          # vertices per triangle, and coordinates pe
 STRIP_MID_FT = 0.5                   # the middle of a one-foot strip
 PLANES_PER_FT = 2                    # wall planes are snapped to the nearest half foot
 GROUPS = {"brick_walls": "Brick walls", "wood_walls": "Wood walls", "windows_doors": "Windows and doors",
-          "ceilings": "Ceilings and knee walls", "air": "Air leakage", "sunroom": "Sunroom", "basement_walls": "Basement walls", "basement_floor": "Basement floor"}
+          "ceilings": "Ceilings and knee walls", "air": "Air leakage", "sunroom": "Sunroom", "basement": "Basement"}
 SIDE_LABELS = {"front": "Front", "right": "Right", "back": "Back", "left": "Left"}
 # Node-name prefix in the GLB → what its faces show as.
 DISPLAY_NODES = (("Masonry - Outer brick wythe", "masonry"), ("Wood - Siding", "wood"), ("Window and door glazing", "glass"),
@@ -248,20 +248,18 @@ def element_key(c: G.Component, roofs: dict[str, str] | None = None) -> str:
     if head in ("ceilings", "knee walls"):
         return f"{'roof' if head == 'ceilings' else 'knee_walls'}:{(roofs or {}).get(tail, tail)}"
     return {"basement walls above grade": "basement_above", "basement walls below grade": "basement_below",
-            "basement floor": "basement_floor"}.get(c.name, c.name.replace(" ", "_"))
+            "basement floor": "basement_floor", "first floor over the basement": "first_floor"}.get(c.name, c.name.replace(" ", "_"))
 
 
 def group_of(c: G.Component) -> str:
+    if c.boundary in (G.HOUSE_BASEMENT, G.BASEMENT_OUTDOORS):
+        return "basement"
     if c.boundary in (G.HOUSE_SUNROOM, G.SUNROOM_OUTDOORS) or c.name.startswith("sunroom"):
         return "sunroom"
     if c.name.startswith("Masonry"):
         return "brick_walls"
     if c.name.startswith("Wood"):
         return "wood_walls"
-    if c.name.startswith("basement walls"):
-        return "basement_walls"
-    if c.name == "basement floor":
-        return "basement_floor"
     if c.name.startswith(("ceilings", "knee walls")):
         return "ceilings"
     if c.name == "air leakage":
@@ -295,11 +293,12 @@ def envelope_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH) -> dict:
         volume = G.house_volume(hm, phase, config_path)
         phases[phase] = dict(elements=elements, total=_r(G.heat_loss(list(base_parts.values()))["total"]), air={k: _r(v) if isinstance(v, float) else v for k, v in G.design_air(hm, phase, volume).items()},
                              roof={f"roof:{a.id}": dict(name=a.name, area_ft2=_r(a.roof_ft2), u=_r(a.roof_u)) for a in G.attics(hm, phase, config_path)})
-    return dict(unknowns=unknowns, base=base, groups=GROUPS, phases=phases, installed=hm.phase.installed,
+    return dict(calibration={k: _r(v) if isinstance(v, float) else v for k, v in G.calibration(hm, config_path).items()},
+                unknowns=unknowns, base=base, groups=GROUPS, phases=phases, installed=hm.phase.installed,
                 design=dict(indoor_f=hm.display.indoor_f, outdoor_f=hm.display.design_outdoor_f),
                 method=dict(walls="ASHRAE parallel path", ceilings="ASHRAE still-air films, each attic space as built",
                             air="blower door through ASHRAE's basic model, else assumed", sunroom="ISO 13789 adjustment factor b",
-                            basement="ISO 13370 heated basement, steady state"))
+                            basement="ISO 13789 unheated space over ISO 13370 ground, steady state"))
 
 
 # ------------------------------------------------------------------------------------------------- solar

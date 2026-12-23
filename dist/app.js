@@ -315,15 +315,19 @@ const compass=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(((d%360)+360)%
 const unknownLabel=(k,o)=>HOUSE_UNKNOWNS[k]?.[1]?.[o]||kindLabel(o);
 const hEnv=()=>houseData?.envelope?.data,hHouse=()=>houseData?.house?.data,hSolar=()=>houseData?.solar?.data;
 const designDelta=()=>hEnv()?(hEnv().design.indoor_f-hEnv().design.outdoor_f):0;
-const pickValue=(el,choice=houseChoice)=>el.values[el.depends.map(d=>choice[d]).join('|')];
-// The house for one choice of the unknowns: heat loss by group and in total. An unheated sunroom counts through ISO 13789's
+// An element's area, U and UA for a choice of the unknowns, as measured: what the drawings give, times the ratio of the heat
+// the boiler makes to the heat the drawings add up to.
+const pickValue=(el,choice=houseChoice)=>{const v=el.values[el.depends.map(d=>choice[d]).join('|')],k=hEnv().calibration.factor;return v&&{...v,ua:v.ua*k,u:v.u==null?null:v.u*k}};
+// The house for one choice of the unknowns: heat loss by group and in total. An unheated space counts through ISO 13789's
 // b, the share of what the house loses into it that goes on outdoors.
-function houseCase(phase=housePhase,choice=houseChoice){const els=hEnv()?.phases[phase]?.elements;if(!els||!choice)return null;const by={},groups=Object.fromEntries(Object.keys(hEnv().groups).map(g=>[g,0]));
+const BUFFERS={sunroom:['house_sunroom','sunroom_outdoors'],basement:['house_basement','basement_outdoors']};
+function houseCase(phase=housePhase,choice=houseChoice){const els=hEnv()?.phases[phase]?.elements;if(!els||!choice)return null;const by={},b={},groups=Object.fromEntries(Object.keys(hEnv().groups).map(g=>[g,0]));
  for(const el of els){const v=pickValue(el,choice);if(!v)return null;by[el.boundary]=(by[el.boundary]||0)+v.ua;if(el.boundary==='outdoors')groups[el.group]+=v.ua}
- const into=by.house_sunroom||0,on=by.sunroom_outdoors||0,b=into?on/(into+on):0;groups.sunroom+=into*b;return {groups,b,total:by.outdoors+into*b}}
+ for(const [name,[into,out]] of Object.entries(BUFFERS)){const i=by[into]||0,o=by[out]||0;b[name]=i?o/(i+o):0;groups[name]+=i*b[name]}
+ return {groups,b,total:Object.values(groups).reduce((a,x)=>a+x,0)}}
 function houseElements(key,phase=housePhase){return (hEnv()?.phases[phase]?.elements||[]).filter(e=>e.key===key)}
 function elementLabel(key){const [kind,rest]=key.split(/:(.*)/s);if(kind==='roof'||kind==='knee_walls')return (kind==='roof'?'Roof · ':'Knee walls · ')+(hEnv()?.phases[housePhase||installedPhase()]?.roof['roof:'+rest]?.name||rest);const side=rest&&hHouse()?.facades[rest];
- return ({masonry:'Brick wall',wood:'Wood wall',sunroom:'Sunroom wall'}[kind]?({masonry:'Brick wall',wood:'Wood wall',sunroom:'Sunroom wall'}[kind]+' · '+(side?.label||rest)):kind==='window'?'Window · '+rest:kind==='door'?'Door · '+rest:{basement_above:'Basement wall · above grade',basement_below:'Basement wall · below grade',basement_floor:'Basement floor',sunroom_roof:'Sunroom roof',sunroom_floor:'Sunroom floor',sunroom_air_leakage:'Sunroom air leakage',air_leakage:'Air leakage'}[key]||kindLabel(key))}
+ return ({masonry:'Brick wall',wood:'Wood wall',sunroom:'Sunroom wall'}[kind]?({masonry:'Brick wall',wood:'Wood wall',sunroom:'Sunroom wall'}[kind]+' · '+(side?.label||rest)):kind==='window'?'Window · '+rest:kind==='door'?'Door · '+rest:{basement_above:'Basement wall · above grade',basement_below:'Basement wall · below grade',basement_floor:'Basement floor',first_floor:'First floor over the basement',basement_air_leakage:'Basement air leakage',sunroom_roof:'Sunroom roof',sunroom_floor:'Sunroom floor',sunroom_air_leakage:'Sunroom air leakage',air_leakage:'Air leakage'}[key]||kindLabel(key))}
 // The part of the envelope a room's ceiling or knee wall belongs to, by its name.
 const coverElement=(name,phase)=>hEnv().phases[phase].elements.find(e=>e.name===name),coverUA=(name,ft2,phase,choice=houseChoice)=>{const v=pickValue(coverElement(name,phase),choice);return ft2*v.ua/v.area_ft2};
 function elementFlux(key){const els=houseElements(key);if(!els.length)return null;const v=pickValue(els[0]);return v&&v.u!=null?v.u*designDelta():null}
@@ -368,14 +372,14 @@ const rectArea=rects=>rects.map(normRect).reduce((a,[x0,d0,x1,d1])=>a+(x1-x0)*(d
 const supplies=()=>houseSupply||(houseSupply={...lib()?.design.default_supply_f});
 // A room's outer walls and openings, as the snapshot assigns them. Into an unheated sunroom only b of the flow leaves the
 // house (ISO 13789), and the sunroom's own walls are not the house's loss.
-function roomEnvelope(room,phase=installedPhase(),choice=houseChoice){const c=houseCase(phase,choice);if(!room?.rects_ft?.length||!c)return null;const parts={},factor=b=>b==='outdoors'?1:b==='house_sunroom'?c.b:0;
+function roomEnvelope(room,phase=installedPhase(),choice=houseChoice){const c=houseCase(phase,choice);if(!room?.rects_ft?.length||!c)return null;const parts={},factor=b=>b==='outdoors'?1:b==='house_sunroom'?c.b.sunroom:0;
  for(const w of envelopeParts(phase,choice)){if(w.room!==room.id)continue;const k=w.key+'|'+w.boundary,p=parts[k]||(parts[k]={key:w.key,label:elementLabel(w.key)+(w.boundary==='house_sunroom'?' · to the sunroom':''),area:0,ua:0});p.area+=w.area;p.ua+=w.ua*factor(w.boundary)}
  const list=Object.values(parts).filter(p=>p.ua>0).sort((a,b)=>b.ua-a.ua),sum=f=>list.filter(f).reduce((a,p)=>a+p.area,0);
  return {ua:list.reduce((a,p)=>a+p.ua,0),wall_ft2:sum(p=>!/^(window|door):/.test(p.key)),glass_ft2:sum(p=>p.key.startsWith('window:')),floor_ft2:rectArea(room.rects_ft),parts:list}}
 // A room's heat loss coefficient: the walls and openings its outline touches, its share of the house's air leakage by
 // volume, its ceiling where the attic is above, and its floor where that is over the open porch void.
 function roomLoad(room,phase){const L=lib()?.loads,env=roomEnvelope(room,phase);if(!L||!env)return null;const at=key=>{const el=houseElements(key,phase)[0];return el&&pickValue(el)};
- const leak=at('air_leakage'),air=leak.ua/leak.volume_ft3*env.floor_ft2*L.ceiling_height_ft[String(room.level)],per=v=>v.ua/v.area_ft2,ceiling=room.ceilings.reduce((a,c)=>a+coverUA('ceilings: '+c.cover,c.area_ft2,phase),0),floor=room.open_floor_ft2?per(at('sunroom_floor'))*room.open_floor_ft2:0;
+ const leak=at('air_leakage'),air=leak.ua/leak.volume_ft3*env.floor_ft2*L.ceiling_height_ft[String(room.level)],per=v=>v.ua/v.area_ft2,ceiling=room.ceilings.reduce((a,c)=>a+coverUA('ceilings: '+c.cover,c.area_ft2,phase),0),floor=(room.open_floor_ft2?per(at('sunroom_floor'))*room.open_floor_ft2:0)+(room.basement_ft2?per(at('first_floor'))*room.basement_ft2*houseCase(phase).b.basement:0);
  return {ua:env.ua+air+ceiling+floor,walls:env.ua,air,ceiling,floor,area:env.floor_ft2,env}}
 function roomNow(z){if(!z)return {state:'unzoned'};const T=val(zoneSignal(z,'temperature')),setpoint=val(zoneSignal(z,'setpoint')),call=val(zoneSignal(z,'call')),valve=val(zoneSignal(z,'end_switch'));
  return {T,setpoint,call,valve,state:valve===true?'heating':call===true?'calling':call===false?'satisfied':'unknown'}}
