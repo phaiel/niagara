@@ -7,7 +7,8 @@ evalCode(`model=structuredClone(seed);defaultModel=structuredClone(seed);rebuild
 
 // envelope totals from the snapshot, and the what-if assumptions moving them
 const total=(ph,extra='')=>evalCode(`Math.round(houseCase('${ph}',{...houseChoice${extra}}).total)`);
-assert.equal(total('current'),936);assert.equal(total('current',",basement_insulation:'spray_foam_2in'"),695);assert.equal(total('renovated',",basement_insulation:'spray_foam_2in'"),692);
+for(const ph of ['current','renovated'])assert.equal(total(ph),evalCode(`Math.round(hEnv().phases['${ph}'].total)`),ph+': the page adds up to the analytics');
+assert.equal(total('current'),1288);assert.ok(total('current',",basement_insulation:'spray_foam_2in'")<total('current')-200);assert.ok(total('current',",ceiling_insulation:'none'")>total('current')+500,'bare ceilings');assert.equal(total('renovated',",ceiling_insulation:'none'"),total('renovated'),'the planned ceilings are insulated');
 console.log('PASS: envelope totals from the snapshot, and what-if assumptions move them');
 
 // the meter's heat goes to the rooms with proven valves and adds back up to the meter; closed valves get none
@@ -22,10 +23,9 @@ console.log('PASS: meter split adds up to each meter, heat loss and water at des
 // windows go to the rooms behind them; test-heatflow checks that the rooms take the whole envelope
 const owner=JSON.parse(evalCode(`JSON.stringify(Object.fromEntries(phaseRooms('current').flatMap(r=>(roomEnvelope(r,'current')?.parts||[]).filter(p=>p.key.startsWith('window:')).map(p=>[p.key.slice(7),r.id]))))`));
 assert.deepEqual([owner.left3,owner['Porch rear window'],owner.left4,owner['Back center'],owner['Front gable triple window'],owner['Left dormer triple'],owner['Right dormer 2']],['living','living','laundry','bath1','front_bed','left_bed','right_bed']);
-// a room's load adds air leakage by volume and, upstairs, the ceiling, with each phase's assumptions
-const ld=JSON.parse(evalCode(`{const L=lib().loads,r=roomById('left_bed','current'),x=roomLoad(r,'current');JSON.stringify({x,ach:L.current.air_changes_per_hour,cu:L.current.ceiling_u,h:L.ceiling_height_ft['2'],c:L.air_btu_per_ft3_f})}`));
-assert.ok(Math.abs(ld.x.air-ld.c*ld.ach*ld.x.area*ld.h)<1e-9);assert.ok(Math.abs(ld.x.ceiling-ld.cu*ld.x.area)<1e-9);assert.ok(Math.abs(ld.x.ua-ld.x.walls-ld.x.air-ld.x.ceiling)<1e-9);
-assert.equal(evalCode(`roomLoad(roomById('living','current'),'current').ceiling`),0,'no ceiling loss under a heated floor');
+// a room's load adds its share of the air by volume and the ceiling under the attic; test-heatflow adds the rooms up
+const ld=JSON.parse(evalCode(`{const r=roomById('left_bed','current'),x=roomLoad(r,'current'),v=k=>pickValue(houseElements(k,'current')[0]);JSON.stringify({x,ach:hEnv().phases.current.air.ach,cu:v('roof').ua/v('roof').area_ft2,leak:v('air_leakage'),h:lib().loads.ceiling_height_ft['2']})}`));
+assert.ok(Math.abs(ld.x.air-0.018*ld.ach*ld.x.area*ld.h)<1e-2);assert.ok(Math.abs(ld.x.ceiling-ld.cu*ld.x.area)<1e-2);assert.ok(Math.abs(ld.x.ua-ld.x.walls-ld.x.air-ld.x.ceiling)<1e-9);
 console.log('PASS: windows go to the rooms behind them, loads add air and ceiling');
 
 // emitter ratings: EDR from the section table at 150 Btu/h per ft² and 170 °F; panels at ΔT50; baseboard per foot at 180 °F;
@@ -36,9 +36,9 @@ assert.equal(R.col.edr,37.5);assert.equal(R.col.q,37.5*150);assert.equal(R.col.d
 assert.ok(Math.abs(R.out120-R.col.q*(52/100)**1.3)<1e-9);assert.ok(R.out120>1.15*R.old120,'the straight line understates output at low water temperatures');
 assert.ok(Math.abs(R.panel.q-1000*R.P.watts_to_btuh)<1e-9);assert.equal(R.panel.dt,R.P.dt50_mean_water_f-R.P.dt50_room_f);assert.equal(R.base.q,600/R.P.per_ft_heating_effect*5,'without the 15% the rating adds for heating effect');assert.equal(R.base.n,1.4);
 assert.ok(Math.abs(R.painted.q-R.col.q*R.E.derate.paint.metallic*R.E.derate.cover.enclosed)<1e-9);assert.equal(R.none,null,'a height the table lacks has no rating');
-// radiant floors: a straight line through room temperature, capped at the floor-surface limit, and its inverse
+// radiant floors: a straight line through room temperature, and its inverse, which stops at the floor-surface limit
 const F=JSON.parse(evalCode(`{const p=radiantProduct({product:'warmboard'}),E=lib().emitters;JSON.stringify({p,s:E.surface_r,f100:radiantFlux(p,100,68),f200:radiantFlux(p,200,68),back:radiantMeanFor(p,radiantFlux(p,100,68),68),over:radiantMeanFor(p,99,68)})}`));
-assert.ok(Math.abs(F.f100-32/(F.p.panel_r+F.p.cover_r+F.s))<1e-9);assert.ok(Math.abs(F.f200-(F.p.max_floor_f-68)/F.s)<1e-9);assert.ok(Math.abs(F.back-100)<1e-9);assert.equal(F.over,null);
+assert.ok(Math.abs(F.f100-32/(F.p.panel_r+F.p.cover_r+F.s))<1e-9);assert.ok(Math.abs(F.f200-132/(F.p.panel_r+F.p.cover_r+F.s))<1e-9,'warm water gives what it gives, past the comfort limit too');assert.ok(Math.abs(F.back-100)<1e-9);assert.equal(F.over,null);
 console.log('PASS: radiator ratings at their rating points, the power law against the old rule, radiant output and its inverse');
 
 // the design check: after the renovation the TV room and entry have no heat, the planned Warmboard rooms are covered,

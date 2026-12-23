@@ -74,7 +74,7 @@ A quality the table does not list shows as Fault, so new bad data never looks go
 | Hours, starts | 471 h, 778 | 1 |
 | No value | – | |
 
-A temperature is a number only where a sensor reads it, or on the coldest day where the room's own emitters fix it. A space with neither shows its color on the heat map and no number.
+A temperature on the plan is a number only where a sensor reads it. Everything calculated is color; on the coldest day the room panel gives the whole degree a room settles near.
 
 - Temperatures carry ° alone. "°F" appears once per figure or form.
 - The setpoint always reads "Set 69°", whatever the room is doing.

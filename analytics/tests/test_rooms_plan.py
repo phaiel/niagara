@@ -63,13 +63,23 @@ class RoomsPlanTests(unittest.TestCase):
         for phase, p in house["phases"].items():
             grid, rooms = p["heat_grid"], [r for r in self.plan.room if r.phase == phase]
             for i, room in enumerate(rooms):
+                if room.attic:
+                    self.assertNotIn(marks[i], "".join(grid["levels"][str(room.level)]["rooms"]), "the attic is not part of the house")
+                    continue
                 cells = sum(row.count(marks[i]) for row in grid["levels"][str(room.level)]["rooms"])
                 self.assertAlmostEqual(cells * grid["cell_ft"] ** 2, RP.outline(room).area, delta=RP.outline(room).length * grid["cell_ft"] / 2, msg=f"{phase} {room.id}")
         rooms = [r.id for r in self.plan.room if r.phase == "current"]
         bed, hall = marks[rooms.index("left_bed")], marks[rooms.index("hall2")]
         level = house["phases"]["current"]["heat_grid"]["levels"]["2"]
         between = {level["right"][j][i] for j, row in enumerate(level["rooms"]) for i in range(len(row) - 1) if row[i] + row[i + 1] == bed + hall}
-        self.assertEqual(between, {RP.OPEN, RP.PARTITION}, "a wall with a doorway in it")
+        self.assertEqual(between, {RP.PARTITION}, "a wall right across; the doorway in it is listed on its own")
+        doors = {frozenset(o["rooms"]): o for o in house["phases"]["current"]["heat_grid"]["doorways"]}
+        door = doors[frozenset(("left_bed", "hall2"))]
+        self.assertAlmostEqual(door["width_ft"], 2.7, delta=0.2)
+        self.assertEqual(door["axis"], "right")
+        shut = {tuple(sorted(k)) for k, o in doors.items() if o["closed"]}
+        self.assertEqual(shut, {("hall1", "rear"), ("hall2", "left_bed"), ("hall2", "right_bed"), ("front_bed", "hall2"),
+                                ("closet1", "living"), ("closet4", "left_bed")}, "bedrooms and closets; baths and the fridge stand open")
 
     def test_todays_plan_borrows_only_the_walls_the_renovation_keeps(self):
         today, renovated = self.drawings["current"], self.drawings["renovated"]
@@ -95,8 +105,7 @@ class RoomsPlanTests(unittest.TestCase):
 
     def test_config_rejects_bad_plan_view_settings(self):
         data = self.plan.model_dump()
-        for path, value in ((("view", "held_steps"), 0), (("view", "held_tolerance_f"), 0),
-                            (("view", "cover_with", "height_in"), "99"), (("view", "cover_with", "type"), "panel"),
+        for path, value in ((("view", "cover_with", "height_in"), "99"), (("view", "cover_with", "type"), "panel"),
                             (("supply_range_f",), (190, 90)), (("default_supply_f", "radiators"), 200)):
             bad = json.loads(json.dumps(data))
             node = bad["design"]
@@ -105,6 +114,13 @@ class RoomsPlanTests(unittest.TestCase):
             node[path[-1]] = value
             with self.assertRaises(ValueError, msg=str(path)):
                 RP.RoomsPlan.model_validate(bad)
+
+    def test_heat_map_settings_are_checked(self):
+        for name, value in (("scale_f", [6, 2, 16]), ("cell_ft", 0.0), ("closed_door_btuh_per_f", 0.0), ("spread_share", 1.5)):
+            data = self.plan.model_dump()
+            data["heat_map"][name] = value
+            with self.assertRaises(ValueError, msg=name):
+                RP.RoomsPlan.model_validate(data)
 
     def test_the_page_reads_every_setting_in_the_library(self):
         lib = RP.library(self.plan)

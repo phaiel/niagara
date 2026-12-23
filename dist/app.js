@@ -310,23 +310,28 @@ const HOUSE_RAMP={loss:['#fff0e8','#ffd3bf','#ffae8a','#f98455','#ee5a24','#b93c
 // WebGL cannot read a CSS variable, so the 3D view asks the theme for its value.
 const themeColor=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const HOUSE_NEUTRAL={roof:'#d9dadf',context:'#e9e9ed',wall:'#f4f4f6',neighbour:'#d0d1d7',ground:'#ececef'};
-const HOUSE_UNKNOWNS={basement_insulation:['Basement insulation',{none:'None',spray_foam_2in:'2″ closed-cell foam',spray_foam_2in_rockwool_2x4:'2″ foam + Rockwool 2×4'}],foundation_wall:['Foundation',{concrete_block_8in:'8″ hollow block',poured_concrete_8in:'8″ poured concrete',brick_12in:'12″ brick'}],basement_depth_ft:['Basement floor',{model_stair:'3 ft below grade',seven_foot_ceiling:'4¾ ft below grade'}],windows:['Windows',{single:'Single pane',single_with_storm:'Single + storm',double_clear:'Double, clear',double_low_e:'Double, low-e'}],existing_cavity:['Wood-wall cavity',{empty:'Empty',partial_fill:'Partly filled',r11_batt:'R-11 batts',r13_dense_pack:'R-13 dense-pack'}]};
+const HOUSE_UNKNOWNS={basement_insulation:['Basement insulation',{none:'None',spray_foam_2in:'2″ closed-cell foam',spray_foam_2in_rockwool_2x4:'2″ foam + Rockwool 2×4'}],foundation_wall:['Foundation',{concrete_block_8in:'8″ hollow block',poured_concrete_8in:'8″ poured concrete',brick_12in:'12″ brick'}],basement_depth_ft:['Basement floor',{model_stair:'3 ft below grade',seven_foot_ceiling:'4¾ ft below grade'}],windows:['Windows',{single:'Single pane',single_with_storm:'Single + storm',double_clear:'Double, clear',double_low_e:'Double, low-e'}],attic:['Attic',{vented:'Vented',unvented:'Closed up',conditioned:'Insulated at the roof'}],ceiling_insulation:['Ceiling insulation',{none:'None',r10:'R-10',r19:'R-19',r30:'R-30'}],existing_cavity:['Wood-wall cavity',{empty:'Empty',partial_fill:'Partly filled',r11_batt:'R-11 batts',r13_dense_pack:'R-13 dense-pack'}]};
 const compass=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(((d%360)+360)%360/45)%8];
 const unknownLabel=(k,o)=>HOUSE_UNKNOWNS[k]?.[1]?.[o]||kindLabel(o);
 const hEnv=()=>houseData?.envelope?.data,hHouse=()=>houseData?.house?.data,hSolar=()=>houseData?.solar?.data;
 const designDelta=()=>hEnv()?(hEnv().design.indoor_f-hEnv().design.outdoor_f):0;
 const pickValue=(el,choice=houseChoice)=>el.values[el.depends.map(d=>choice[d]).join('|')];
-function houseCase(phase=housePhase,choice=houseChoice){return hEnv()?.phases[phase]?.cases.find(c=>Object.keys(c.choice).every(k=>c.choice[k]===choice[k]))}
+// The house for one choice of the unknowns: heat loss by group and in total. An unheated sunroom counts through ISO 13789's
+// b, the share of what the house loses into it that goes on outdoors.
+function houseCase(phase=housePhase,choice=houseChoice){const els=hEnv()?.phases[phase]?.elements;if(!els||!choice)return null;const by={},groups=Object.fromEntries(Object.keys(hEnv().groups).map(g=>[g,0]));
+ for(const el of els){const v=pickValue(el,choice);if(!v)return null;by[el.boundary]=(by[el.boundary]||0)+v.ua;if(el.boundary==='outdoors')groups[el.group]+=v.ua}
+ const into=by.house_sunroom||0,on=by.sunroom_outdoors||0,b=into?on/(into+on):0;groups.sunroom+=into*b;return {groups,b,total:by.outdoors+into*b}}
 function houseElements(key,phase=housePhase){return (hEnv()?.phases[phase]?.elements||[]).filter(e=>e.key===key)}
 function elementLabel(key){const [kind,rest]=key.split(/:(.*)/s);const side=rest&&hHouse()?.facades[rest];
- return ({masonry:'Brick wall',wood:'Wood wall',sunroom:'Sunroom wall'}[kind]?({masonry:'Brick wall',wood:'Wood wall',sunroom:'Sunroom wall'}[kind]+' · '+(side?.label||rest)):kind==='window'?'Window · '+rest:kind==='door'?'Door · '+rest:{basement_above:'Basement wall · above grade',basement_below:'Basement wall · below grade',basement_floor:'Basement floor',sunroom_roof:'Sunroom roof',sunroom_floor:'Sunroom floor',sunroom_air_leakage:'Sunroom air leakage',roof:'Roof'}[key]||kindLabel(key))}
+ return ({masonry:'Brick wall',wood:'Wood wall',sunroom:'Sunroom wall'}[kind]?({masonry:'Brick wall',wood:'Wood wall',sunroom:'Sunroom wall'}[kind]+' · '+(side?.label||rest)):kind==='window'?'Window · '+rest:kind==='door'?'Door · '+rest:{basement_above:'Basement wall · above grade',basement_below:'Basement wall · below grade',basement_floor:'Basement floor',sunroom_roof:'Sunroom roof',sunroom_floor:'Sunroom floor',sunroom_air_leakage:'Sunroom air leakage',knee_walls:'Knee walls',air_leakage:'Air leakage',roof:'Roof'}[key]||kindLabel(key))}
 function elementFlux(key){const els=houseElements(key);if(!els.length)return null;const v=pickValue(els[0]);return v&&v.u!=null?v.u*designDelta():null}
+const solarSurfaces=(phase=housePhase)=>hSolar()?.phases[phase]?.surfaces||{};
 function solarWindows(phase=housePhase){return hSolar()?.phases[phase]?.windows||{}}
 function ramp(layer,t){const r=HOUSE_RAMP[layer],x=Math.max(0,Math.min(1,t))*(r.length-1),i=Math.min(r.length-2,Math.floor(x)),f=x-i;const a=parseInt(r[i].slice(1),16),b=parseInt(r[i+1].slice(1),16);const ch=s=>Math.round(((a>>s)&255)*(1-f)+((b>>s)&255)*f);return '#'+[16,8,0].map(s=>ch(s).toString(16).padStart(2,'0')).join('')}
 function sunScaleMax(){const w=Object.values(solarWindows());return Math.max(1,Math.ceil(Math.max(...w.map(x=>x.glass_ft2?x.kwh.with_neighbours/x.glass_ft2:0))))}
 const LOSS_MAX=60,SENSOR_3D={radius_m:0.16,height_ft:4.5};   // thermostat height
-function surfaceColor(key){const kind=key.split(':')[0];if(kind==='roof')return HOUSE_NEUTRAL.roof;if(kind==='context')return HOUSE_NEUTRAL.context;
- if(houseLayer==='sun'){if(kind!=='window')return HOUSE_NEUTRAL.wall;const w=solarWindows()[key.slice(7)];return w&&w.glass_ft2?ramp('sun',w.kwh.with_neighbours/w.glass_ft2/sunScaleMax()):HOUSE_NEUTRAL.wall}
+function surfaceColor(key){const kind=key.split(':')[0];if(kind==='context')return HOUSE_NEUTRAL.context;
+ if(houseLayer==='sun'){const s=solarSurfaces()[key];if(s)return ramp('sun',s.kwh.with_neighbours/s.area_ft2/sunScaleMax());if(kind!=='window')return HOUSE_NEUTRAL.wall;const w=solarWindows()[key.slice(7)];return w&&w.glass_ft2?ramp('sun',w.kwh.with_neighbours/w.glass_ft2/sunScaleMax()):HOUSE_NEUTRAL.wall}
  const f=elementFlux(key);return f==null?HOUSE_NEUTRAL.wall:ramp('loss',f/LOSS_MAX)}
 function keyGroup(key){return houseElements(key)[0]?.group||null}
 
@@ -349,6 +354,8 @@ let emitterDraft=null,placing=false,roomToken='',houseSupply=null,renoMoves=(()=
 const lib=()=>hHouse()?.rooms_library;
 const installedPhase=()=>hHouse()?.installed||'current';
 const phaseRooms=phase=>hHouse()?.phases[phase]?.rooms||[];
+// The rooms of the house proper: the attic is drawn on the plan but has no temperature or load of its own.
+const roomsInside=phase=>phaseRooms(phase).filter(r=>!r.attic);
 const roomById=(id,phase=installedPhase())=>phaseRooms(phase).find(r=>r.id===id)||null;
 const roomOfZone=(zid,phase=installedPhase())=>phaseRooms(phase).find(r=>r.zone===zid)||null;
 const roomName=r=>r.name||zone(r.zone)?.name||r.id;
@@ -363,11 +370,11 @@ function roomEnvelope(room,phase=installedPhase(),choice=houseChoice){const c=ho
  for(const w of envelopeParts(phase,choice)){if(w.room!==room.id)continue;const k=w.key+'|'+w.boundary,p=parts[k]||(parts[k]={key:w.key,label:elementLabel(w.key)+(w.boundary==='house_sunroom'?' · to the sunroom':''),area:0,ua:0});p.area+=w.area;p.ua+=w.ua*factor(w.boundary)}
  const list=Object.values(parts).filter(p=>p.ua>0).sort((a,b)=>b.ua-a.ua),sum=f=>list.filter(f).reduce((a,p)=>a+p.area,0);
  return {ua:list.reduce((a,p)=>a+p.ua,0),wall_ft2:sum(p=>!/^(window|door):/.test(p.key)),glass_ft2:sum(p=>p.key.startsWith('window:')),floor_ft2:rectArea(room.rects_ft),parts:list}}
-// A room's heat loss coefficient: the walls and openings its outline touches, air leakage by volume, and the ceiling
-// for rooms on a top floor, with the phase's assumptions.
-function roomLoad(room,phase){const L=lib()?.loads,P=L?.[phase],env=roomEnvelope(room,phase);if(!P||!env)return null;
- const area=env.floor_ft2,air=L.air_btu_per_ft3_f*P.air_changes_per_hour*area*(L.ceiling_height_ft[String(room.level)]||0),ceiling=L.ceiling_levels.includes(room.level)?P.ceiling_u*area:0;
- return {ua:env.ua+air+ceiling,walls:env.ua,air,ceiling,area,env}}
+// A room's heat loss coefficient: the walls and openings its outline touches, its share of the house's air leakage by
+// volume, its ceiling where the attic is above, and its floor where that is over the open porch void.
+function roomLoad(room,phase){const L=lib()?.loads,env=roomEnvelope(room,phase);if(!L||!env)return null;const at=key=>{const el=houseElements(key,phase)[0];return el&&pickValue(el)};
+ const leak=at('air_leakage'),air=leak.ua/leak.volume_ft3*env.floor_ft2*L.ceiling_height_ft[String(room.level)],per=v=>v.ua/v.area_ft2,ceiling=per(at('roof'))*room.ceiling_ft2,floor=room.open_floor_ft2?per(at('sunroom_floor'))*room.open_floor_ft2:0;
+ return {ua:env.ua+air+ceiling+floor,walls:env.ua,air,ceiling,floor,area:env.floor_ft2,env}}
 function roomNow(z){if(!z)return {state:'unzoned'};const T=val(zoneSignal(z,'temperature')),setpoint=val(zoneSignal(z,'setpoint')),call=val(zoneSignal(z,'call')),valve=val(zoneSignal(z,'end_switch'));
  return {T,setpoint,call,valve,state:valve===true?'heating':call===true?'calling':call===false?'satisfied':'unknown'}}
 function emitterK(x){const e=x?.emitter_output_btuh,n=x?.emitter_exponent;return e&&n?{K:e.mean/e.at_delta_t_f**n,n}:null}
@@ -389,8 +396,9 @@ function oldRuleOutput(r,meanF,roomF){const E=lib()?.emitters,ref=radiatorRef(r)
 function radiantProduct(p){const base=lib()?.emitters.radiant[p?.product];if(!base)return null;const own=Object.fromEntries(Object.entries(p).filter(([k,v])=>k!=='product'&&v!==''&&v!=null).map(([k,v])=>[k,typeof v==='string'&&v.trim()!==''&&Number.isFinite(+v)?+v:v]));return {...base,...own,product:p.product}}
 // The floor with tubing under it: the panels as installed, or the product's usual share of the room.
 const panelArea=(p,room)=>p.panels_ft?rectArea(p.panels_ft):rectArea(room.rects_ft)*p.coverage;
-// Radiant floors: Btu/h per square foot of panel, (mean water - room) over the resistances, held to the surface limit.
-function radiantFlux(p,meanF,roomF){const E=lib().emitters;return Math.max(0,Math.min((meanF-roomF)/(p.panel_r+p.cover_r+E.surface_r),(p.max_floor_f-roomF)/E.surface_r))}
+// Radiant floors: Btu/h per square foot of panel, (mean water - room) over the resistances. The surface limit is for
+// comfort and the flooring; it caps the design (radiantMeanFor), not what warm water gives.
+function radiantFlux(p,meanF,roomF){return Math.max(0,(meanF-roomF)/(p.panel_r+p.cover_r+lib().emitters.surface_r))}
 function radiantMeanFor(p,flux,roomF){const E=lib().emitters;return flux>(p.max_floor_f-roomF)/E.surface_r?null:roomF+flux*(p.panel_r+p.cover_r+E.surface_r)}
 const meanOf=(supply,radiant)=>supply-lib().emitters[radiant?'radiant_drop_f':'radiator_drop_f']/2;
 
@@ -438,9 +446,9 @@ function roomCheck(room,phase,byRoom=radiatorsByRoom(phase),heat=coldestDay(phas
  else if(need!=null&&rads.length&&rated){const give=m=>rads.reduce((a,x)=>a+radiatorOutput(x.unit.rating,m,Tin),0);let lo=Tin,hi=meanOf(range[1],false);
   if(give(hi)<need)minSupply=Infinity;else{for(let i=0;i<SOLVE_STEPS;i++){const mid=(lo+hi)/2;if(give(mid)>=need)hi=mid;else lo=mid}minSupply=hi+L.emitters.radiator_drop_f/2}}
  const status=room.heated===false?'unheated':need==null?'unrated':!radiant&&!rads.length?'none':!rated?'unrated':have>=need*(1+L.design.margin_tight)?'ok':have>=need?'tight':'short';
- const floorF=radiant&&need!=null?Tin+Math.min(need/warm,(radiant.p.max_floor_f-Tin)/L.emitters.surface_r)*L.emitters.surface_r:null;
+ const floorF=radiant?Tin+have/warm*L.emitters.surface_r:null;
  return {room,need,have,mean,circuit,radiant,rads,outs,rated,minSupply,status,learned,load,ua,area,warm,floorF,source:learned?(learned.published?'learned':'learning'):'modeled'}}
-function phaseChecks(phase){const by=radiatorsByRoom(phase),heat=coldestDay(phase)?.heat||{};return {checks:phaseRooms(phase).map(r=>roomCheck(r,phase,by,heat[r.id])),spare:by.spare}}
+function phaseChecks(phase){const by=radiatorsByRoom(phase),heat=coldestDay(phase)?.heat||{};return {checks:roomsInside(phase).map(r=>roomCheck(r,phase,by,heat[r.id])),spare:by.spare}}
 function circuitNeeds(checks){const out={};for(const c of checks){if(c.minSupply==null||c.room.heated===false)continue;const k=c.circuit;if(!out[k]||c.minSupply>out[k].minSupply)out[k]={minSupply:c.minSupply,room:c.room}}return out}
 const CIRCUIT_NAMES={radiators:'Radiators',radiant:'Floors'};
 

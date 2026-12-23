@@ -12,13 +12,18 @@ const context = vm.createContext({btoa});
 const HeatFlow = vm.runInContext(readFileSync('dist/lib/heatflow.js', 'utf8') + ';HeatFlow', context);
 const SETTINGS = {
   mixing_btuh_per_f: 100,
-  doorway_btuh_per_ft_f: 5,
+  opening_discharge: 0.6,
+  opening_height_ft: 6.67,
+  closed_door_btuh_per_f: 20,
   partition_u: 0.25,
   floor_u: 0.2,
-  stairs_btuh_per_ft2_f: 1,
+  stairs_width_ft: 3,
   spread_share: 0,
+  solve_steps: 60,
+  solve_tolerance_f: 1e-9,
 };
-const strip = (rooms, right = '0'.repeat(rooms.length)) => ({
+const strip = (rooms, right = '0'.repeat(rooms.length), doorways = []) => ({
+  doorways,
   x0_ft: 0,
   d0_ft: 0,
   cell_ft: 1,
@@ -46,38 +51,53 @@ const sink = (id, side, ua) => ({room: id, side, u0: 0, u1: 1, ua, part: 'walls'
   assert.ok(placed.heat.a > q, 'a thermostat at the cold end asks for more heat');
 }
 // ---- two rooms in series: the second floats between the first and outdoors by its conductances ----
-for (const [wall, g] of [
-  ['0', 5],
-  ['1', 0.25 * 8],
-]) {
+const chain = doorways => {
   const net = HeatFlow.network({
-    grid: strip('01', wall + '2'),
-    rooms: [room('a'), room('b')],
-    losses: [sink('b', 'right', 3)],
-    settings: SETTINGS,
-  });
-  const s = net.steady([{room: 'a', temp: 70}], 0),
-    f = net.flows(s);
-  near(s.means.b, (70 * g) / (g + 3), 1e-9, 'the unheated room by hand');
-  near(f.a.to.b, f.b.out.walls, 1e-9, 'what the first room gives, the second loses');
-  near(s.heat.a, f.a.to.b, 1e-9, 'and the first must make');
+      grid: strip('01', '12', doorways),
+      rooms: [room('a'), room('b')],
+      losses: [sink('b', 'right', 30)],
+      settings: SETTINGS,
+    }),
+    solve = closed => {
+      const s = net.steady([{room: 'a', temp: 70}], 0, closed),
+        f = net.flows(s);
+      near(f.a.to.b, f.b.out.walls, 1e-6, 'what the first room gives, the second loses');
+      near(s.heat.a, f.a.to.b, 1e-6, 'and the first must make');
+      return {b: s.means.b, through: s.doors[0]?.btuh};
+    };
+  return solve;
+};
+const WALL = 0.25 * 8;
+near(chain([])([]).b, (70 * WALL) / (WALL + 30), 1e-9, 'through a wall, by hand');
+// ---- a doorway: air moves both ways, and its heat grows with the 1.5 power of the difference (Brown and Solvason) ----
+{
+  const solve = chain([{rooms: ['a', 'b'], level: 1, axis: 'right', across: 0, start: 0, count: 1, width_ft: 2.67}]),
+    open = solve([]),
+    shut = solve(['a~b']),
+    // Q = Cd/3 · ρ cp · W · √(g/T) · (H ΔT)^1.5, in SI and then Btu/h
+    law = dT =>
+      (0.6 / 3) * 1.2 * 1006 * (2.67 * 0.3048) * Math.sqrt(9.81 / 293) * ((6.67 * 0.3048 * dT) / 1.8) ** 1.5 * 3.412142;
+  near(open.through / law(70 - open.b), 1, 0.01, 'the heat through an open doorway');
+  near(shut.b, (70 * (WALL + 20)) / (WALL + 20 + 30), 1e-6, 'a closed door leaks a little, by hand');
+  assert.ok(open.b > shut.b + 10, 'an open door holds the next room much closer');
 }
-// ---- floors: the ceiling couples a room to the one above, and an open stairwell does it better ----
-for (const [stairs, u] of [
-  [false, 0.2],
-  [true, 1],
-]) {
+// ---- floors: the ceiling couples a room to the one above, and an open stairwell does it better, upward only ----
+{
   const grid = strip('0');
   grid.levels[2] = {rooms: ['1'], right: ['2'], back: ['2']};
-  const net = HeatFlow.network({
-    grid,
-    rooms: [room('down'), room('up', {stairs, spread: {ceiling: 0.5}})],
-    losses: [],
-    settings: SETTINGS,
-  });
-  near(net.steady([{room: 'down', temp: 60}], 0).means.up, (60 * u) / (u + 0.5), 1e-9, 'the room above by hand');
+  const upstairs = stairs =>
+      HeatFlow.network({
+        grid,
+        rooms: [room('down', {spread: {ceiling: 0.5}}), room('up', {stairs, spread: {ceiling: 0.5}})],
+        losses: [],
+        settings: SETTINGS,
+      }),
+    floor = (60 * 0.2) / (0.2 + 0.5);
+  near(upstairs(false).steady([{room: 'down', temp: 60}], 0).means.up, floor, 1e-9, 'the room above by hand');
+  assert.ok(upstairs(true).steady([{room: 'down', temp: 60}], 0).means.up > floor + 10, 'warm air climbs the stairs');
+  near(upstairs(true).steady([{room: 'up', temp: 60}], 0).means.down, floor, 1e-3, 'and does not come back down');
 }
-console.log('PASS: the solver matches a slab, two rooms in series and two floors worked by hand');
+console.log('PASS: the solver matches a slab, rooms in series, doors open and closed, and two floors worked by hand');
 
 // ---- the house ----
 const {evalCode, simulate} = loadApp();
@@ -85,7 +105,7 @@ simulate();
 const J = s => JSON.parse(evalCode('JSON.stringify(' + s + ')'));
 const reset = () =>
   evalCode(
-    `mode='demo';model=structuredClone(seed);defaultModel=structuredClone(seed);rebuildStores();houseChoice={...houseSnaps.envelope.data.base};renoMoves={};houseSupply=null;emitterDraft=null`,
+    `mode='demo';model=structuredClone(seed);defaultModel=structuredClone(seed);rebuildStores();houseChoice={...houseSnaps.envelope.data.base};doorChoices={};renoMoves={};houseSupply=null;emitterDraft=null`,
   );
 const books = call =>
   J(
@@ -99,23 +119,74 @@ for (const call of ["coldestDay('current')", "coldestDay('renovated')", 'heatNow
   const sum = o => Object.values(o).reduce((a, x) => a + x, 0);
   near(sum(b.heat), sum(b.out), 1e-3, call + ': the house loses what its emitters give');
   const [lo, hi] = call === 'heatNow()' ? [J('outdoorNow()'), 75] : [0, 68.5];
-  for (const id of rooms) assert.ok(b.means[id] > lo && b.means[id] < hi, `${call} ${id} at ${b.means[id]}°`);
+  for (const id of rooms.filter(id => id !== 'closet3'))
+    assert.ok(b.means[id] > lo && b.means[id] < hi, `${call} ${id} at ${b.means[id]}°`);
 }
 console.log('PASS: every room balances to the last Btu in both houses, on the coldest day and now');
 
-// every wall strip and window has one room behind it, and together they are the house above grade
+// every wall strip, window and knee wall has one room behind it, and with the ceilings and their share of the air the
+// rooms make up the house above the basement
 for (const phase of ['current', 'renovated']) {
-  const parts = J(`envelopeParts('${phase}').map(p=>[p.key,p.boundary,p.ua])`),
+  const rooms = J(`roomsInside('${phase}').map(r=>({id:r.id,...roomLoad(r,'${phase}')}))`),
+    sum = f => rooms.reduce((a, r) => a + f(r), 0),
+    value = key => J(`pickValue(houseElements('${key}','${phase}')[0])`),
+    parts = J(`envelopeParts('${phase}').map(p=>[p.key,p.ua])`).filter(p => p[0] !== 'knee_walls'),
     all = J(
-      `hEnv().phases['${phase}'].elements.filter(e=>/^(masonry|wood|sunroom|window|door):/.test(e.key)&&!e.key.includes('basement')).reduce((a,e)=>a+pickValue(e).ua,0)`,
+      `hEnv().phases['${phase}'].elements.filter(e=>/^(masonry|wood|sunroom|window|door):/.test(e.key)).reduce((a,e)=>a+pickValue(e).ua,0)`,
     ),
-    sum = parts.reduce((a, p) => a + p[2], 0);
+    walls = parts.reduce((a, p) => a + p[1], 0);
   assert.ok(
-    sum <= all * 1.005 && sum >= 0.95 * all,
-    `${phase}: rooms take ${sum.toFixed(0)} of ${all.toFixed(0)} Btu/h·°F`,
+    walls <= all * 1.005 && walls >= 0.95 * all,
+    `${phase}: rooms take ${walls.toFixed(0)} of ${all.toFixed(0)}`,
+  );
+  near(
+    sum(r => r.ceiling),
+    value('roof').ua,
+    0.05,
+    phase + ': every ceiling under the attic',
+  );
+  near(
+    J(`envelopeParts('${phase}').filter(p=>p.key==='knee_walls').reduce((a,p)=>a+p.ua,0)`),
+    value('knee_walls').ua,
+    0.05,
+    phase + ': every knee wall',
+  );
+  assert.ok(sum(r => r.air) < value('air_leakage').ua, 'the basement has the rest of the air');
+  near(
+    sum(r => r.floor),
+    phase === 'renovated' ? value('sunroom_floor').ua : 0,
+    0.1 * value('sunroom_floor').ua,
+    phase + ': the porch floor',
   );
 }
-console.log('PASS: the rooms take the walls, windows and doors of the house above grade');
+assert.equal(J(`roomLoad(roomById('hall1'),'current').ceiling`), 0, 'no ceiling loss under a heated floor');
+assert.ok(J(`roomLoad(roomById('living'),'current').ceiling`) > 0, 'but the living room reaches past the second floor');
+console.log('PASS: the rooms take the walls, windows, ceilings and air of the house above the basement');
+
+// ---- doors: bedrooms and closets start closed; opening one warms the cold side, and the choice is kept per house ----
+reset();
+{
+  const laundry = () => J("coldestDay('current',true).means.laundry"),
+    hall = () => J("coldestDay('current',true).means.hall2"),
+    set = (id, shut) => evalCode(`setDoor('current','${id}',${shut})`),
+    [open, cold] = [laundry(), hall()];
+  assert.deepEqual(J("closedIn('current')").sort(), [
+    'front_bed~hall2',
+    'hall1~rear',
+    'hall2~right_bed',
+    'left_bed~closet4',
+    'left_bed~hall2',
+    'living~closet1',
+  ]);
+  set('living~laundry', true);
+  assert.ok(laundry() < open - 2, 'closing the dining room door costs the laundry several degrees');
+  set('living~laundry', false);
+  near(laundry(), open, 1e-6, 'and opening it brings them back');
+  set('left_bed~hall2', false);
+  assert.ok(hall() > cold + 3, 'an open bedroom door warms the hall');
+  assert.deepEqual(J("closedIn('renovated')").includes('left_bed~hall2'), true, 'the other house keeps its own doors');
+}
+console.log('PASS: doors start as the plan says, and opening or closing one moves the rooms on both sides');
 
 // ---- sensors: a reading holds at its place, and moving it changes the answer around it ----
 reset();

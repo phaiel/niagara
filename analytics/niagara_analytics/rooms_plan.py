@@ -9,6 +9,7 @@ The current model has no interior, so today's plan borrows the interior walls th
 renovated model and adds the walls it removes from the A1 demo plan.
 """
 from __future__ import annotations
+import dataclasses
 import pathlib
 import tomllib
 from typing import Literal
@@ -33,6 +34,8 @@ EDGE_WALL_FT = 0.6                   # a wall this close to its room's outline i
 CROSSING_CELLS = 1.0                 # look this many cells either side of a boundary between two rooms for its wall
 WALL_REACH_FT = 2.5                  # an outer wall further than this from a room's edge has no room behind it
 THIN_WALL_FT = 0.4                   # thickness of the walls the drawings give as single lines
+MIN_KNEE_FT = 0.5                    # a shorter gap between a room and the outer wall is a corner of the drawing
+MIN_OPENING_FT = 1.5                  # a narrower gap between two rooms is a corner where drawings meet, not a doorway
 OPEN, PARTITION, OUTER = "0", "1", "2"   # what stands between two cells of the heat grid
 NO_ROOM = "."                        # a grid cell outside every room
 BAND_REACH_FT = 1000.0               # wider than the house, so a band clips only in depth
@@ -76,6 +79,8 @@ class PlanConfig(G.Strict):
     retained: list[Retained]
     removed_walls: list[Polyline]
     removed_doors: list[Door]
+    no_doorway: list[tuple[str, str]]
+    closed_uses: list[str]
 
 
 class Area(G.Strict):
@@ -95,6 +100,8 @@ class Room(G.Strict):
     radiant: str | None = None
     heated: bool = True
     stairs: bool = False
+    use: Literal["bedroom", "closet"] | None = None
+    attic: bool = False
     areas: list[Area] = []
     note: str | None = None
 
@@ -116,17 +123,8 @@ class Room(G.Strict):
         return self
 
 
-class LoadPhase(G.Strict):
-    air_changes_per_hour: float
-    ceiling_u: float
-
-
 class Loads(G.Strict):
-    air_btu_per_ft3_f: float
     ceiling_height_ft: dict[str, float]
-    ceiling_levels: list[int]
-    current: LoadPhase
-    renovated: LoadPhase
 
 
 class EmitterType(G.Strict):
@@ -182,16 +180,7 @@ class CoverWith(G.Strict):
 
 
 class PlanView(G.Strict):
-    held_steps: int
-    held_tolerance_f: float
     cover_with: CoverWith
-
-    @model_validator(mode="after")
-    def _positive(self):
-        for k in ("held_steps", "held_tolerance_f"):
-            if not getattr(self, k) > 0:
-                raise ValueError(f"design.view.{k} must be positive")
-        return self
 
 
 class Design(G.Strict):
@@ -213,16 +202,23 @@ class Design(G.Strict):
 class HeatMap(G.Strict):
     cell_ft: float
     mixing_btuh_per_f: float
-    doorway_btuh_per_ft_f: float
+    opening_discharge: float
+    opening_height_ft: float
+    closed_door_btuh_per_f: float
     partition_u: float
     floor_u: float
-    stairs_btuh_per_ft2_f: float
+    stairs_width_ft: float
     spread_share: float
-    span_f: float
+    solve_steps: int
+    solve_tolerance_f: float
+    scale_f: tuple[float, float, float]
 
     @model_validator(mode="after")
     def _positive(self):
-        if min(self.model_dump().values()) <= 0 or self.spread_share > 1:
+        steps = [0.0, *self.scale_f]
+        if any(b <= a for a, b in zip(steps, steps[1:])):
+            raise ValueError("heat_map.scale_f rises from the target outward")
+        if min(v for k, v in self.model_dump().items() if k != "scale_f") <= 0 or self.spread_share > 1:
             raise ValueError("every [heat_map] setting is positive, and spread_share is at most 1")
         return self
 
@@ -302,7 +298,7 @@ def heat_grid(plan: RoomsPlan, phase: str, drawing: dict, openings: list) -> dic
     """The cells the heat map is solved on. Per level: rows from the street back, one character per cell naming its
     room by position in `rooms`, and for each cell whether a wall stands before the next cell to the right and the next
     one back: OPEN, PARTITION, or OUTER for an outer wall and the windows and doors in it."""
-    from shapely.geometry import LineString, Polygon, Point
+    from shapely.geometry import LineString, Point
     from shapely.ops import unary_union
     from shapely.prepared import prep
     rooms = [r for r in plan.room if r.phase == phase]
@@ -310,15 +306,15 @@ def heat_grid(plan: RoomsPlan, phase: str, drawing: dict, openings: list) -> dic
     x0, d0, x1, d1 = unary_union([outline(r) for r in rooms]).bounds
     nx, nd = int(np.ceil((x1 - x0) / cell)), int(np.ceil((d1 - d0) / cell))
     marks = "0123456789abcdefghijklmnopqrstuvwxyz"
-    rings = lambda polys: [Polygon(_pairs(p[0]), [_pairs(h) for h in p[1:]]) for p in polys]
-    levels = {}
+    levels, doorways = {}, []
     for level, plate in drawing.items():
         holes = [LineString([_plan_point(o, 0.0), _plan_point(o, o.width_m)]).buffer(THIN_WALL_FT)
                  for o in openings if o.kind != "passage" and plate["floor_ft"] <= o.sill_ft + o.height_m / G.M_PER_FT / 2]
-        inner = unary_union(rings(plate["partitions"]) + [LineString(_pairs(w)).buffer(THIN_WALL_FT / 2) for w in plate["drawn_walls"]])
-        outer = unary_union(rings(plate["walls"]) + holes)
-        here = {marks[i]: outline(r) for i, r in enumerate(rooms) if str(r.level) == level}
+        inner = unary_union([_filled(plate["partitions"])] + [LineString(_pairs(w)).buffer(THIN_WALL_FT / 2) for w in plate["drawn_walls"]])
+        outer = unary_union([_filled(plate["walls"])] + holes)
+        here = {marks[i]: outline(r) for i, r in enumerate(rooms) if str(r.level) == level and not r.attic}
         within = {m: prep(inner.intersection(shape.buffer(-EDGE_WALL_FT))) for m, shape in here.items()}
+        solid = inner
         shapes, inner, outer = {m: prep(shape) for m, shape in here.items()}, prep(inner), prep(outer)
         room_at = [[next((m for m, shape in shapes.items() if shape.contains(Point(x0 + (i + 0.5) * cell, d0 + (j + 0.5) * cell))), NO_ROOM)
                     for i in range(nx)] for j in range(nd)]
@@ -334,10 +330,55 @@ def heat_grid(plan: RoomsPlan, phase: str, drawing: dict, openings: list) -> dic
                 return PARTITION if within[a].intersects(line) else OPEN
             return OUTER if outer.intersects(line) else PARTITION if inner.intersects(line) else OPEN
 
+        faces = dict(right=[[wall(i, j, 1, 0) for i in range(nx)] for j in range(nd)],
+                     back=[[wall(i, j, 0, 1) for i in range(nx)] for j in range(nd)])
+        doorways += _doorways(level, room_at, faces, rooms, marks, solid, (x0, d0, cell), plan.plan)
         levels[level] = dict(rooms=["".join(row) for row in room_at],
-                             right=["".join(wall(i, j, 1, 0) for i in range(nx)) for j in range(nd)],
-                             back=["".join(wall(i, j, 0, 1) for i in range(nx)) for j in range(nd)])
-    return dict(x0_ft=round(x0, PLAN_DECIMALS), d0_ft=round(d0, PLAN_DECIMALS), cell_ft=cell, levels=levels)
+                             right=["".join(row) for row in faces["right"]], back=["".join(row) for row in faces["back"]])
+    return dict(x0_ft=round(x0, PLAN_DECIMALS), d0_ft=round(d0, PLAN_DECIMALS), cell_ft=cell, levels=levels, doorways=doorways)
+
+
+def _doorways(level: str, room_at, faces, rooms: list[Room], marks: str, solid, frame, rules: PlanConfig) -> list[dict]:
+    """Runs of open faces between two rooms, as doorways. Their faces become partition in the grid, so a closed door is
+    a wall and an open one adds its airflow on top; a gap too narrow for a doorway stays closed."""
+    x0, d0, cell = frame
+    runs: dict[tuple, list[list[int]]] = {}
+    for axis, (di, dj) in (("right", (1, 0)), ("back", (0, 1))):
+        for j, row in enumerate(faces[axis]):
+            for i, face in enumerate(row):
+                if face != OPEN or room_at[j][i] == room_at[j + dj][i + di]:
+                    continue
+                row[i] = PARTITION
+                along, across = (j, i) if axis == "right" else (i, j)
+                here = runs.setdefault((axis, across, room_at[j][i], room_at[j + dj][i + di]), [])
+                if here and here[-1][-1] == along - 1:
+                    here[-1].append(along)
+                else:
+                    here.append([along])
+    out = []
+    walled = [set(pair) for pair in rules.no_doorway]
+    for (axis, across, a, b), pieces in runs.items():
+        sides = [rooms[marks.index(a)], rooms[marks.index(b)]]
+        ids = [r.id for r in sides]
+        for piece in pieces:
+            start, end = piece[0], piece[-1] + 1
+            at = (x0 if axis == "right" else d0) + (across + 1) * cell
+            base = d0 if axis == "right" else x0
+            point = (lambda u: (at, u)) if axis == "right" else (lambda u: (u, at))
+            line = _clear_width([point(base + (start - 1) * cell), point(base + (end + 1) * cell)], point(base + (start + end) / 2 * cell), solid)
+            width = min(line.length, (end - start + 1) * cell)      # past the last open face only by the part of a cell the wall leaves
+            if (end - start) * cell < MIN_OPENING_FT or set(ids) in walled:
+                continue
+            out.append(dict(rooms=ids, closed=any(r.use in rules.closed_uses for r in sides), level=int(level), axis=axis, across=across, start=start, count=end - start,
+                            width_ft=round(width, PLAN_DECIMALS), line_ft=_flat(line.coords)))
+    return out
+
+
+def _clear_width(ends, middle, solid):
+    """The part of a line across a doorway that no wall covers: the piece at its middle."""
+    from shapely.geometry import LineString, Point
+    free = LineString(ends).difference(solid)
+    return min(getattr(free, "geoms", [free]), key=lambda piece: piece.distance(Point(middle)))
 
 
 def _pairs(flat):
@@ -347,6 +388,74 @@ def _pairs(flat):
 def _plan_point(o, along_m: float) -> tuple[float, float]:
     p = np.array(o.origin) + np.array(o.along) * along_m
     return float(p[0] / G.M_PER_FT), float(-p[2] / G.M_PER_FT)
+
+
+# --------------------------------------------------------------------------------------------- under the attic
+@dataclasses.dataclass(frozen=True)
+class KneeWall:
+    """A stretch of a second-floor room's edge with attic behind it instead of an outer wall."""
+    room: str
+    level: int
+    side: str
+    plane_ft: float
+    u0_ft: float
+    u1_ft: float
+    area_ft2: float
+
+
+@dataclasses.dataclass(frozen=True)
+class Enclosure:
+    ceilings: dict[str, float]      # room → ft² with attic or roof above it
+    knee_walls: list[KneeWall]
+    open_floors: dict[str, float]   # room → ft² of floor over the porch void, in a heated sunroom
+    volume_ft3: float               # air in the heated house's rooms
+
+
+_ENCLOSURES: dict[tuple, Enclosure] = {}
+
+
+def enclosure(hm: G.HouseModel, phase: str, config_path=G.DEFAULT_PATH, plan_path=DEFAULT_PATH) -> Enclosure:
+    """What of the rooms faces the attic: the whole ceiling of a room on the top floor and, below it, the part with no room
+    above; and the edges of top-floor rooms that no outer wall stands behind. The attic itself and an unheated sunroom,
+    which has its own roof, are not counted."""
+    from shapely.geometry import LineString, box
+    from shapely.ops import unary_union
+    b, text = G.building(hm, phase, config_path), pathlib.Path(plan_path).read_text()
+    key = (id(b), text)
+    if key in _ENCLOSURES:
+        return _ENCLOSURES[key]
+    plan, sun = load(plan_path), hm.sunroom
+    porch = box(sun.left_ft, 0.0, sun.right_ft, sun.depth_ft)
+    rooms = [r for r in plan.room if r.phase == phase and not r.attic and (sun.heated[phase] or not porch.contains(outline(r).centroid))]
+    height, top = plan.loads.ceiling_height_ft, max(LEVELS)
+    above = {level: unary_union([outline(r) for r in rooms if r.level > level]) for level in LEVELS}
+    ceilings = {r.id: float(outline(r).difference(above[r.level]).area) for r in rooms}
+    drawing = plan_drawing(hm, plan, phase, config_path)[str(top)]
+    windows = [LineString([_plan_point(o, 0.0), _plan_point(o, o.width_m)]) for o in b.openings if o.sill_ft >= b.second_floor_ft]
+    walls = unary_union([_filled(drawing["walls"]), *windows]).buffer(WALL_REACH_FT)
+    bare = above[top - 1].boundary.difference(walls)
+    knee = []
+    for r in (r for r in rooms if r.level == top):
+        for x0, d0, x1, d1 in r.rects_ft:
+            for side, line in dict(front=((x0, d0), (x1, d0)), back=((x0, d1), (x1, d1)), left=((x0, d0), (x0, d1)), right=((x1, d0), (x1, d1))).items():
+                piece = LineString(line).intersection(bare.buffer(THIN_WALL_FT))
+                across = side in ("front", "back")
+                for g in getattr(piece, "geoms", [piece]):
+                    if g.length < MIN_KNEE_FT:
+                        continue
+                    gx0, gd0, gx1, gd1 = g.bounds
+                    lo, hi = (gx0, gx1) if across else (gd0, gd1)
+                    knee.append(KneeWall(r.id, r.level, side, line[0][1 if across else 0], lo, hi, (hi - lo) * height[str(r.level)]))
+    volume = sum(float(outline(r).area) * height[str(r.level)] for r in rooms)
+    _ENCLOSURES[key] = Enclosure({k: v for k, v in ceilings.items() if v > MIN_AREA_FT2}, knee,
+                                 {r.id: float(outline(r).area) for r in rooms if porch.contains(outline(r).centroid) and r.level == min(LEVELS)}, volume)
+    return _ENCLOSURES[key]
+
+
+def _filled(rings):
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    return unary_union([Polygon(_pairs(p[0]), [_pairs(h) for h in p[1:]]) for p in rings])
 
 
 # ----------------------------------------------------------------------------------------------- drawing
@@ -469,9 +578,14 @@ def plan_drawing(hm: G.HouseModel, plan: RoomsPlan, phase: str, config_path=G.DE
     return out
 
 
-def rooms_for(plan: RoomsPlan, phase: str) -> list[dict]:
-    """Each room with its outline as one ring, so a room made of several rectangles draws without seams."""
-    return [r.model_dump(exclude_none=True, exclude_defaults=False) | dict(outline_ft=_flat(outline(r).exterior.coords))
+def rooms_for(plan: RoomsPlan, phase: str, space: Enclosure) -> list[dict]:
+    """Each room with its outline as one ring, so a room made of several rectangles draws without seams, and what of its
+    ceiling and walls faces the attic."""
+    knee = lambda r: [{k: round(v, PLAN_DECIMALS) if isinstance(v, float) else v for k, v in dataclasses.asdict(w).items() if k not in ("room", "level")}
+                      for w in space.knee_walls if w.room == r.id]
+    return [r.model_dump(exclude_none=True, exclude_defaults=False) | dict(
+                outline_ft=_flat(outline(r).exterior.coords), ceiling_ft2=round(space.ceilings.get(r.id, 0.0), PLAN_DECIMALS), knee_walls=knee(r),
+                open_floor_ft2=round(space.open_floors.get(r.id, 0.0), PLAN_DECIMALS))
             for r in plan.room if r.phase == phase]
 
 

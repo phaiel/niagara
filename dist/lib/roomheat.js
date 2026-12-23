@@ -5,6 +5,7 @@
 const LOSS_PARTS = {
   walls: 'Walls',
   windows: 'Windows and doors',
+  knee: 'Knee walls',
   air: 'Air leakage',
   ceiling: 'Ceiling',
   floor: 'Floor',
@@ -25,6 +26,23 @@ function envelopeParts(phase, choice = houseChoice) {
     if (v?.u == null) continue;
     out.push({room, level, side, plane, u0: u, u1: u + 1, key, area, ua: area * v.u, boundary, part: 'walls'});
   }
+  // Where the attic, not an outer wall, is behind a top-floor room.
+  const knee = pickValue(houseElements('knee_walls', phase)[0], choice);
+  for (const r of ph.rooms)
+    for (const w of r.knee_walls)
+      out.push({
+        room: r.id,
+        level: r.level,
+        side: w.side,
+        plane: w.plane_ft,
+        u0: w.u0_ft,
+        u1: w.u1_ft,
+        key: 'knee_walls',
+        area: w.area_ft2,
+        ua: (w.area_ft2 * knee.ua) / knee.area_ft2,
+        boundary: 'outdoors',
+        part: 'knee',
+      });
   for (const o of ph.openings) {
     if (!o.room || o.kind === 'passage') continue;
     const key = (o.kind === 'window' ? 'window:' : 'door:') + o.name,
@@ -57,7 +75,7 @@ function spreadLosses(room, phase, sunroom) {
   if (room.id === sunroom)
     return Object.fromEntries(Object.entries(buffer).map(([part, el]) => [part, el ? pickValue(el).ua : 0]));
   const load = roomLoad(room, phase);
-  return load ? {air: load.air, ceiling: load.ceiling} : {};
+  return load ? {air: load.air, ceiling: load.ceiling, floor: load.floor} : {};
 }
 // The room most of the sunroom's own walls belong to; null once it is heated like any other.
 function sunroomId(parts) {
@@ -155,13 +173,48 @@ function temperatureSensors() {
 }
 function roomAt({floor, x_ft, d_ft}, phase = installedPhase()) {
   const inside = ([x0, d0, x1, d1]) => x_ft >= x0 && x_ft <= x1 && d_ft >= d0 && d_ft <= d1;
-  return phaseRooms(phase).find(r => r.level === floor && r.rects_ft.map(normRect).some(inside)) || null;
+  return roomsInside(phase).find(r => r.level === floor && r.rects_ft.map(normRect).some(inside)) || null;
 }
 const placeOf = s => (s?.plan ? {x: s.plan.x_ft, d: s.plan.d_ft} : null);
 
-// Every heated room at the indoor design temperature, or at `temps` where its emitters cannot hold it. A thermostat
-// with a place holds that place there, not the room's average.
-function coldestDay(phase, temps = {}) {
+// ---- doors ----
+// Each doorway starts as the house plan says: bedroom and closet doors closed, the rest open. A door changed here is kept
+// in this browser, per house, until doors have contact sensors.
+const DOORS_KEY = 'niagara-doors';
+let doorChoices = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(DOORS_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+})();
+const closedIn = phase =>
+  (hHouse()?.phases[phase]?.heat_grid.doorways || [])
+    .map(o => [o.rooms.join('~'), o.closed])
+    .filter(([id, closed]) => doorChoices[phase]?.[id] ?? closed)
+    .map(([id]) => id);
+function setDoor(phase, id, closed) {
+  doorChoices = {...doorChoices, [phase]: {...doorChoices[phase], [id]: closed}};
+  try {
+    localStorage.setItem(DOORS_KEY, JSON.stringify(doorChoices));
+  } catch {
+    /* a private window keeps it for this visit only */
+  }
+}
+
+// What a room's emitters give with the room at a temperature, at the design water; null when a size is missing.
+function emitterOutput(room, phase, rads) {
+  const radiant = roomRadiant(room, phase),
+    mean = meanOf(supplies()[radiant ? 'radiant' : 'radiators'], !!radiant);
+  if (radiant) return roomF => radiantFlux(radiant.p, mean, roomF) * panelArea(radiant.p, room);
+  if (!rads.length || rads.some(x => !radiatorRef(x.unit.rating))) return null;
+  return roomF => rads.reduce((a, x) => a + radiatorOutput(x.unit.rating, mean, roomF), 0);
+}
+
+// The house at the outdoor design temperature. Every heated room is held at the indoor design temperature; with
+// `limited`, a room whose emitters are sized and too small settles where their heat, and what comes through its open
+// doors, meets its loss. A thermostat with a place holds that place, not the room's average.
+function coldestDay(phase, limited = false) {
   const net = heatNetwork(phase);
   if (!net) return null;
   const by = radiatorsByRoom(phase),
@@ -171,17 +224,19 @@ function coldestDay(phase, temps = {}) {
     targets = phaseRooms(phase)
       .filter(r => r.heated !== false && (roomRadiant(r, phase) || by.out[r.id]?.length))
       .map(r => {
-        const thermostat = sensors.find(
-          s => s.zone && s.zone.id === r.zone && s.plan && roomAt(s.plan, phase)?.id === r.id,
-        );
+        const rads = by.out[r.id] || [],
+          thermostat = sensors.find(
+            s => s.zone && s.zone.id === r.zone && s.plan && roomAt(s.plan, phase)?.id === r.id,
+          );
         return {
           room: r.id,
-          temp: temps[r.id] ?? d.indoor_f,
-          source: heatSource(r, phase, by.out[r.id] || [], mean),
-          at: r.id in temps ? null : placeOf(thermostat),
+          temp: d.indoor_f,
+          source: heatSource(r, phase, rads, mean),
+          at: placeOf(thermostat),
+          most: limited ? emitterOutput(r, phase, rads) : null,
         };
       });
-  return {net, ...net.steady(targets, d.outdoor_f)};
+  return {net, ...net.steady(targets, d.outdoor_f, closedIn(phase))};
 }
 
 // Every reading, at its place. A room whose valve is open is heated at its emitters; otherwise what holds it up is the
@@ -209,5 +264,5 @@ function heatNow() {
     if (first) measured.set(r.id, val(s.signalId));
     targets.push({room: r.id, temp: val(s.signalId), source, at: placeOf(s)});
   }
-  return targets.length ? {net, measured, ...net.steady(targets, outdoor)} : null;
+  return targets.length ? {net, measured, ...net.steady(targets, outdoor, closedIn(phase))} : null;
 }

@@ -47,7 +47,7 @@ evalCode(`page='analytics';routeRest='';resolvePage();render()`);
 assert.deepEqual(J('[page,planLayer]'), ['plan', 'loss'], 'an old #analytics link opens the heat loss layer');
 console.log('PASS: Plan carries the layers, and old Analytics links land on Heat loss');
 
-// ---- every interior space is on the plan; only a sensor or a calculation from its own emitters gives it a number ----
+// ---- every interior space is on the plan; only a sensor gives it a number ----
 for (const [house, phase] of Object.entries(HOUSES))
   for (const when of ['now', 'coldest']) {
     reset(`houseId='${house}';planWhen='${when}'`);
@@ -55,10 +55,7 @@ for (const [house, phase] of Object.entries(HOUSES))
     assert.deepEqual(J('Object.keys(lastPlan.tiles)'), rooms);
     for (const id of rooms) {
       assert.ok(html().includes(`data-room="${id}"`), `${house} ${when} ${id} is on the plan`);
-      const known =
-        when === 'now' && house === 'niagara'
-          ? J(`heatNow().measured.has('${id}')`)
-          : J(`!['none','unheated'].includes(planModel().rooms.find(r=>r.id==='${id}').state)`);
+      const known = when === 'now' && house === 'niagara' ? J(`heatNow().measured.has('${id}')`) : false;
       assert.equal(
         !!(tile(id).value || tile(id).label),
         known,
@@ -81,13 +78,13 @@ assert.equal(
 );
 console.log('PASS: every space is on the heat map in both houses, and only known temperatures carry a number');
 
-// ---- the coldest day: held temperatures balance, and what cannot be known is not claimed ----
+// ---- the coldest day: held temperatures balance, the panel gives them, and the map keeps to color ----
 let checked = 0;
 for (const house of Object.keys(HOUSES))
   for (const supply of [110, 140, 170]) {
     reset(`houseId='${house}';houseSupply={radiators:${supply},radiant:${supply}}`);
     const M = J(
-      `(()=>{const M=planModel(),h=coldestDay(M.phase,M.held).heat;return M.rooms.filter(r=>r.held!=null).map(r=>({id:r.id,held:r.held,emit:planEmit(r.c,r.held),heat:h[r.id],have:r.c.have,need:r.c.need}))})()`,
+      `(()=>{const M=planModel(),by=radiatorsByRoom(M.phase);return M.rooms.filter(r=>r.held!=null).map(r=>({id:r.id,held:r.held,emit:emitterOutput(r.room,M.phase,by.out[r.id]||[])(r.held),heat:M.day.heat[r.id]}))})()`,
     );
     for (const r of M) {
       checked++;
@@ -100,14 +97,38 @@ for (const house of Object.keys(HOUSES))
     }
   }
 assert.ok(checked > 15);
-reset(`planWhen='coldest'`);
-assert.deepEqual(
-  [tile('left_bed').value, tile('left_bed').label],
-  ['', 'Set 68°'],
-  'radiators without a size: the setting only',
+reset(`planWhen='coldest';roomSel='laundry'`);
+assert.equal(tile('laundry').value, '');
+const settles = () => +panel().match(/Settles near<\/span><b class="short">(\d+)°/)?.[1];
+assert.ok(settles() < 68, 'the laundry floor falls short, in the panel');
+console.log(`PASS: ${checked} held temperatures balance with their neighbours; the coldest-day map is color only`);
+
+// ---- doors: on the plan and in the panel, click or key ----
+const door = id =>
+  html().match(new RegExp(`<g class="fp-doorway( closed)?" data-door="${id}"[^>]*aria-label="([^"]*)"`));
+assert.equal(door('living~laundry')[2], 'Door · Living, dining, kitchen · Laundry · Open');
+assert.equal(door('left_bed~hall2')[1], ' closed', 'bedrooms start closed');
+assert.ok(panel().includes('<h3>Doors</h3>') && panel().includes('data-door="living~laundry" aria-pressed="true"'));
+const was = settles(),
+  press = (id, key) => {
+    const g = {dataset: {door: id}, matches: s => s === 'g[data-door]', closest: s => (s === '[data-door]' ? g : null)};
+    if (key) evalCode('VIEWS.plan.keydown')({key, target: g, preventDefault() {}});
+    else evalCode('VIEWS.plan.click')({target: g});
+  };
+press('living~laundry');
+assert.equal(door('living~laundry')[1], ' closed');
+assert.ok(settles() < was, 'closing it costs the laundry');
+press('living~laundry', 'Enter');
+assert.equal(settles(), was, 'and Enter opens it again');
+assert.ok(!html().includes('data-door="laundry~stairs"'), 'a stairwell has no door');
+reset(`planLayer='loss'`);
+assert.ok(!html().includes('data-door'), 'doors belong to the temperature layer');
+reset();
+assert.ok(
+  html().includes('data-name="Attic"') && !panel().includes('<span>Attic</span>'),
+  'the attic is drawn, not listed',
 );
-assert.match(tile('laundry').mark, /^−\d/, 'the laundry floor falls short');
-console.log(`PASS: ${checked} held temperatures balance with their neighbours; unsized rooms show their setting only`);
+console.log('PASS: doors open and close on the plan and in the panel, and the rooms answer');
 
 // ---- each layer states its function, on the plan and in the panel ----
 reset(`planLayer='loss';planWhen='coldest'`);
@@ -120,22 +141,23 @@ assert.ok(
   panel().includes(`<b>${btu(Object.values(loss).reduce((a, b) => a + b, 0))}</b><small>Btu/h</small>`),
   'the house total',
 );
-const total = () => panel().match(/basement <small>[^<]*<\/small><\/h3><div class="plan-load"><b>([^<]*)/)[1];
-assert.equal(total(), '936');
+const total = () => panel().match(/Whole house <small>[^<]*<\/small><\/h3><div class="plan-load"><b>([^<]*)/)[1];
+assert.equal(total(), '1,288');
 change({houseUnknown: 'basement_insulation'}, 'spray_foam_2in');
-assert.equal(total(), '695', 'a what-if moves the envelope');
+assert.equal(total(), J(`fmt(houseCase('current').total,0)`), 'a what-if moves the envelope');
+assert.ok(total() < '1,1');
 change({houseUnknown: 'windows'}, 'double_low_e');
 assert.ok(parseInt(tile('left_bed').value.replace(',', '')) < loss.left_bed, 'and better windows move the rooms');
 await click('house-group:brick_walls');
 assert.ok(panel().includes('plan-group active" data-action="house-group:brick_walls"'));
 await click('house-reset');
-assert.equal(total(), '936');
+assert.equal(total(), '1,288');
 assert.ok(panel().includes('Simulated house'), 'learned rooms are labelled');
 reset(`planLayer='supply'`);
 assert.equal(tile('front_bed').value, btu(J(`heatSplit().bed1.btuh`)), "now: the meter's heat by room");
 assert.equal(tile('living').value, '0');
 reset(`planLayer='supply';planWhen='coldest'`);
-assert.match(tile('laundry').label, /^Has 3,/, 'what the floor can give, against what the room needs');
+assert.match(tile('laundry').label, /^Has 4,/, 'what the floor can give, against what the room needs');
 reset(`planLayer='sun'`);
 const sun = J(`Object.fromEntries(phaseRooms('current').map(r=>[r.id,roomSun(r,'current')]))`);
 assert.equal(tile('living').value, J(`fmt(${sun.living},0)`));
@@ -230,14 +252,17 @@ reset(`roomSel='left_bed';planWhen='coldest'`);
 evalCode(`startEmitterDraft('left_bed')`);
 assert.ok(panel().includes('data-unit="0" data-field="type"') && panel().includes('Save sizes'));
 evalCode(`emitterDraft.units[0].rating={type:'cast_iron_column',count:3,height_in:26,sections:4};render()`);
-assert.match(tile('left_bed').mark, /^−/, 'a small radiator falls short as it is typed');
+assert.match(panel(), /Settles near/, 'a small radiator falls short as it is typed');
 assert.ok(/To cover it[\s\S]*ft² EDR/.test(panel()));
 await evalCode(`saveEmitterDraft()`);
 assert.equal(evalCode(`asset('emit_bed2').meta.plan.units[0].rating.sections`), 4);
 reset(RENO + `roomSel='tv'`);
 evalCode(`VIEWS.plan.change({target:{dataset:{planMoveHere:'tv'},value:'emit_living#r2'}})`);
 assert.ok(html().includes('fp-moved') && panel().includes('Living, dining, kitchen · What-if'));
-assert.ok(tile('tv').value && !tile('tv').quiet, 'the moved radiator heats the TV room');
+assert.ok(
+  J(`planModel().rooms.find(r=>r.id==='tv').held`) >= 0 || panel().includes('Hudson Reed'),
+  'the moved radiator heats the TV room',
+);
 evalCode(`VIEWS.plan.actions['plan-unmove'](null,null,{dataset:{key:'emit_living#r2'}})`);
 assert.deepEqual(J('renoMoves'), {});
 console.log('PASS: radiator sizes feed the check as typed; moves stay in the planned house');

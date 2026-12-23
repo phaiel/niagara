@@ -1,9 +1,14 @@
 // HeatFlow: steady heat flow through the house, on a grid of cells over both floors.
 //
-// Each cell trades heat with the cells beside it (freely inside a room, less through a doorway, little through a wall),
-// with the cell above or below it, and with outdoors through the walls, windows, ceiling and air leakage it touches.
-// Radiators and floors put heat in. The balance of every cell is one linear equation, so the house is one symmetric
-// system: factored once (banded Cholesky, since cells only touch their neighbours), then cheap to solve for any heat.
+// Each cell trades heat with the cells beside it (freely inside a room, little through a wall), with the cell above or
+// below it, and with outdoors through the walls, windows, ceiling and air leakage it touches. Radiators and floors put
+// heat in. The balance of every cell is one linear equation, so the house with its doors closed is one symmetric system:
+// factored once (banded Cholesky, since cells only touch their neighbours), then cheap to solve for any heat.
+//
+// An open doorway carries far more, and more than in proportion: warm air leaves at the top while cold air returns at the
+// bottom, and the heat they carry grows with the temperature difference to the power 1.5. So each doorway is a heat flow
+// of its own on top of the factored house, found together with the heat of the rooms in a few small solves. That makes
+// opening or closing a door instant.
 //
 // Readings set the level. Each one fixes a temperature, at the sensor's own cell when its place is known and as the
 // room's average when it is not, and the heat that holds it there is solved for. Everything else follows from the balance.
@@ -12,6 +17,10 @@
 const HeatFlow = (() => {
   const OPEN = '0',
     PARTITION = '1',
+    // Two-way buoyant flow through a doorway (Brown and Solvason): Q = Cd/3 · ρcp · W · H^1.5 · √(g/T) · ΔT^1.5, which is
+    // this many Btu/h for Cd in ft and °F, with air near 68 °F.
+    AIRFLOW = 5.33,
+    START_F = 1, // the difference a doorway is first assumed to have
     MARKS = '0123456789abcdefghijklmnopqrstuvwxyz';
 
   // grid: heat_grid from the house snapshot. rooms: [{id, height_ft, stairs, spread: {part: UA}}] in the grid's order.
@@ -43,7 +52,7 @@ const HeatFlow = (() => {
     // Between cells on one floor.
     const beside = (a, b, wall) => {
       const same = nodes[a].room === nodes[b].room;
-      if (wall === OPEN) return same ? S.mixing_btuh_per_f : S.doorway_btuh_per_ft_f * cell;
+      if (wall === OPEN) return S.mixing_btuh_per_f;
       // An outer wall between two rooms is one of the losses, with its own UA.
       return wall === PARTITION || same ? S.partition_u * rooms[nodes[a].room].height_ft * cell : 0;
     };
@@ -54,8 +63,7 @@ const HeatFlow = (() => {
       if (right >= 0) links.push([k, right, beside(k, right, g.right[c.j][c.i])]);
       if (back >= 0) links.push([k, back, beside(k, back, g.back[c.j][c.i])]);
       const above = at(levels[levels.indexOf(c.l) + 1], c.i, c.j);
-      if (above >= 0)
-        links.push([k, above, (rooms[nodes[above].room].stairs ? S.stairs_btuh_per_ft2_f : S.floor_u) * cell * cell]);
+      if (above >= 0) links.push([k, above, S.floor_u * cell * cell]);
     });
 
     // The cells of a room along one of its sides, between two positions on that wall.
@@ -95,7 +103,7 @@ const HeatFlow = (() => {
     });
 
     const solve = factor(n, links, sinks),
-      mean = (field, room) => cellsOf[room].reduce((a, k) => a + field[k], 0) / cellsOf[room].length,
+      mean = (field, cells) => cells.reduce((a, k) => a + field[k], 0) / cells.length,
       responses = new Map();
 
     // Where one Btu/h of a room's heat arrives. radiators: [{side, u0, u1, share}]; panels: rectangles of warm floor.
@@ -121,8 +129,7 @@ const HeatFlow = (() => {
     function response(room, source) {
       const key = room + JSON.stringify(source ?? {});
       if (!responses.has(key)) {
-        const field = solve(pattern(room, source ?? {}));
-        responses.set(key, {field, means: rooms.map((_, r) => (cellsOf[r].length ? mean(field, r) : 0))});
+        responses.set(key, solve(pattern(room, source ?? {})));
       }
       return responses.get(key);
     }
@@ -133,36 +140,116 @@ const HeatFlow = (() => {
         Math.hypot(grid.x0_ft + (nodes[k].i + 0.5) * cell - x, grid.d0_ft + (nodes[k].j + 0.5) * cell - d);
       return cellsOf[room].reduce((best, k) => (away(k) < away(best) ? k : best));
     }
-    // targets: [{room: id, temp, source, at: {x, d} or null}]. Returns the temperature of every cell, each room's
-    // average, and the heat each target room needs to stay there. Two readings in one cell count once.
-    function steady(targets, outdoor) {
+    // ---- doorways, and the stairwell ----
+    // Each trades heat between the cells on its two sides, evenly along its width.
+    const doorways = grid.doorways.map(o => {
+      const sides = [[], []];
+      for (let n = 0; n < o.count; n++) {
+        const [i, j] = o.axis === 'right' ? [o.across, o.start + n] : [o.start + n, o.across];
+        sides[0].push(at(String(o.level), i, j));
+        sides[1].push(o.axis === 'right' ? at(String(o.level), i + 1, j) : at(String(o.level), i, j + 1));
+      }
+      return {id: o.rooms.join('~'), rooms: o.rooms, width: o.width_ft, sides, line_ft: o.line_ft, level: o.level};
+    });
+    rooms.forEach((r, i) => {
+      if (!r.stairs) return;
+      const below = cellsOf[i].map(k => at(levels[levels.indexOf(level[i]) - 1], nodes[k].i, nodes[k].j)),
+        pairs = cellsOf[i].map((k, n) => [below[n], k]).filter(([b]) => b >= 0),
+        foot = rooms[nodes[pairs[0][0]].room].id;
+      // Warm air climbs a stairwell. When the air above is the warmer, it stays there.
+      const sides = [pairs.map(x => x[0]), pairs.map(x => x[1])];
+      doorways.push({id: foot + '~' + r.id, rooms: [foot, r.id], width: S.stairs_width_ft, sides, upward: true});
+    });
+    for (const o of doorways) {
+      o.strength = AIRFLOW * S.opening_discharge * o.width * S.opening_height_ft ** 1.5;
+      o.drop = field => mean(field, o.sides[0]) - mean(field, o.sides[1]);
+    }
+    // The temperature change everywhere from one Btu/h carried through a doorway, first side to second.
+    const carried = o => {
+      if (!o.field) {
+        const p = new Float64Array(n);
+        for (const k of o.sides[0]) p[k] -= 1 / o.sides[0].length;
+        for (const k of o.sides[1]) p[k] += 1 / o.sides[1].length;
+        o.field = solve(p);
+      }
+      return o.field;
+    };
+
+    // targets: [{room: id, temp, source, at: {x, d} or null, most: (°F) → Btu/h or null}]. Each holds its room at a
+    // temperature, unless `most`, the heat its emitters can give at a room temperature, is not enough; then the room
+    // settles where that heat meets what the house draws from it. closed: doorway ids.
+    // Returns the temperature of every cell, each room's average, the heat into each target room, which rooms fall short,
+    // and the heat through each doorway. A closed door still leaks a little.
+    function steady(targets, outdoor, closed = []) {
       const t = [];
       for (const x of targets) {
         const i = byId[x.room];
         if (!cellsOf[i]?.length) continue;
         const spot = x.at ? cellAt(i, x.at) : null;
-        if (!t.some(y => y.i === i && y.spot === spot)) t.push({...x, i, spot});
+        // Two readings in one cell count once.
+        if (t.some(y => y.i === i && y.spot === spot)) continue;
+        const read = f => (spot === null ? mean(f, cellsOf[i]) : f[spot]);
+        t.push({...x, i, read, short: false, now: x.temp, field: response(i, x.source)});
       }
-      const r = t.map(x => response(x.i, x.source)),
-        heat = dense(
-          t.map(x => r.map(y => (x.spot === null ? y.means[x.i] : y.field[x.spot]))),
-          t.map(x => x.temp - outdoor),
-        ),
-        field = new Float64Array(n).fill(outdoor);
-      heat.forEach((q, m) => {
-        const f = r[m].field;
-        for (let k = 0; k < n; k++) field[k] += q * f[k];
+      const open = doorways.map(o => ({o, shut: closed.includes(o.id), field: carried(o), drop: START_F}));
+      const unknowns = [...t, ...open],
+        reads = t.map(x => unknowns.map(u => x.read(u.field))),
+        drops = open.map(x => unknowns.map(u => x.o.drop(u.field)));
+      let heat = [];
+      for (let step = 0; step < S.solve_steps; step++) {
+        const rows = [],
+          known = [];
+        t.forEach((x, m) => {
+          if (!x.short) {
+            rows.push(reads[m]);
+            known.push(x.temp - outdoor);
+            return;
+          }
+          // Its heat follows the room: a straight line through the emitters' output here and a degree warmer.
+          const slope = x.most(x.now + 1) - x.most(x.now);
+          rows.push(unknowns.map((_, u) => (u === m ? 1 : 0) - slope * reads[m][u]));
+          known.push(x.most(x.now) - slope * (x.now - outdoor));
+        });
+        open.forEach((x, m) => {
+          const uphill = x.o.upward && x.drop < 0,
+            g = x.shut ? S.closed_door_btuh_per_f : uphill ? 0 : x.o.strength * Math.sqrt(Math.abs(x.drop));
+          rows.push(unknowns.map((_, u) => (u === t.length + m ? 1 : 0) - g * drops[m][u]));
+          known.push(0);
+        });
+        heat = dense(rows, known);
+        const sum = row => row.reduce((a, v, u) => a + v * heat[u], 0);
+        let moved = 0;
+        t.forEach((x, m) => {
+          const here = outdoor + sum(reads[m]),
+            short = !!x.most && (x.short ? here < x.temp : heat[m] > x.most(x.temp));
+          moved = Math.max(moved, Math.abs(here - x.now), short === x.short ? 0 : Infinity);
+          x.short = short;
+          x.now = short ? here : x.temp;
+        });
+        // Halfway each time: the flow and the difference that drives it pull against each other.
+        open.forEach((x, m) => {
+          const next = (x.drop + sum(drops[m])) / 2;
+          moved = Math.max(moved, Math.abs(next - x.drop));
+          x.drop = next;
+        });
+        if (moved < S.solve_tolerance_f) break;
+      }
+      const field = new Float64Array(n).fill(outdoor);
+      unknowns.forEach((u, m) => {
+        for (let k = 0; k < n; k++) field[k] += heat[m] * u.field[k];
       });
       return {
         field,
         outdoor,
         heat: t.reduce((sum, x, m) => ({...sum, [x.room]: (sum[x.room] || 0) + heat[m]}), {}),
-        means: Object.fromEntries(rooms.map((x, i) => [x.id, cellsOf[i].length ? mean(field, i) : null])),
+        short: t.filter(x => x.short).map(x => x.room),
+        means: Object.fromEntries(rooms.map((x, i) => [x.id, cellsOf[i].length ? mean(field, cellsOf[i]) : null])),
+        doors: open.map((x, m) => ({id: x.o.id, rooms: x.o.rooms, btuh: heat[t.length + m]})),
       };
     }
 
     // Where each room's heat goes: {room: {out: {part: Btu/h}, to: {room: Btu/h}}}; a negative flow comes in.
-    function flows({field, outdoor}) {
+    function flows({field, outdoor, doors}) {
       const out = Object.fromEntries(rooms.map(r => [r.id, {out: {}, to: {}}])),
         id = k => rooms[nodes[k].room].id,
         add = (o, key, v) => (o[key] = (o[key] || 0) + v);
@@ -172,6 +259,13 @@ const HeatFlow = (() => {
         const q = g * (field[a] - field[b]);
         add(out[id(a)].to, id(b), q);
         add(out[id(b)].to, id(a), -q);
+      }
+      for (const {
+        rooms: [a, b],
+        btuh,
+      } of doors) {
+        add(out[a].to, b, btuh);
+        add(out[b].to, a, -btuh);
       }
       return out;
     }
@@ -205,7 +299,7 @@ const HeatFlow = (() => {
       return {href: bitmap(rgb, nx, nd), x: grid.x0_ft, d: grid.d0_ft, width: nx * cell, depth: nd * cell};
     }
     const read = (field, room, at) => field[cellAt(byId[room], at)];
-    return {rooms, level, cells: n, steady, flows, image, read, range: field => [min(field), max(field)]};
+    return {rooms, level, cells: n, doorways, steady, flows, image, read, range: field => [min(field), max(field)]};
   }
 
   const min = a => a.reduce((x, y) => Math.min(x, y), Infinity),

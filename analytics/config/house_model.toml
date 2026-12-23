@@ -26,10 +26,13 @@ windows = "double_clear"
 basement_insulation = "none"          # set to "spray_foam_2in" or "spray_foam_2in_rockwool_2x4" to model the work
 foundation_wall = "concrete_block_8in"
 basement_depth_ft = "model_stair"
+attic = "vented"                      # not inspected
+ceiling_insulation = "r10"            # not inspected
 
 [films]                               # surface resistances (ASHRAE Handbook of Fundamentals, ch. 26)
 outside_r = 0.17                      # 15 mph winter wind
 inside_r = 0.68                       # still air, heat flowing sideways
+upward_r = 0.61                       # still air, heat flowing up: both faces of a ceiling, and under the roof
 
 [layers]
 # R of every wall layer named in wall-layers.json or in the basement's layer lists. A material gives r_per_inch (the thickness comes from the
@@ -49,6 +52,16 @@ inside_r = 0.68                       # still air, heat flowing sideways
 "Hollow concrete block" = { r = 1.11 }                 # 8″ normal-weight block, cores empty
 "Poured concrete" = { r_per_inch = 0.08 }
 "Foundation brick" = { r_per_inch = 0.20 }
+"Roof boards" = { r_per_inch = 1.25 }
+"Asphalt shingles" = { r = 0.44 }
+
+[heat_capacity_btu_per_ft3_f]         # density × specific heat (ASHRAE Fundamentals material table); a layer not listed
+"Outer brick wythe" = 22.8            # stores next to nothing. Used for how long a wall holds sun back.
+"Mortar joint" = 23.2
+"Inner brick wythe" = 22.8
+"Drywall" = 13.0
+"Siding" = 9.8
+"Sheathing" = 9.9
 
 [framing]                             # parallel-path method (ASHRAE Fundamentals ch. 27)
 fraction = 0.25                       # share of a framed wall that is studs, plates and headers
@@ -65,6 +78,17 @@ single = { u = 0.89, shgc = 0.64 }
 single_with_storm = { u = 0.50, shgc = 0.56 }
 double_clear = { u = 0.49, shgc = 0.56 }
 double_low_e = { u = 0.30, shgc = 0.35 }
+
+[unknowns.attic]                      # where the insulation is, and outdoor air through the attic per ft² of ceiling
+vented = { insulated = "ceiling", vent_cfm_per_ft2 = 0.1 }      # ASHRAE's natural-ventilation case
+unvented = { insulated = "ceiling", vent_cfm_per_ft2 = 0.0 }
+conditioned = { insulated = "roof", vent_cfm_per_ft2 = 0.0 }    # insulated at the rafters: a cathedral ceiling
+
+[unknowns.ceiling_insulation]         # R of what lies on the ceilings and behind the knee walls
+none = 0.0
+r10 = 10.0
+r19 = 19.0
+r30 = 30.0
 
 [unknowns.basement_insulation]       # layers added on the inside of the foundation walls, grade strip included
 none = []
@@ -91,6 +115,34 @@ u = 0.40                              # 1¾″ solid wood, no storm door
 glazed_fraction = 0.75                # glass share of a rough opening; the rest is sash and frame
 incidence_b = 0.05                    # ASHRAE incidence-angle coefficient for the glass (pvlib.iam.ashrae)
 
+[ceiling]
+# The ceilings under the attic, and the knee walls where a second-floor room is narrower than the house. Areas come from
+# the room plan: a second-floor room's whole ceiling, and the part of a first-floor room with no room above it.
+lining = [{ layer = "Drywall", inches = 0.5 }]
+insulation_r = { renovated = 30.0 }   # planned; a phase not listed takes [scenario] ceiling_insulation
+
+[roof]
+layers = [{ layer = "Roof boards", inches = 0.75 }, { layer = "Asphalt shingles", inches = 0.25 }]
+panel_share = { current = 0.0, renovated = 0.0 }   # share of the roof under solar panels, which take its sun
+long_wave_f = 7.0                     # what a roof loses to the sky, in °F of sol-air temperature (ASHRAE)
+
+[absorptance]                         # share of sunlight each surface takes in
+masonry = 0.63                        # red brick (ASHRAE)
+wood = 0.6                            # painted siding of unknown color (ASHRAE Standard 140's default)
+roof = 0.85                           # medium-colored asphalt shingles (ASHRAE residential table)
+
+[air_leakage]
+# Outdoor air through the house at design conditions, the basement included. Until a blower-door test, an assumed rate.
+# Manual J's winter table for 2,001 to 3,000 ft² runs 0.11 tight, 0.32 average, 0.49 semi-loose, 0.66 loose.
+assumed_ach = { current = 0.6, renovated = 0.35 }
+# A test result replaces the assumption for its phase:  blower_door = { current = { cfm50 = 4000, date = "2027-01-15" } }
+blower_door = {}
+flow_exponent = 0.65                  # flow through cracks grows with pressure to this power
+# ASHRAE's basic model (Sherman and Grimsrud), two stories: L/s per cm² of leakage area at 4 Pa, squared.
+stack_coefficient = 0.000290
+wind_coefficient = 0.000137           # shelter class 4: a city street, the neighbors about one house height away
+design_wind_mph = 15.0                # the winter wind the outside film stands for
+
 [sunroom]
 # The enclosed front porch: unheated now, heated after the renovation. Its plan in model feet, measured from
 # the left wall and from the street face; the tests check these against the model's siding.
@@ -99,9 +151,9 @@ right_ft = 28.0
 depth_ft = 8.833
 ceiling_ft = 8.0
 heated = { current = false, renovated = true }
-roof_u = { current = 0.30, renovated = 0.035 }            # uninsulated porch roof now; R-30 after (assumed)
+roof_u = 0.30                         # uninsulated porch roof. Once the room is heated, its ceiling is one of the house's
 floor_u = { current = 0.30, renovated = 0.05 }            # over the porch void now; R-19 after (assumed)
-air_changes_per_hour = { current = 1.5, renovated = 0.5 }
+air_changes_per_hour = 1.5            # while unheated; heated, its air is part of the house's
 
 [basement]
 # The export has the foundation only from grade up. The basement is modelled under the brick shell and inside the
@@ -110,6 +162,7 @@ air_changes_per_hour = { current = 1.5, renovated = 0.5 }
 # and the first floor, an ordinary wall. Surface resistances are ISO's, in SI units.
 floor = [{ layer = "Poured concrete", inches = 4.0 }]   # uninsulated slab
 ground_conductivity_w_per_m_k = 1.5   # clay or silt (ISO 13370: clay/silt 1.5, sand/gravel 2.0, rock 3.5)
+floor_framing_ft = 0.75               # first-floor framing over the basement, as modelled
 inside_r_wall_m2k_per_w = 0.13
 inside_r_floor_m2k_per_w = 0.17
 outside_r_m2k_per_w = 0.04
@@ -120,7 +173,8 @@ outside_r_m2k_per_w = 0.04
 points_per_side = 4                   # sample points across each window, per side
 azimuth_step_deg = 5.0
 altitude_step_deg = 2.5
-surface_offset_m = 0.02               # rays start just outside the glass
+surface_offset_m = 0.02               # rays start just outside the surface
+surface_points = 80                   # sample points on each wall and roof plane
 include_surroundings = true
 surroundings = "surroundings.json"    # in model_dir: county building footprints within 60 m
 # Neighbours become gabled boxes on their footprint rectangle, ridge along the long side, with eave and ridge

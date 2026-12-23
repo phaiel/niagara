@@ -13,28 +13,14 @@ const planBtu=v=>amount(v,'BTU/h',null,true);
 const planNeedText=n=>n==null?NONE:n===Infinity?'> '+degrees(planRange()[1]):degrees(n);
 
 // ---- the numbers ----
-// Output of a room's emitters, Btu/h, at the design supply (the check's mean water) with the room at roomF.
-function planEmit(c,roomF){if(c.radiant)return radiantFlux(c.radiant.p,c.mean,roomF)*c.warm;
- return c.rads.reduce((a,x)=>a+(radiatorOutput(x.unit.rating,c.mean,roomF)||0),0)}
-// The temperature each room with sized emitters holds on the coldest day: where their output meets the heat the house
-// draws from the room, neighbours included; the indoor design temperature itself where the emitters cover it. The heat
-// each room needs is linear in every room's temperature, so its slopes are measured once; then the rooms are balanced in
-// turn until none moves, since one room's shortfall is its neighbour's load.
-function planHeld(phase,checks){const d=hEnv().design,V=planView(),sized=checks.filter(c=>c.need!=null&&c.rated&&(c.radiant||c.rads.length));if(!sized.some(c=>c.have<c.need))return {};
- const T=Object.fromEntries(sized.map(c=>[c.room.id,d.indoor_f])),base=coldestDay(phase,T).heat,slope=Object.fromEntries(sized.map(c=>{const id=c.room.id,h=coldestDay(phase,{...T,[id]:T[id]+1}).heat;return [id,Object.fromEntries(sized.map(x=>[x.room.id,h[x.room.id]-base[x.room.id]]))]}));
- for(let i=0;i<V.held_steps;i++){let moved=0;
-  for(const c of sized){const id=c.room.id,rest=sized.reduce((q,x)=>x===c?q:q+slope[x.room.id][id]*(T[x.room.id]-d.indoor_f),base[id]),spare=t=>planEmit(c,t)-rest-slope[id][id]*(t-d.indoor_f);let lo=d.outdoor_f,hi=d.indoor_f;
-   if(spare(hi)>=0)lo=hi;else while(hi-lo>V.held_tolerance_f/2){const m=(lo+hi)/2;if(spare(m)>=0)lo=m;else hi=m}
-   moved=Math.max(moved,Math.abs(lo-T[id]));T[id]=lo}
-  if(moved<V.held_tolerance_f)break}
- return Object.fromEntries(Object.entries(T).filter(([,t])=>t<d.indoor_f))}
 // One room as Plan shows it: its state, the temperature it holds (shown as a whole degree; a short room never shows the
-// indoor temperature) and the supply it needs (whole degree, rounded up; Infinity when no supply in range covers it).
-function planRoom(c,temps){const Tin=hEnv().design.indoor_f,held=['ok','tight','short'].includes(c.status)?temps[c.room.id]??Tin:null,state=c.status==='ok'||c.status==='tight'?'holds':c.status;
+// indoor temperature) and the supply it needs (whole degree, rounded up; Infinity when no supply in range covers it). A room short of heat may still hold with help
+// from its neighbours through an open door.
+function planRoom(c,day){const Tin=hEnv().design.indoor_f,sized=['ok','tight','short'].includes(c.status),held=!sized?null:day.short.includes(c.room.id)?day.means[c.room.id]:Tin,state=!sized?c.status:Math.round(held)<Math.round(Tin)?'short':'holds';
  const shown=held==null?null:held>=Tin?Math.round(Tin):Math.min(Math.ceil(Tin)-1,Math.round(held));
  return {c,room:c.room,id:c.room.id,state,held,shown,need:c.minSupply==null?null:c.minSupply===Infinity?Infinity:Math.ceil(c.minSupply)}}
-function planModel(phase=planPhase()){const ck=phaseChecks(phase),held=planHeld(phase,ck.checks),rooms=ck.checks.map(c=>planRoom(c,held)),heated=rooms.filter(r=>r.state!=='unheated'),by=s=>heated.filter(r=>r.state===s);
- return {phase,held,rooms,spare:ck.spare,heated,counts:{holds:by('holds'),short:by('short'),none:by('none'),unrated:by('unrated')},need:circuitNeeds(ck.checks)}}
+function planModel(phase=planPhase()){const ck=phaseChecks(phase),day=coldestDay(phase,true),rooms=ck.checks.map(c=>planRoom(c,day)),heated=rooms.filter(r=>r.state!=='unheated'),by=s=>heated.filter(r=>r.state===s);
+ return {phase,day,rooms,spare:ck.spare,heated,counts:{holds:by('holds'),short:by('short'),none:by('none'),unrated:by('unrated')},need:circuitNeeds(ck.checks)}}
 // Supplies move in config steps within the config range; Use rounds the lowest that works up to the next step.
 // What it takes to cover a room at the design supply: the EDR still missing and one section size from config.
 function planCover(r){const c=r.c;if(!['short','none'].includes(r.state)||c.need==null)return null;const E=lib().emitters,V=planView().cover_with,t=E.types[V.type],Tin=hEnv().design.indoor_f;
@@ -58,19 +44,19 @@ function planBar(C){const layer=layerNow();
   (layer.solid?'<span class="plan-end">'+segment([['plan','Plan'],['solid','3D']],planSolid?'solid':'plan','plan-shape')+'</span>':'')+'</div>'}
 function planStage(M,C){const layer=layerNow();if(layer.solid&&planSolid)return solidStage();const sel=roomSel&&M.rooms.some(r=>r.id===roomSel)?roomSel:null,byId=Object.fromEntries(M.rooms.map(r=>[r.id,r])),part=f=>f&&(level=>f(level,C));
  const hot=r=>layer.timed&&(C.when==='coldest'||r.zone&&roomNow(zone(r.zone)).valve===true)?'hot':'cold';
- return '<div class="plan-stage'+(sensorPlacing?' placing':'')+'" data-phase="'+esc(M.phase)+'">'+FloorPlan.svg(M.phase,{tile:r=>({fill:'none',...layer.tile(byId[r.id],C),title:planTitle(byId[r.id],C)}),renderUnder:part(layer.under),renderOver:part(layer.over),renderMarks:part(layer.marks),radiators:hot,selectedId:sel,placing:!!sensorPlacing,stack:FloorPlan.narrow()})+scaleHtml(layer.scale(C),layer)+'</div>'}
+ return '<div class="plan-stage'+(sensorPlacing?' placing':'')+'" data-phase="'+esc(M.phase)+'">'+FloorPlan.svg(M.phase,{tile:r=>r.attic?{fill:'none',inert:true}:({fill:'none',...layer.tile(byId[r.id],C),title:planTitle(byId[r.id],C)}),renderUnder:part(layer.under),renderOver:part(layer.over),renderMarks:part(layer.marks),radiators:hot,selectedId:sel,placing:!!sensorPlacing,stack:FloorPlan.narrow()})+scaleHtml(layer.scale(C),layer)+'</div>'}
 // ---- the side panel ----
 // Two numbers head the panel. Now: the room and its setting. Coldest day: what it holds and the water it needs. A space
 // with no sensor and no emitter has neither.
 function planAnswer(r,C){const cells=planCells(r,C);return cells&&'<div class="plan-answer">'+cells+'</div>'}
 function planCells(r,C){const cell=(k,v,note,cls='')=>'<div><span>'+esc(k)+'</span><b class="'+esc(cls)+'">'+esc(v)+'</b>'+(note?'<small>'+esc(note)+'</small>':'')+'</div>',z=r.room.zone&&zone(r.room.zone);
  if(C.when==='now'){const measured=C.s.measured.has(r.id),sp=z?val(zoneSignal(z,'setpoint')):null;return (measured?cell('Temperature',roomTemp(C.s.measured.get(r.id)),'Measured'):'')+(sp==null?'':cell('Set',degrees(sp)))}
- if(r.state==='holds'||r.state==='short')return cell('Holds',degrees(r.shown),'Calculated',r.state)+cell('Needs',planNeedText(r.need),'water');
+ if(r.state==='holds'||r.state==='short')return cell(r.state==='short'?'Settles near':'Holds',degrees(r.shown),'Calculated',r.state)+cell('Needs',planNeedText(r.need),'water');
  if(r.state==='unrated')return cell('Holds',NONE,'Set '+degrees(hEnv().design.indoor_f))+cell('Needs',NONE);
  return ''}
 function planRoomPanel(r,M,C){const renovation=M.phase!==installedPhase();
  return '<div class="plan-panel-head"><div><h2>'+esc(roomName(r.room))+'</h2><span>'+esc(FLOOR_NAMES[r.room.level]||'')+'</span></div><button class="icon-btn" data-action="plan-close" aria-label="Close">'+icon('close')+'</button></div>'+planAnswer(r,C)+
-  flowSection(r,C)+(r.room.heated===false?'':planEmitters(r,M)+planCoverSec(r))+sunSection(r,C)+rateSection(r,C)+(renovation&&r.room.heated!==false?planMoveHere(r,M):'')}
+  flowSection(r,C)+doorSection(r,C)+(r.room.heated===false?'':planEmitters(r,M)+planCoverSec(r))+sunSection(r,C)+rateSection(r,C)+(renovation&&r.room.heated!==false?planMoveHere(r,M):'')}
 function planEmitters(r,M){const c=r.c,Tin=hEnv().design.indoor_f,tr=roomById(r.id,installedPhase()),em=tr?.zone?zoneEmitter(tr.zone):null,editing=!!em&&emitterDraft?.emitter===em.id&&emitterDraft.room===r.id;
  const canEdit=!!em&&(M.phase===installedPhase()||r.room.emitters==='zone');let body='';
  if(editing&&emitterDraft.radiant){const p=emitterRadiant(em);body='<div class="plan-emit"><div class="plan-emit-head"><b>'+esc(p.label)+'</b></div><div class="rating-form">'+[['cover_r','Cover R',p.cover_r],['coverage','Heated share',p.coverage],['max_floor_f','Surface limit, °F',p.max_floor_f]].map(([f,l,v])=>'<label class="house-field"><span>'+esc(l)+'</span><input type="number" step="any" min="0" data-radiant="'+esc(f)+'" value="'+esc(v)+'"></label>').join('')+'</div></div>'}
@@ -112,6 +98,7 @@ VIEWS.plan={snapshots:['house','envelope'],
  drawer(over,app){over.innerHTML='';app?.classList.remove('inspecting');const p=$('.plan-panel');if(p&&planLast&&planSolid)p.innerHTML=selected?.startsWith('el:')?surfacePanel(selected.slice(3),planLast.C):planHousePanel(planLast.M,planLast.C)},
  click(e){const t=e.target;if(placing&&emitterDraft&&t.closest?.('svg.fp'))return false;
   if(sensorPlacing&&t.closest?.('svg.fp')){const q=FloorPlan.point(e);if(q)placeSensor(q);return true}
+  const door=t.closest?.('[data-door]');if(door){const id=door.dataset.door,phase=planPhase();setDoor(phase,id,!closedIn(phase).includes(id));render();return true}
   const room=t.closest?.('[data-plan-room]')||t.closest?.('.plan-stage [data-room]');
   if(room){planSelect(room.dataset.planRoom||room.dataset.room);return true}
   if(t.closest?.('.plan-stage')&&!t.closest('button,input,select,a,label')){if(roomSel)planSelect(null);return true}
@@ -132,6 +119,7 @@ VIEWS.plan={snapshots:['house','envelope'],
   if(e.key==='Escape'&&sensorPlacing){sensorPlacing=null;render();return true}
   if(e.key==='Escape'&&selected?.startsWith('el:')&&!modalOpen){selected=null;render();return true}
   if(e.key==='Escape'&&!placing&&!emitterDraft&&!modalOpen){if(roomSel){planSelect(null);return true}return false}
+  if((e.key==='Enter'||e.key===' ')&&t.matches?.('g[data-door]')){e.preventDefault();const id=t.dataset.door,phase=planPhase();setDoor(phase,id,!closedIn(phase).includes(id));render();return true}
   if((e.key==='Enter'||e.key===' ')&&t.matches?.('tr[data-plan-room]')){e.preventDefault();planSelect(t.dataset.planRoom);return true}
   return false},
  hover(e,entering){const card=$('.plan-hover');if(!card||!planLast)return;const el=e.target.closest?.('.plan-stage [data-room]');

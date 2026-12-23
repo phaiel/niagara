@@ -47,6 +47,47 @@ svg.fp {
 .fp-sensor {
   pointer-events: none;
 }
+/* On the heat map the heat is the figure and the walls are the ground. */
+.fp-heat .fp-partition,
+.fp-heat .fp-drawn,
+.fp-heat .fp-bound {
+  opacity: 0.55;
+}
+.fp-heat .fp-fixture,
+.fp-heat .fp-stairs {
+  opacity: 0.6;
+}
+.fp-heat .fp-name {
+  fill: var(--ink);
+}
+.fp-doorway {
+  cursor: pointer;
+  outline: none;
+}
+.fp-doorhit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 1.6;
+}
+.fp-leaf,
+.fp-swing {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 0.12;
+}
+.fp-swing {
+  stroke-width: 0.06;
+  opacity: 0.6;
+}
+.fp-doorway.closed .fp-leaf {
+  stroke: var(--ink);
+  stroke-width: 0.36;
+}
+.fp-doorway:hover .fp-leaf,
+.fp-doorway:focus-visible .fp-leaf {
+  stroke: var(--accent);
+  stroke-width: 0.36;
+}
 .fp-sensor circle {
   fill: var(--paper);
   stroke: var(--ink);

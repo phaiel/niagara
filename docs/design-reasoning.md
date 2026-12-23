@@ -205,10 +205,10 @@ Analytics was a page beside Plan that answered the same questions about the same
 
 | Layer | Each room shows | On the walls | Now and coldest day |
 | --- | --- | --- | --- |
-| Temperature | The reading, or on the coldest day what its emitters hold; a space with no sensor shows its color only | Sensors at their places | Both |
+| Temperature | The reading, where there is a sensor; everything else is color | Sensors at their places, and the doors, which open and close with a click | Both |
 | Heat loss | Btu/h out through its walls, windows, air and ceiling | Each wall and window by Btu/h·ft² | Both |
 | Heat supply | Now: the meter's heat. Coldest day: what it needs, and what its emitters can give | | Both |
-| Sun | January kWh through its windows | Each window by kWh/ft² | January |
+| Sun | January kWh through its windows, walls and ceiling | Each window and wall by kWh/ft² | January |
 
 Heat loss and Sun also open on the 3D house. A room's panel lists where its heat comes from and where it goes, and the two sides are equal.
 
@@ -216,11 +216,15 @@ Heat loss and Sun also open on the 3D house. A room's panel lists where its heat
 
 Both floors are a grid of 6-inch cells. Each cell trades heat with the cells beside, above and below it, and with outdoors through the walls, windows, ceiling and air leakage it touches. That is one linear system per house (about 8,000 cells), solved directly in the page in well under a second.
 
+This is a zonal model: between one temperature per room, which hides the gradients, and full airflow simulation, which is far too slow for a page and needs inputs nobody has.
+
 - **Readings set the level.** A sensor with a place fixes the temperature at that spot; a thermostat without one fixes the room's average.
 - **Emitters shape the gradient.** While a valve is open the heat starts at the radiators or the floor panels. Otherwise it is heat stored in the room.
 - **The learner refines it.** Once it publishes a room's heat loss from live readings, that replaces the figure from the drawings.
-- **Assumed, until sensors tune them:** how freely air mixes inside a room, how much passes a doorway, and that inside doors stand open. They are `[heat_map]` in `rooms_plan.toml`.
-- **Left out:** the basement as a space, and the sun and people in the heat now.
+- **Doorways carry most of the heat between rooms.** Warm air leaves at the top and cool air comes back at the bottom, and the heat grows with the 1.5 power of the temperature difference (Brown and Solvason). A closed door passes only what leaks around it. Opening or closing one re-solves in a few milliseconds.
+- **Rooms with too little emitter settle.** Where every size is known, the room's temperature is where its emitters' heat plus what comes through its doors equals its loss.
+- **Assumed, until sensors tune them:** how freely air mixes inside a room, the discharge coefficient of a doorway, the leak around a closed door, and which doors are usually closed. They are in `rooms_plan.toml`.
+- **Left out:** the basement as a space, so the first floor is not charged for heat it loses downward; heat stored in the walls; and the sun and people in the heat now. The coldest day is a steady 0° that real nights rarely last long enough to reach.
 
 ## Numbers, units and colour
 
@@ -233,7 +237,7 @@ Every quantity has one unit, one precision and a fixed set of places where it ma
 | Offset from setpoint | °F, one decimal, signed | Off-target tiles, room panel, list view |
 | Water temperature | °F, whole | House panel, System, Plan room panel |
 | Outdoor temperature | °F, whole | Status readout, house panel, History |
-| Held temperature (design day) | °F, whole | Plan tiles, Plan room panel |
+| Held temperature (design day) | °F, whole | Plan room panel |
 | Heat flow | Btu/h, to the nearest 10 | Room panel’s Heat section, Plan room panel, Plan’s Heat loss and Heat supply layers, System circuits; never on Home’s plan |
 | Heat loss coefficient | Btu/h·°F | Plan room panel, modeled and learned; the house panel of the Heat loss layer, for the whole house and its parts |
 | Percent | None on house screens | Boiler modulation stays on System as the boiler’s own reading |

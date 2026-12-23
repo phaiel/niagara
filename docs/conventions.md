@@ -8,7 +8,7 @@ Each rule here has a check. `python scripts/check.py` runs them all, and a chang
 | --- | --- | --- |
 | The house: assets, ports, zones, signals, views | `local/config/system.json` | `dist/system.json`, `mqtt-bindings.json` |
 | API and model rules: fields, limits, media, name mapping, allowed references | `local/config/api-contract.json` | `local/contract.py`, the worker, `dist/lib/contract.js`, OpenAPI |
-| Rooms, doorways, stairs and heat-map settings | `analytics/config/rooms_plan.toml` | `dist/analytics/house.json` (`python -m eval.build_app_snapshots` in `analytics/`) |
+| Rooms, doors, stairs and heat-map settings | `analytics/config/rooms_plan.toml` | `dist/analytics/house.json` (`python -m eval.build_app_snapshots` in `analytics/`) |
 | Behaviour both engines share | `tests/contract-vectors.json` | the Python, worker, SQLite and TimescaleDB tests |
 
 Run `python scripts/sync.py` after changing a source. Never edit a generated file; `sync.py --check` fails when one has drifted.

@@ -38,8 +38,19 @@
    },
    "total": 436.9
   },
-  "peak hour BTU/h": 13270,
-  "mean daytime BTU/h": 4042
+  "walls and roof": {
+   "masonry:left": 30.3,
+   "masonry:front": 12.2,
+   "masonry:back": 25.4,
+   "masonry:right": 10.7,
+   "wood:left": 4.6,
+   "wood:front": 2.4,
+   "wood:back": 2.4,
+   "wood:right": 1.6,
+   "roof": 27.1
+  },
+  "peak hour BTU/h": 15226,
+  "mean daytime BTU/h": 4767
  },
  "renovated": {
   "no shading": {
@@ -78,7 +89,18 @@
    },
    "total": 530.1
   },
-  "peak hour BTU/h": 14616,
-  "mean daytime BTU/h": 4708
+  "walls and roof": {
+   "masonry:left": 31.7,
+   "masonry:front": 3.3,
+   "masonry:back": 25.4,
+   "masonry:right": 10.7,
+   "wood:front": 2.7,
+   "wood:right": 1.5,
+   "wood:back": 0.6,
+   "wood:left": 2.5,
+   "roof": 11.8
+  },
+  "peak hour BTU/h": 15687,
+  "mean daytime BTU/h": 5193
  }
 }

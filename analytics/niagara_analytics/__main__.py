@@ -116,11 +116,13 @@ def house_model(a):
         if not (a.weather and a.to):
             raise SystemExit("solar needs --weather and --to")
         learning = config.load(a.config, overrides_path=a.overrides)
-        per_window = GEO.solar_gains(hm, GEO.read_weather_csv(a.weather), a.phase, a.house_model)
+        weather = GEO.read_weather_csv(a.weather)
+        per_window = GEO.solar_gains(hm, weather, a.phase, a.house_model)
         zones = GEO.zone_solar(hm, per_window)
         if zones.empty:
             print("No zones mapped in [zones] of the house model; writing the house total only.")
-        zones[learning.house.solar_signal_template.format(zone="house")] = GEO.house_solar(hm, per_window, a.phase, a.house_model)
+        zones[learning.house.solar_signal_template.format(zone="house")] = GEO.house_solar(
+            hm, per_window, a.phase, a.house_model, GEO.delayed(hm, GEO.opaque_gains(hm, weather, a.phase, a.house_model), a.phase, a.house_model))
         zones = zones.rename(columns=lambda z: z if z.endswith(".solar") else learning.house.solar_signal_template.format(zone=z))
         zones.index = GEO.interval_start(hm, zones.index)      # hourly buckets are labelled by their start
         long = zones.rename_axis("time").reset_index().melt(id_vars="time", var_name="signal_id", value_name="value")
