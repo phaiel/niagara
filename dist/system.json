@@ -3801,6 +3801,19 @@
           "controller": "zvcslave"
         }
       ]
+    },
+    {
+      "id": "home",
+      "comfort_band_f": 1.0,
+      "tint_step2_f": 2.0,
+      "valve_proving_s": 300,
+      "stale_s": 900,
+      "recent_events": 5,
+      "sparkline_h": 6,
+      "chart_h": 24,
+      "trend_min": 60,
+      "eta_min_rate_f_per_h": 0.2,
+      "eta_max_h": 8
     }
   ],
   "source_panels": [
