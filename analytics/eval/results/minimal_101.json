@@ -1,0 +1,91 @@
+{
+ "seconds": 198,
+ "house": {
+  "forecast": {
+   "model": 0.845,
+   "persistence": 2.045,
+   "lightgbm": 0.433
+  },
+  "rooms": {
+   "living": {
+    "UA_pct": -1.6,
+    "UA_inside": true,
+    "out_pct": -26.5,
+    "out_inside": false,
+    "G": 101,
+    "G_true": 50,
+    "published": false
+   },
+   "dining": {
+    "UA_pct": 20.1,
+    "UA_inside": false,
+    "out_pct": 5.6,
+    "out_inside": true,
+    "G": 96,
+    "G_true": 50,
+    "published": false
+   },
+   "bed1": {
+    "UA_pct": -5.4,
+    "UA_inside": true,
+    "out_pct": -13.5,
+    "out_inside": true,
+    "G": 100,
+    "G_true": 326,
+    "published": false
+   },
+   "bed2": {
+    "UA_pct": 18.3,
+    "UA_inside": false,
+    "out_pct": 1.7,
+    "out_inside": true,
+    "G": 95,
+    "G_true": 188,
+    "published": false
+   },
+   "bed3": {
+    "UA_pct": 13.2,
+    "UA_inside": true,
+    "out_pct": 10.9,
+    "out_inside": true,
+    "G": 98,
+    "G_true": 200,
+    "published": false
+   },
+   "other_ci": {
+    "UA_pct": 12.0,
+    "UA_inside": true,
+    "out_pct": 4.1,
+    "out_inside": true,
+    "G": 96,
+    "G_true": 50,
+    "published": false
+   },
+   "warmboard": {
+    "UA_pct": -24.8,
+    "UA_inside": false,
+    "out_pct": -62.6,
+    "out_inside": false,
+    "G": 90,
+    "G_true": 50,
+    "published": false
+   },
+   "bath": {
+    "UA_pct": 1.1,
+    "UA_inside": true,
+    "out_pct": -39.4,
+    "out_inside": false,
+    "G": 79,
+    "G_true": 50,
+    "published": false
+   }
+  },
+  "drift_flags": [],
+  "rejected": 0,
+  "hours_used": {
+   "room": 4579,
+   "meter": 557,
+   "excluded_by_events": 29
+  }
+ }
+}

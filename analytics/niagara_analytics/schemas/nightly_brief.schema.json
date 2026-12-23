@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "nightly_brief",
+  "description": "Plain-language reading of the night's learning results for the dashboard.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "rooms", "identification_night", "questions_for_owner"],
+  "properties": {
+    "summary": {"type": "string"},
+    "rooms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["room_id", "status", "headline"],
+        "properties": {
+          "room_id": {"type": "string"},
+          "status": {"type": "string", "enum": ["learning", "published", "needs_identification_night", "change_detected"]},
+          "headline": {"type": "string"}
+        }
+      }
+    },
+    "identification_night": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["needed", "room_ids", "instructions"],
+      "properties": {
+        "needed": {"type": "boolean"},
+        "room_ids": {"type": "array", "items": {"type": "string"}},
+        "instructions": {"type": "string"}
+      }
+    },
+    "questions_for_owner": {"type": "array", "items": {"type": "string"}}
+  }
+}

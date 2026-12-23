@@ -1,0 +1,930 @@
+{
+  "assemblies": 92,
+  "dae": {
+    "Masonry - Outer brick wythe": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 8.842152367227063,
+      "faces": 412
+    },
+    "Masonry - Mortar joint": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.912019647185217,
+      "faces": 412
+    },
+    "Masonry - Inner brick wythe": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 8.76678395972072,
+      "faces": 416
+    },
+    "Masonry - Furring space": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 1.7931084843085283,
+      "faces": 416
+    },
+    "Masonry - Drywall": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 1.1909402888508926,
+      "faces": 416
+    },
+    "Wood - Siding": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 1.1904730549977103,
+      "faces": 300
+    },
+    "Wood - ZIP R-6 panel": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 2.3470042060325964,
+      "faces": 308
+    },
+    "Wood - Framing cavity with Rockwool": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 5.30200527417717,
+      "faces": 332
+    },
+    "Wood - Drywall": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.7399350509098653,
+      "faces": 344
+    },
+    "Interior partitions": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 21.332981762941795,
+      "faces": 1246
+    },
+    "Resolved roof assembly": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 38.677447850534556,
+      "faces": 182
+    },
+    "Fascia and rake boards": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.060471817251052336,
+      "faces": 210
+    },
+    "Foundation": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 8.936927769832378,
+      "faces": 256
+    },
+    "First floor slab": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 8.38278570230977,
+      "faces": 80
+    },
+    "Second floor slab with stair opening": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 27.176244354503407,
+      "faces": 106
+    },
+    "Porch deck": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.7847877165456948,
+      "faces": 12
+    },
+    "Chimney": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 2.764120663231489,
+      "faces": 12
+    },
+    "Chimney cap": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.05112436751106043,
+      "faces": 12
+    },
+    "Window and door frames": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.9188920901563106,
+      "faces": 3252
+    },
+    "Window and door glazing": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.3449788877696201,
+      "faces": 1024
+    },
+    "Exterior door leaves": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.05596341077169009,
+      "faces": 96
+    },
+    "Porch brick piers": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.21431534526868248,
+      "faces": 72
+    },
+    "Porch pier caps": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.016759948626100262,
+      "faces": 24
+    },
+    "Porch columns and header": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.24599749164157192,
+      "faces": 62
+    },
+    "Connected porch and stair railings": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.050630177586486365,
+      "faces": 1020
+    },
+    "Front steps": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 1.1914313203583997,
+      "faces": 60
+    },
+    "Grade entry landing and split basement stair": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.8340889993491628,
+      "faces": 126
+    },
+    "Turning upstairs stair and intermediate landing": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 1.183983693633034,
+      "faces": 194
+    },
+    "Front suite bedroom door open leaf": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.023337004787056987,
+      "faces": 24
+    },
+    "King bed frame and west headboard": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.8982448575247579,
+      "faces": 28
+    },
+    "King mattress 76 x 80 inches": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.955961596626294,
+      "faces": 108
+    },
+    "King pillow 1": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0219018335441121,
+      "faces": 108
+    },
+    "King pillow 2": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.021901833589240634,
+      "faces": 108
+    },
+    "Bedside table 1 cabinet with toe kick and fronts": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.11480357529213225,
+      "faces": 44
+    },
+    "Bedside table 1 countertop": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.007709261505611377,
+      "faces": 12
+    },
+    "Bedside table 2 cabinet with toe kick and fronts": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.11480357529213232,
+      "faces": 44
+    },
+    "Bedside table 2 countertop": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.007709261505672684,
+      "faces": 12
+    },
+    "Front bathroom 48 x 48 shower recessed pan": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.04818428590528954,
+      "faces": 28
+    },
+    "Front bathroom 48 x 48 shower enclosure frame": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0016672440409575089,
+      "faces": 68
+    },
+    "Rear bathroom 60 x 36 shower recessed pan": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.04563576971429952,
+      "faces": 28
+    },
+    "Rear bathroom 60 x 36 shower enclosure frame": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0016723564785695588,
+      "faces": 80
+    },
+    "Rear bathroom 60 x 36 shower tub-side entrance door frame": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0008202112766640401,
+      "faces": 32
+    },
+    "Rear bathroom 60 x 36 shower tub-side door handle": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 5.946537784319988e-05,
+      "faces": 12
+    },
+    "Rear bathroom 60 x 36 shower showerhead and mixer": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0008039397804617843,
+      "faces": 28
+    },
+    "Rear bathroom 60 x 36 shower drain": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 2.6046816940133073e-05,
+      "faces": 156
+    },
+    "First floor bathtub with basin": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.18376315575005564,
+      "faces": 220
+    },
+    "Rear bathroom clawfoot tub bowl": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.15314252559003627,
+      "faces": 316
+    },
+    "Clawfoot tub four feet": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0024919893332084465,
+      "faces": 1264
+    },
+    "First floor toilet": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.07615282787498552,
+      "faces": 500
+    },
+    "Rear upstairs toilet": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.07615282787273896,
+      "faces": 500
+    },
+    "Front upstairs toilet in former closet": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.07615282787406752,
+      "faces": 500
+    },
+    "Front bathroom low-roof closet shelf": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.008427093545779354,
+      "faces": 12
+    },
+    "First floor bathroom vanity cabinet with toe kick and fronts": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.30169717179709526,
+      "faces": 204
+    },
+    "First floor bathroom vanity countertop": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.010415090758902365,
+      "faces": 176
+    },
+    "First floor bathroom vanity sink bowl 1": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.004092981888717946,
+      "faces": 316
+    },
+    "First floor bathroom vanity faucet": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0001671968207024663,
+      "faces": 28
+    },
+    "Rear upstairs bathroom vanity cabinet with toe kick and fronts": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.6037120125701607,
+      "faces": 236
+    },
+    "Rear upstairs bathroom vanity countertop": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.021430399293016125,
+      "faces": 176
+    },
+    "Rear upstairs bathroom vanity sink bowl 1": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0048149080159403945,
+      "faces": 316
+    },
+    "Rear upstairs bathroom vanity faucet": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.00016719682070246455,
+      "faces": 28
+    },
+    "Rear service sink cabinet cabinet with toe kick and fronts": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.6568862162585095,
+      "faces": 236
+    },
+    "Rear service sink cabinet countertop": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.023134327552933095,
+      "faces": 176
+    },
+    "Rear service sink cabinet sink bowl 1": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.004719013176865733,
+      "faces": 316
+    },
+    "Rear service sink cabinet faucet": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.00016719682070247128,
+      "faces": 28
+    },
+    "Front upstairs 48 inch vanity cabinet with toe kick and fronts": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.41334875434792256,
+      "faces": 264
+    },
+    "Front upstairs 48 inch vanity countertop": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.013961843777214303,
+      "faces": 188
+    },
+    "Front upstairs 48 inch vanity sink bowl 1": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.005075464685552524,
+      "faces": 316
+    },
+    "Front upstairs vanity faucet": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.00016719682070245588,
+      "faces": 28
+    },
+    "Kitchen U counter with angled corner cabinet with toe kick and fronts": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 3.6422084225276237,
+      "faces": 292
+    },
+    "Kitchen U counter with angled corner countertop": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.12684361532971697,
+      "faces": 80
+    },
+    "Kitchen U counter with angled corner sink bowl 1": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.008229101902853456,
+      "faces": 28
+    },
+    "Kitchen U counter with angled corner sink bowl 2": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.008229101902238098,
+      "faces": 28
+    },
+    "Kitchen double sink faucet": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0001671968207024663,
+      "faces": 28
+    },
+    "Kitchen right counter above range cabinet with toe kick and fronts": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.7399093049772425,
+      "faces": 108
+    },
+    "Kitchen right counter above range countertop": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.02899645089515775,
+      "faces": 12
+    },
+    "Kitchen range body": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.4102997807633007,
+      "faces": 12
+    },
+    "Kitchen range cooktop": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.007249112734333892,
+      "faces": 12
+    },
+    "Range burner 00": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0002979879878414425,
+      "faces": 156
+    },
+    "Range burner 01": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0002979879879505658,
+      "faces": 156
+    },
+    "Range burner 10": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.00029798798784144015,
+      "faces": 156
+    },
+    "Range burner 11": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.00029798798795057507,
+      "faces": 156
+    },
+    "Range oven door": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0036817563938923805,
+      "faces": 12
+    },
+    "Relocated front bedroom built-ins cabinet with toe kick and fronts": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 2.1670639689115228,
+      "faces": 76
+    },
+    "Front built-in rear end cabinet cabinet with toe kick and fronts": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.26367137788091904,
+      "faces": 36
+    },
+    "Front built-in front end cabinet cabinet with toe kick and fronts": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.25202818386029047,
+      "faces": 28
+    },
+    "Walk-in closet shelf": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.034735331844361096,
+      "faces": 12
+    },
+    "Walk-in closet hanging rail": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.0008423671925055892,
+      "faces": 12
+    },
+    "Left wall unit 1 \u2014 type unconfirmed": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.1382334059436428,
+      "faces": 12
+    },
+    "Left wall unit 2 \u2014 type unconfirmed": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.1299394012452958,
+      "faces": 12
+    },
+    "Rear room closet storage cabinet with toe kick and fronts": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.9726416279930697,
+      "faces": 44
+    },
+    "Rear room closet storage countertop": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 0.01703654755954659,
+      "faces": 12
+    },
+    "Rear deck": {
+      "watertight": true,
+      "winding_consistent": true,
+      "volume_m3": 1.6749414759168004,
+      "faces": 12
+    }
+  },
+  "obj_all_assemblies_closed": true,
+  "glb": {
+    "Masonry - Outer brick wythe": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Masonry - Mortar joint": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Masonry - Inner brick wythe": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Masonry - Furring space": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Masonry - Drywall": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Wood - Siding": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Wood - ZIP R-6 panel": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Wood - Framing cavity with Rockwool": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Wood - Drywall": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Interior partitions": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Resolved roof assembly": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Fascia and rake boards": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Foundation": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "First floor slab": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Second floor slab with stair opening": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Porch deck": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Chimney": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Chimney cap": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Window and door frames": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Window and door glazing": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Exterior door leaves": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Porch brick piers": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Porch pier caps": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Porch columns and header": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Connected porch and stair railings": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front steps": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Grade entry landing and split basement stair": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Turning upstairs stair and intermediate landing": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front suite bedroom door open leaf": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "King bed frame and west headboard": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "King mattress 76 x 80 inches": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "King pillow 1": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "King pillow 2": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Bedside table 1 cabinet with toe kick and fronts": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Bedside table 1 countertop": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Bedside table 2 cabinet with toe kick and fronts": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Bedside table 2 countertop": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front bathroom 48 x 48 shower recessed pan": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front bathroom 48 x 48 shower enclosure frame": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear bathroom 60 x 36 shower recessed pan": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear bathroom 60 x 36 shower enclosure frame": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear bathroom 60 x 36 shower tub-side entrance door frame": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear bathroom 60 x 36 shower tub-side door handle": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear bathroom 60 x 36 shower showerhead and mixer": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear bathroom 60 x 36 shower drain": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "First floor bathtub with basin": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear bathroom clawfoot tub bowl": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Clawfoot tub four feet": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "First floor toilet": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear upstairs toilet": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front upstairs toilet in former closet": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front bathroom low-roof closet shelf": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "First floor bathroom vanity cabinet with toe kick and fronts": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "First floor bathroom vanity countertop": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "First floor bathroom vanity sink bowl 1": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "First floor bathroom vanity faucet": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear upstairs bathroom vanity cabinet with toe kick and fronts": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear upstairs bathroom vanity countertop": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear upstairs bathroom vanity sink bowl 1": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear upstairs bathroom vanity faucet": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear service sink cabinet cabinet with toe kick and fronts": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear service sink cabinet countertop": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear service sink cabinet sink bowl 1": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear service sink cabinet faucet": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front upstairs 48 inch vanity cabinet with toe kick and fronts": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front upstairs 48 inch vanity countertop": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front upstairs 48 inch vanity sink bowl 1": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front upstairs vanity faucet": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Kitchen U counter with angled corner cabinet with toe kick and fronts": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Kitchen U counter with angled corner countertop": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Kitchen U counter with angled corner sink bowl 1": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Kitchen U counter with angled corner sink bowl 2": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Kitchen double sink faucet": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Kitchen right counter above range cabinet with toe kick and fronts": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Kitchen right counter above range countertop": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Kitchen range body": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Kitchen range cooktop": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Range burner 00": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Range burner 01": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Range burner 10": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Range burner 11": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Range oven door": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Relocated front bedroom built-ins cabinet with toe kick and fronts": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front built-in rear end cabinet cabinet with toe kick and fronts": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Front built-in front end cabinet cabinet with toe kick and fronts": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Walk-in closet shelf": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Walk-in closet hanging rail": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Left wall unit 1 \u2014 type unconfirmed": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Left wall unit 2 \u2014 type unconfirmed": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear room closet storage cabinet with toe kick and fronts": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear room closet storage countertop": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    },
+    "Rear deck": {
+      "watertight_after_float32_weld": true,
+      "positive_volume": true
+    }
+  },
+  "saved_materials_preserved": true,
+  "native_application_import_tested": false
+}

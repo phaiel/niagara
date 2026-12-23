@@ -35,7 +35,7 @@ function mutationCandidate(m,type,rid,body,method){
  for(const [k,v] of Object.entries(data))checkField(v,def.fields[k],m,k);
  if(type==='connections'){
   const from=m.ports.find(p=>p.id===data.from_port_id),to=m.ports.find(p=>p.id===data.to_port_id),medium={supply:'water',return:'water',control:'control',measurement:'telemetry'}[data.kind];
-  if(!from||!to||from.id===to.id||from.medium!==medium||to.medium!==medium||from.direction==='in'||to.direction==='out')fail('incompatible_ports','Connection endpoints are incompatible.','Use compatible output and input ports.',422);
+  if(!from||!to||from.id===to.id||from.asset_id===to.asset_id||from.medium!==medium||to.medium!==medium||from.direction==='in'||to.direction==='out')fail('incompatible_ports','Connection endpoints are incompatible.','Use compatible output and input ports on two different assets.',422);
   if(m.connections.some(c=>c.id!==id&&c.from_port===from.id&&c.to_port===to.id&&c.kind===data.kind))fail('resource_exists','Connection already exists.','Use the existing connection ID.',409);
  }
  if(type==='zones'&&data.metadata.emitter_id&&!m.assets.some(a=>a.id===data.metadata.emitter_id))invalid('Unknown emitter_id.');

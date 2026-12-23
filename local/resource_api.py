@@ -25,10 +25,10 @@ def graph(m,p):
 def interval_query(rows,profile):
     """Query time-aligned observations, preserving incomplete/unknown gaps."""
     active=profile["state_signal"];counter=profile.get("counter_signal");pairs={}
-    for r in rows:pairs.setdefault(r["time"],{})[r["signal_id"]]=r
+    for r in sorted(rows,key=lambda r:r["time"]):pairs.setdefault(r["time"],{})[r["signal_id"]]=r
     old=None;old_count=None;start=None;cycles=[]
     for at,r in pairs.items():
-        a=r.get(active,{});n=r.get(counter,{})
+        a=r.get(active,{});n=r.get(counter,{}) if counter else {}
         state=a.get("value_bool") if a.get("quality")=="good" else None
         count=n.get("value_number") if n.get("quality")=="good" else None
         delta=count-old_count if count is not None and old_count is not None else None

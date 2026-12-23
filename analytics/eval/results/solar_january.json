@@ -1,0 +1,84 @@
+{
+ "weather": "Open-Meteo archive, Jan 2026, 41.47 N 81.82 W",
+ "unit": "kWh of solar heat into the heated house in January",
+ "current": {
+  "no shading": {
+   "by_side": {
+    "front": 95.0,
+    "right": 79.5,
+    "back": 64.2,
+    "left": 263.1
+   },
+   "total": 501.8
+  },
+  "house shades itself": {
+   "by_side": {
+    "front": 82.0,
+    "right": 71.4,
+    "back": 50.4,
+    "left": 247.4
+   },
+   "total": 451.2
+  },
+  "house and neighbours": {
+   "by_side": {
+    "front": 72.3,
+    "right": 55.3,
+    "back": 45.2,
+    "left": 196.7
+   },
+   "total": 369.5
+  },
+  "house shades itself, front at 138\u00b0": {
+   "by_side": {
+    "front": 141.2,
+    "right": 73.5,
+    "back": 34.2,
+    "left": 188.0
+   },
+   "total": 436.9
+  },
+  "peak hour BTU/h": 13270,
+  "mean daytime BTU/h": 4042
+ },
+ "renovated": {
+  "no shading": {
+   "by_side": {
+    "front": 162.5,
+    "right": 120.6,
+    "back": 64.2,
+    "left": 263.1
+   },
+   "total": 610.4
+  },
+  "house shades itself": {
+   "by_side": {
+    "front": 119.4,
+    "right": 108.4,
+    "back": 50.4,
+    "left": 247.4
+   },
+   "total": 525.6
+  },
+  "house and neighbours": {
+   "by_side": {
+    "front": 102.0,
+    "right": 86.7,
+    "back": 45.2,
+    "left": 196.7
+   },
+   "total": 430.5
+  },
+  "house shades itself, front at 138\u00b0": {
+   "by_side": {
+    "front": 196.5,
+    "right": 111.6,
+    "back": 34.2,
+    "left": 187.9
+   },
+   "total": 530.1
+  },
+  "peak hour BTU/h": 14616,
+  "mean daytime BTU/h": 4708
+ }
+}

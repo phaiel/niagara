@@ -44,7 +44,7 @@ Thermostat adapters ─ MQTT normalized topics ┘      └── derived heat  
 * **State event**: transitions for burner, thermostat call, valve end switch. Start-counter discontinuities/missed starts are recorded.
 * **Firing cycle**: inferred from polling edges. Gaps and the opening in-progress cycle are partial; only complete observed cycles enter cycle averages. Transition times are approximate to poll cadence and the source's update cadence, not exact ignition timestamps.
 * **Derived signals**: every 30 seconds, water-side heat = 500 × US gal/min × supply-return °F, with source freshness and join-window checks. Do not treat as a calibrated heat meter. The 500 factor assumes water; verify fluid composition and physical calibration. If either manifold lacks fresh data, combined secondary BTU/h is unknown, not zero.
-* No automatic data deletion, data retention, or compression policies are enabled in this starter. Add lifecycle policies only after verifying volume growth, backup and analysis needs. Pin tested image/package versions before production.
+* Nothing is ever deleted automatically; there is no retention policy. Migration `003_timeseries.sql` compresses older `observation` chunks (on synthetic history, 431 MB of chunks became 13 MB) and maintains an hourly rollup, `obs_hourly`. The schedules are in `local/config/storage.json`, and the undo statements are in the migration. Pin tested image/package versions before production.
 
 ### MQTT contract (test wiring only)
 
@@ -82,10 +82,20 @@ Unit tests exercise model referential integrity and topic ownership, normalizati
 
 ```sh
 python -m unittest discover -s local/tests -v
+python scripts/lint_model.py
+# against a real TimescaleDB (creates and drops its own database):
+NIAGARA_TEST_PG="host=/tmp port=5433 user=postgres" python -m unittest local.tests.test_timeseries_db -v
+# analytics (learner, AI contract, config):
+(cd analytics && python -m unittest discover -s tests)
 node --check dist/app.js
+python scripts/build-worker.py
+node scripts/test-contract.mjs
+node scripts/test-worker.mjs
+# browser code (Node, no dependencies):
+for t in test-ui test-ui-views test-ui-home test-ui-plan test-ui-analytics test-model test-snapshot-fallback; do node scripts/$t.mjs; done
 ```
 
-The web interface was opened and its overview, graph, layers, drawer and recorded-only mode were exercised. Real Viessmann v2 API was previously verified against the residence boiler with a read-only bearer, including burner hours, starts, modulation, outdoor and supply values. Docker/TimescaleDB and MQTT hardware were not available in the build environment, so **end-to-end local database migration, OAuth renewal, Modbus/ESPHome, and NAS deployment must still be tested**. This is a development foundation, not a commissioned control system. The hosted preview is read-only and does not have access to NAS hardware.
+The web interface was opened on Home, System, Analytics, History, Plan and Settings. Live mode draws the bundled house snapshot when `/api/analytics_snapshots` is missing, and it does not substitute the simulated rooms snapshot. Real Viessmann v2 API was previously verified against the residence boiler with a read-only bearer, including burner hours, starts, modulation, outdoor and supply values. Docker/TimescaleDB and MQTT hardware were not available in the build environment, so **end-to-end local database migration, OAuth renewal, Modbus/ESPHome, and NAS deployment must still be tested**. This is a development foundation, not a commissioned control system. The hosted preview is read-only and does not have access to NAS hardware.
 
 ## References
 - Viessmann developer portal: https://developer.viessmann-climatesolutions.com/start/api-products.html
@@ -98,6 +108,48 @@ The web interface was opened and its overview, graph, layers, drawer and recorde
 The private hosted site is a separate read-only Viessmann collector, using D1 (SQLite) rather than the NAS TimescaleDB. Connect your Viessmann client by registering the displayed HTTPS callback and completing the OAuth PKCE flow in Data Sources; the server encrypts renewable credentials with a runtime secret. Credentials and equipment identifiers are runtime environment settings, never part of browser JS. The prototype uses a single combined feature GET at most once every 120 seconds, with a database lease preventing duplicate simultaneous polls and a 429 backoff. It polls when the dashboard is open (or its private `/api/poll` writer is triggered); there is no deployed background timer. Use the Docker collector for continuous high-resolution sampling. If using both collectors, share the vendor's request quota deliberately. Records use the same observation fields (time, signal/source IDs, source time, received time, typed value and quality) as the production schema; the SQLite time columns are Unix milliseconds. No demo data goes to storage. Cycle boundaries inferred from polls are approximate; gaps and counter changes prevent treating missed starts as complete cycles.
 
 The system map now defaults to conceptual primary/secondary circuits with paired manifold headers; the control and telemetry tabs are separate layers. The editable port-connection graph remains the source of truth for as-built changes. The conceptual graphic is provisional; edits to raw links do not automatically re-layout it.
+
+## Screens
+
+The design and its reasoning are in `docs/design-reasoning.md` (copied from the master Claude Doc; Plan and the house selector have moved on since, as below). Screens show labels, values, units and icons only, with no sentences, and colour marks only what is off target or faulted.
+
+The topbar picks the house. Each house is its own model with its own rooms: today's house, and the renovation as a planned house (`houses` view in `system.json`, each item naming a phase of the house snapshot). A planned house has no live equipment, so it shows Analytics, Plan and Settings only.
+
+| Rail | Answers | Holds |
+| --- | --- | --- |
+| Home (`#home`, default) | Is every room warm? Is the heat on? Is anything wrong? | A status readout (rooms in range, heat source, outside, data age); both floors' plans with each room's temperature against its setpoint; a side panel for the house or the selected room (last 24 hours, call, valve, trend, equipment, heat in Btu/h); a list view |
+| System (`#system`) | What is the equipment doing? | The schematic with the boiler card and circuits; Devices and Events tabs; faults that belong to no room, with a badge on the rail |
+| Analytics (`#analytics`) | What do the models and the learner say? | The 3D model coloured by heat loss or January sun; heat loss by element with the what-if assumptions; sun by facade; the rooms the learner has measured |
+| History (`#history`) | How did it go over days and weeks? | Burner cycles over the configured window; Grafana panels once Grafana is set up |
+| Plan (`#plan`) | Will each room stay warm on the coldest day? | The temperature each room would hold at 0 °F outside with the configured design supply; the selected room's design load, radiators and sizes, and what it still needs |
+| Settings (`#settings`) | Where does the data come from? | Data sources, OAuth, Grafana setup, the model with its radiators still missing sizes, export |
+
+Old addresses redirect (overview, rooms → Home; topology, equipment, events → System; house → Plan; integrations → Settings). A room selected on Home stays selected on Plan, and the address carries it (`#home/living`, `#plan/living`). Home's thresholds (comfort band, valve proving time, stale limit, chart windows) are in the `home` view of `system.json`; Plan's are in `[design.view]` of `analytics/config/rooms_plan.toml`, and its supply temperatures are `[design] default_supply_f`; fault thresholds are in the `system` view.
+
+Pages that live in their own files register in `VIEWS` (contract at the top of `dist/app.js`): `dist/views/floorplan.js` draws the floor plan both Home and Plan use, and `dist/views/home.js`, `dist/views/plan.js` and `dist/views/analytics.js` are Home, Plan and Analytics.
+
+Per-room numbers, all computed in the page from the model, the live values and the snapshots (method and sources in `docs/rooms-design-notes.md`):
+
+- **Heat loss** is the learner's figure for the room once it has published from live data. Otherwise it is modelled from three parts: the walls, windows and doors the room's outline touches, with the envelope's U-values for the what-if assumptions; air leakage by volume; and the ceiling for second-floor rooms. The air and ceiling assumptions for each phase are in `analytics/config/rooms_plan.toml`. Simulated learner output from the test house is never used to size this house.
+- **Emitter output** follows output = Q_ref × (ΔT / ΔT_ref)^n from each radiator's rating: EDR from the cast-iron section tables, watts at ΔT50 for EN 442 panels, Btu/h per foot for baseboard, or any rated point, with paint and cover derating. Radiant floors give (mean water − room) / (R_panel + R_cover + R_surface) per square foot, up to the floor-surface limit.
+- **Held temperature** on Plan is the room temperature at which the emitters' output at the chosen supply equals the room's loss to the design outdoor temperature, found by bisection and capped at the design indoor temperature.
+- **Heat in** is the manifold meter's reading shared among the rooms whose valves are proven open, by each room's emitter output at the current mean water temperature once every open room's emitters are rated or learned, and evenly until then.
+
+Room outlines are architecture and live in `analytics/config/rooms_plan.toml`, one entry per room per phase: rectangles in feet (x from the left, south, wall; d back from the street face) and the zone that heats the room, or for the renovation whether it keeps its zone's emitters or gets a planned radiant floor. Radiators are equipment and live on the zone's emitter asset in `system.json`: `meta.plan.units` holds each radiator's wall, position, length and rating, and `meta.plan.radiant` holds a floor's product and overrides. **Edit sizes** in Plan's room panel takes the sizes stamped or measured on each radiator and places radiators by clicking the plan. It saves with `PATCH /api/assets/{id}`; in Live mode on the NAS the save needs the local admin token, and in Simulation and Recorded modes it applies to the open page only. Moves between rooms after the renovation are a what-if kept in the browser.
+
+The physics stays in the analytics package. The page looks values up in versioned snapshots, and the per-room numbers above are sums and shares of those values and the live readings. The analytics package writes the snapshots and the API serves the newest per kind:
+
+| Kind | Contents | Written by |
+| --- | --- | --- |
+| `house` | Display surfaces per phase, each tagged with its envelope element; openings with their wall position; floors and cut heights; outer walls in one-foot strips per floor with their element and boundary; the floor plans (walls, partitions, glass, fixtures, stairs) and rooms per phase; the emitter rating and room-load library; basement footprint and depths; neighbours; sun paths | `python -m niagara_analytics snapshot` |
+| `envelope` | Every heat path per phase, tabulated over the unknowns it depends on, and the total by group for every combination | same |
+| `solar` | Solar heat per window for a weather period: open sky, self-shaded, with neighbours | same, with `--weather` |
+| `rooms` | The learner's per-room heat loss, emitter output and exponent, evidence and what each room needs to publish | same, with `--learner-state` |
+
+- `GET /api/analytics_snapshots` lists the latest of each kind, and `GET /api/analytics_snapshots/{kind}` returns one with its data. Both are in the OpenAPI contract.
+- Migration `004_analytics.sql` adds the `analytics_snapshot` table. Rows are appended, so earlier results stay. `--database CONNINFO` writes there, and until it has a kind the API serves the copy bundled in `dist/analytics/`.
+- Simulated rooms (`dist/analytics/rooms.simulation.json`, the learner run on the realistic test house) appear only in Simulation mode and are labelled as such; the API and the database refuse them. In Live mode the rooms card says nothing has been learned until a real snapshot exists.
+- `python -m eval.build_app_snapshots --rooms` (in `analytics/`) rebuilds the bundled files. The 3D view uses a minified subset of three.js r188 in `dist/vendor/` (MIT, licence alongside), so it works without internet access.
 
 ## Composable API
 
@@ -115,6 +167,7 @@ All resource IDs remain independently addressable. Relationships expand one leve
 | Aggregate series | `GET /api/observation_series?signal_id=boiler.modulation` |
 | Interval summary | `GET /api/interval_profiles/burner/summary` |
 | Source health | `GET /api/source_statuses`, `GET /api/collector` |
+| Analytics snapshots | `GET /api/analytics_snapshots`, `GET /api/analytics_snapshots/envelope` |
 
 Cursor page sizes 1–100; range operators and query limits in OpenAPI. No device writes.
 Hosted edits persist in D1; local writes require an admin token. No DELETE operations.

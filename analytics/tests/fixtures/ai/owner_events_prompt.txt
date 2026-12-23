@@ -1,0 +1,78 @@
+You turn a homeowner's notes about their house into events for a heating model that learns each room's heat loss.
+
+Rooms (use only these ids): living, dining, bed1, bed2, bed3, other_ci, warmboard, bath
+Time zone of the house: America/New_York (UTC-05:00 in December)
+Today's date: 2026-12-22 (Tuesday)
+
+For every event the notes describe, give its kind, the rooms it affects, and its start and end as ISO 8601 times with the house's UTC offset. Set exclude_from_training to true when the event adds or removes heat the model cannot see and is not part of normal life (a party, an open window, a fire, maintenance); false for ordinary patterns and for absences. When the notes are vague about times, choose the most reasonable window and say so in note. Never invent rooms; if a place in the notes matches no room id, leave room_ids empty and name the place in note.
+
+Reply with JSON only, matching this schema:
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "owner_events",
+ "description": "Events in the house, extracted from the owner's own notes, that affect what the learner should train on.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "events"
+ ],
+ "properties": {
+  "events": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "kind",
+     "room_ids",
+     "start",
+     "end",
+     "exclude_from_training",
+     "note"
+    ],
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "guests",
+       "occupancy",
+       "cooking",
+       "window_open",
+       "door_open",
+       "away",
+       "fireplace",
+       "maintenance",
+       "sensor_moved",
+       "other"
+      ]
+     },
+     "room_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "start": {
+      "type": "string",
+      "description": "ISO 8601 with UTC offset"
+     },
+     "end": {
+      "type": "string",
+      "description": "ISO 8601 with UTC offset"
+     },
+     "exclude_from_training": {
+      "type": "boolean"
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}
+
+Notes:
+Had about 8 people over Saturday from 6 to 11pm, mostly in the living room and dining room. Someone left the bed2 window cracked Sunday night, I closed it when I got up Monday around 7. We were away Monday and Tuesday, thermostats left as normal. Also the attic hatch in the hallway was open most of Sunday afternoon.
+
+

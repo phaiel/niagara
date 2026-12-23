@@ -16,11 +16,18 @@ def decode(s):
 def parse_time(v):
     d=dt.datetime.fromisoformat(v.replace("Z","+00:00"))
     return d.replace(tzinfo=UTC) if not d.tzinfo else d.astimezone(UTC)
-def iso(d):return d.astimezone(UTC).isoformat().replace("+00:00","Z") if d else None
+def iso(d):return d.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00","Z") if d else None
 def csv(s):return [x for x in (s or "").split(",") if x]
+# Shared numeric grammar (see tests/contract-vectors.json): optional sign, digits, optional fraction and exponent.
+NUMBER=re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
+def number(v):
+    if not isinstance(v,str) or not NUMBER.fullmatch(v.strip()):raise ValueError("not a decimal number")
+    n=float(v)
+    if not math.isfinite(n):raise ValueError("non-finite")
+    return n
 def context(name,q):
-    try:per=int(q.get("per_page",LIMITS["default_per_page"]))
-    except (TypeError,ValueError):per=0
+    raw=str(q.get("per_page",LIMITS["default_per_page"]))
+    per=int(raw) if re.fullmatch(r"\s*[+]?[0-9]+\s*",raw,re.ASCII) else 0
     if per<1 or per>LIMITS["max_per_page"]:fail("invalid_per_page","per_page must be between 1 and 100.","Choose a supported page size.")
     scope=compact([name,sorted([(k,v) for k,v in q.items() if k not in ("after_cursor","per_page")])])
     x=decode(q["after_cursor"]) if q.get("after_cursor") else None
@@ -53,13 +60,13 @@ def ranges(coll,q,anchor):
             relative.setdefault((field,op),{})[sub]=v;continue
         if sub:fail("invalid_range","Unexpected range nesting.","Use field[operator]=value.")
         try:
-            value=parse_time(v) if fields[field]=="datetime" else float(v)
+            value=parse_time(v) if fields[field]=="datetime" else number(v)
             if isinstance(value,float) and not math.isfinite(value):raise ValueError()
         except (ValueError,TypeError,OverflowError):fail("invalid_range","Invalid range value for "+field,"Use ISO 8601 dates or finite numbers.")
         out.append((field,op,value))
     for (field,op),r in relative.items():
         try:
-            n=float(r["amount"]);unit=r["unit"]
+            n=number(r["amount"]);unit=r["unit"]
             if not math.isfinite(n) or n<0 or unit not in CONTRACT["relative_units"]:raise ValueError()
             b=calendar_shift(anchor,n if op=="in_the_next" else -n,unit)
         except (ValueError,KeyError,OverflowError):fail("invalid_range","Invalid relative period.","Provide non-negative amount and documented unit.")
@@ -99,7 +106,7 @@ def simulate(m,body):
     if not isinstance(body,dict):fail("invalid_body","A connection object is required.","Provide from_port_id, to_port_id and kind.")
     a=next((p for p in m["ports"] if p["id"]==body.get("from_port_id")),None);b=next((p for p in m["ports"] if p["id"]==body.get("to_port_id")),None);kind=body.get("kind")
     med={"supply":"water","return":"water","control":"control","measurement":"telemetry"}.get(kind)
-    if not med or not a or not b or a["id"]==b["id"] or a["medium"]!=med or b["medium"]!=med or a["direction"]=="in" or b["direction"]=="out":fail("incompatible_ports","Connection endpoints are incompatible.","Use distinct compatible output and input ports of the selected medium.",422)
+    if not med or not a or not b or a["id"]==b["id"] or a["asset_id"]==b["asset_id"] or a["medium"]!=med or b["medium"]!=med or a["direction"]=="in" or b["direction"]=="out":fail("incompatible_ports","Connection endpoints are incompatible.","Use distinct compatible output and input ports on two different assets.",422)
     cid=a["id"]+">"+b["id"]
     return dict(id="simulation_"+base64.urlsafe_b64encode(cid.encode()).decode().rstrip("="),object="connection_simulation",live_mode=False,created_at=None,updated_at=None,metadata={},simulated=True,valid=True,connection=canonical("connections",dict(id=cid,from_port=a["id"],to_port=b["id"],kind=kind,provisional=True,meta={})),explanation="Valid connection. No model or physical equipment was changed.")
 def projection(id,obj,**fields):return dict(id=id,object=obj,live_mode=True,created_at=None,updated_at=None,metadata={})|fields
@@ -154,6 +161,23 @@ def projections(coll,rid,extra,q,connection,read_model,legacy):
         if status!=200:fail("not_found","Unknown interval profile.","List /interval_profiles.",404)
         return projection(rid,"interval_summary",interval_profile_id=rid,hours=hours,**result["summary"],intervals=[projection("interval_"+encode([rid,iso(c["start_time"])]),"interval",interval_profile_id=rid,start_at=c["start_time"],end_at=c["stop_time"],duration_seconds=c["duration_seconds"],completeness=c["completeness"]) for c in result["cycles"]]),200,{}
     fail("not_found","Unknown resource.","See OpenAPI.",404)
+ANALYTICS_KINDS=("house","envelope","solar","rooms")
+def analytics_snapshots(rid,q,connection,bundled):
+    """Latest analytics snapshot per kind: the database first, then the snapshots bundled with the app.
+    Simulated snapshots are never served here; the browser reads them directly in Simulation mode."""
+    if set(q)-{"include"}:fail("invalid_parameter","Unknown analytics parameter.","See OpenAPI.")
+    docs={}
+    with connection() as c:
+        if c is not None:
+            for r in c.execute("SELECT DISTINCT ON (kind) kind,computed_at,source,schema_version,payload FROM analytics_snapshot ORDER BY kind,computed_at DESC"):
+                docs[r["kind"]]=dict(kind=r["kind"],computed_at=iso(r["computed_at"]),source=r["source"],schema_version=r["schema_version"],data=r["payload"])
+    for kind,d in (bundled() if bundled else {}).items():
+        if kind in ANALYTICS_KINDS and kind not in docs and d.get("source")!="simulation":docs[kind]=d
+    def snap(d,full):return projection(d["kind"],"analytics_snapshot",kind=d["kind"],source=d["source"],schema_version=d["schema_version"],computed_at=d["computed_at"],updated_at=d["computed_at"],**({"data":d["data"]} if full else {}))
+    if rid is None:return [snap(docs[k],False) for k in ANALYTICS_KINDS if k in docs],200,{}
+    if rid not in ANALYTICS_KINDS:fail("not_found","Unknown analytics snapshot kind.","Use house, envelope, solar or rooms.",404)
+    if rid not in docs:fail("not_found","This snapshot has not been computed yet.","Run python -m niagara_analytics snapshot.",404)
+    return snap(docs[rid],True),200,{}
 def related_value(r,key):
     for part in key.split("."):r=r.get(part) if isinstance(r,dict) else None
     return r
@@ -168,13 +192,14 @@ def expand(coll,r,q,m):
         matches=sorted((x for x in (canonical(target,x) for x in m.get(target,[])) if value is not None and related_value(x,foreign)==value),key=lambda x:x["id"],reverse=True)
         r[n]=matches if card=="many" else (matches[0] if matches else None)
     return r
-def route(path,query,connection,read_model,body=None,method="GET",legacy=None):
+def route(path,query,connection,read_model,body=None,method="GET",legacy=None,bundled=None):
     q={k:v[0] for k,v in urllib.parse.parse_qs(query,keep_blank_values=True).items()}
     parts=[urllib.parse.unquote(x) for x in path.split("/")[2:]];coll=parts[0] if parts else "";rid=parts[1] if len(parts)>=2 else None;extra=parts[2] if len(parts)==3 else None
     if method=="POST" and coll=="connections" and len(parts)==1:
         if q.get("simulate")!="true":fail("mutation_disabled","Persistent writes are not enabled.","Use simulate=true to validate the connection.",405)
         with connection() as c:return simulate(read_model(c),body),200,{}
     if method!="GET":fail("method_not_allowed","Method not supported.","See OpenAPI.",405)
+    if coll=="analytics_snapshots" and len(parts)<=2:return analytics_snapshots(rid,q,connection,bundled)
     if (coll in ("signal_states","observation_series","source_statuses") and len(parts)==1) or (coll=="interval_profiles" and extra=="summary" and len(parts)==3):return projections(coll,rid,extra,q,connection,read_model,legacy)
     if len(parts)==3:
         rel=CONTRACT["relationships"].get(coll,{}).get(extra)

@@ -1,0 +1,112 @@
+[
+  {
+    "name": "First floor bathroom",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  },
+  {
+    "name": "First floor rear room",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  },
+  {
+    "name": "Rear room closet door",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  },
+  {
+    "name": "First floor service room sliding opening",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  },
+  {
+    "name": "First floor rear hallway opening",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  },
+  {
+    "name": "First floor rear closet opening",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  },
+  {
+    "name": "Front walk-in closet",
+    "measured_clear_height_ft": 6.666666666666666,
+    "passed": true
+  },
+  {
+    "name": "Front bathroom",
+    "measured_clear_height_ft": 6.666666666666666,
+    "passed": true
+  },
+  {
+    "name": "Front WC",
+    "measured_clear_height_ft": 6.666666666666666,
+    "passed": true
+  },
+  {
+    "name": "Middle west bedroom",
+    "measured_clear_height_ft": 6.666666666666666,
+    "passed": true
+  },
+  {
+    "name": "Middle east bedroom",
+    "measured_clear_height_ft": 6.666666666666666,
+    "passed": true
+  },
+  {
+    "name": "Middle west rear closet",
+    "measured_clear_height_ft": 6.666666666666666,
+    "passed": true
+  },
+  {
+    "name": "Rear bathroom entry",
+    "measured_clear_height_ft": 6.666666666666666,
+    "passed": true
+  },
+  {
+    "name": "Rear WC",
+    "measured_clear_height_ft": 6.666666666666666,
+    "passed": true
+  },
+  {
+    "name": "Front bathroom closet",
+    "measured_clear_height_ft": 5.999999999996666,
+    "passed": true
+  },
+  {
+    "name": "Rear linen closet",
+    "measured_clear_height_ft": 6.666666666666666,
+    "passed": true
+  },
+  {
+    "name": "Front suite bedroom doorway",
+    "measured_clear_height_ft": 6.666666666666666,
+    "passed": true
+  },
+  {
+    "name": "Bedroom hall sliding doorway",
+    "measured_clear_height_ft": 6.666666666666666,
+    "passed": true
+  },
+  {
+    "name": "Living room entry passage",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  },
+  {
+    "name": "Porch entry door",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  },
+  {
+    "name": "Rear exterior door",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  },
+  {
+    "name": "Left rear exterior door",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  }
+]

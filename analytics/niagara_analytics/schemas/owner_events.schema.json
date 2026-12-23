@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "owner_events",
+  "description": "Events in the house, extracted from the owner's own notes, that affect what the learner should train on.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["events"],
+  "properties": {
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "room_ids", "start", "end", "exclude_from_training", "note"],
+        "properties": {
+          "kind": {"type": "string", "enum": ["guests", "occupancy", "cooking", "window_open", "door_open", "away", "fireplace", "maintenance", "sensor_moved", "other"]},
+          "room_ids": {"type": "array", "items": {"type": "string"}},
+          "start": {"type": "string", "description": "ISO 8601 with UTC offset"},
+          "end": {"type": "string", "description": "ISO 8601 with UTC offset"},
+          "exclude_from_training": {"type": "boolean"},
+          "note": {"type": "string"}
+        }
+      }
+    }
+  }
+}

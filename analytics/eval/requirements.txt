@@ -1,0 +1,3 @@
+# The analytics package's own dependencies are pinned in ../pyproject.toml.
+# The library smoke tests in this folder also need the geometry extra:
+#   pip install -e "..[geometry]"

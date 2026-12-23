@@ -1,6 +1,7 @@
 import {DatabaseSync} from 'node:sqlite';import {readFileSync,writeFileSync} from 'node:fs';import assert from 'node:assert/strict';
 const db=new DatabaseSync(':memory:');db.exec(readFileSync('drizzle/0000_telemetry.sql','utf8'));
 db.exec(readFileSync('drizzle/0001_configuration.sql','utf8'));
+db.exec(readFileSync('drizzle/0002_observation_value.sql','utf8'));
 class Prepared{constructor(q,p=[]){this.q=q;this.p=p}bind(...p){return new Prepared(this.q,p)}async first(){return db.prepare(this.q).get(...this.p)||null}async all(){return{results:db.prepare(this.q).all(...this.p)}}async run(){return{meta:{changes:db.prepare(this.q).run(...this.p).changes}}}}
 const env={DB:{prepare:q=>new Prepared(q),batch:async ss=>{db.exec('BEGIN');try{const r=await Promise.all(ss.map(s=>s.run()));db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}},TOKEN_ENCRYPTION_KEY:Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64'),VIESSMANN_CLIENT_ID:'test',VIESSMANN_INSTALLATION:'test',VIESSMANN_GATEWAY:'test',VIESSMANN_DEVICE:'0'};
 const code=readFileSync('dist/server/index.js','utf8');const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
@@ -10,6 +11,7 @@ let calls=0;globalThis.fetch=async (url,options)=>{if(url.endsWith('/token'))ret
 const callback=await req('/api/oauth/callback?state='+state+'&code=test');assert.equal(callback.headers.get('location'),'/?oauth=connected#integrations');assert.ok(!db.prepare('SELECT encrypted FROM oauth_credentials').get().encrypted.includes('mock-token'));const replay=await req('/api/oauth/callback?state='+state+'&code=test');assert.equal(replay.headers.get('location'),'/?oauth=invalid#integrations');
 const p=await(await req('/api/sources/viessmann/poll','POST')).json();assert.ok(p.ok);assert.equal(p.observations,8);const again=await(await req('/api/sources/viessmann/poll','POST')).json();assert.equal(again.skipped,true);assert.equal(calls,1);const end=await(await req('/api/collector')).json();assert.equal(end.samples,8);assert.equal((await req('/')).status,200);
 const get=async path=>{const r=await req(path);assert.equal(r.status,200,path);return r.json()};
+const snaps=await get('/api/analytics_snapshots');assert.deepEqual(snaps.map(s=>s.kind),['house','envelope','solar']);assert.ok(!('data' in snaps[0]));const envelopeSnap=await get('/api/analytics_snapshots/envelope');assert.equal(envelopeSnap.object,'analytics_snapshot');assert.ok(envelopeSnap.data.phases.current.cases.length>0);assert.equal((await req('/api/analytics_snapshots/rooms')).status,404,'simulated rooms stay browser-only');assert.equal((await req('/analytics/rooms.simulation.json')).status,200);
 const initialStates=await get('/api/signal_states?signal_id=boiler.api_supply,boiler.active,boiler.gas_day');
 assert.equal(initialStates[0].latest_observation.value,104);assert.equal(initialStates[1].latest_observation.value,true);assert.equal(initialStates[2].quality,'invalid');
 assert.equal((await req('/api/v1/assets')).status,404);assert.equal((await req('/api/v2/assets')).status,404);

@@ -188,7 +188,7 @@
     },
     {
       "id": "emit_living",
-      "name": "Living room emitters",
+      "name": "Living room radiators",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -196,7 +196,37 @@
         "y": 51,
         "description": "3 cast-iron radiator(s)",
         "count": 3,
-        "manifold": "radman"
+        "manifold": "radman",
+        "plan": {
+          "units": [
+            {
+              "id": "r1",
+              "floor": 1,
+              "wall": "front",
+              "x_ft": 8.5,
+              "d_ft": 10.0,
+              "length_ft": 3.5
+            },
+            {
+              "id": "r2",
+              "floor": 1,
+              "wall": "right",
+              "x_ft": 27.4,
+              "d_ft": 14.5,
+              "length_ft": 3.0
+            },
+            {
+              "id": "r3",
+              "floor": 1,
+              "wall": "front",
+              "x_ft": 23.8,
+              "d_ft": 10.0,
+              "length_ft": 3.0
+            }
+          ],
+          "provisional": true,
+          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
+        }
       }
     },
     {
@@ -223,7 +253,7 @@
     },
     {
       "id": "emit_dining",
-      "name": "Dining room emitters",
+      "name": "Dining room radiator",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -231,12 +261,26 @@
         "y": 130,
         "description": "1 cast-iron radiator(s)",
         "count": 1,
-        "manifold": "radman"
+        "manifold": "radman",
+        "plan": {
+          "units": [
+            {
+              "id": "r1",
+              "floor": 1,
+              "wall": "left",
+              "x_ft": 1.35,
+              "d_ft": 33.08,
+              "length_ft": 2.0
+            }
+          ],
+          "provisional": true,
+          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
+        }
       }
     },
     {
       "id": "therm_bed1",
-      "name": "Bedroom A thermostat",
+      "name": "Front bedroom thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -247,7 +291,7 @@
     },
     {
       "id": "valve_bed1",
-      "name": "Bedroom A valve",
+      "name": "Front bedroom valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -258,7 +302,7 @@
     },
     {
       "id": "emit_bed1",
-      "name": "Bedroom A emitters",
+      "name": "Front bedroom radiator",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -266,12 +310,26 @@
         "y": 209,
         "description": "1 cast-iron radiator(s)",
         "count": 1,
-        "manifold": "radman"
+        "manifold": "radman",
+        "plan": {
+          "units": [
+            {
+              "id": "r1",
+              "floor": 2,
+              "wall": "front",
+              "x_ft": 14.4,
+              "d_ft": 10.2,
+              "length_ft": 3.5
+            }
+          ],
+          "provisional": true,
+          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
+        }
       }
     },
     {
       "id": "therm_bed2",
-      "name": "Bedroom B thermostat",
+      "name": "Left bedroom thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -282,7 +340,7 @@
     },
     {
       "id": "valve_bed2",
-      "name": "Bedroom B valve",
+      "name": "Left bedroom valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -293,7 +351,7 @@
     },
     {
       "id": "emit_bed2",
-      "name": "Bedroom B emitters",
+      "name": "Left bedroom radiator",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -301,12 +359,26 @@
         "y": 288,
         "description": "1 cast-iron radiator(s)",
         "count": 1,
-        "manifold": "radman"
+        "manifold": "radman",
+        "plan": {
+          "units": [
+            {
+              "id": "r1",
+              "floor": 2,
+              "wall": "left",
+              "x_ft": 2.6,
+              "d_ft": 30.5,
+              "length_ft": 3.5
+            }
+          ],
+          "provisional": true,
+          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
+        }
       }
     },
     {
       "id": "therm_bed3",
-      "name": "Bedroom C thermostat",
+      "name": "Right bedroom thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -317,7 +389,7 @@
     },
     {
       "id": "valve_bed3",
-      "name": "Bedroom C valve",
+      "name": "Right bedroom valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -328,7 +400,7 @@
     },
     {
       "id": "emit_bed3",
-      "name": "Bedroom C emitters",
+      "name": "Right bedroom radiator",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -336,12 +408,26 @@
         "y": 367,
         "description": "1 cast-iron radiator(s)",
         "count": 1,
-        "manifold": "radman"
+        "manifold": "radman",
+        "plan": {
+          "units": [
+            {
+              "id": "r1",
+              "floor": 2,
+              "wall": "right",
+              "x_ft": 26.2,
+              "d_ft": 30.0,
+              "length_ft": 3.5
+            }
+          ],
+          "provisional": true,
+          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
+        }
       }
     },
     {
       "id": "therm_other_ci",
-      "name": "Other radiator room thermostat",
+      "name": "Rear room thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -352,7 +438,7 @@
     },
     {
       "id": "valve_other_ci",
-      "name": "Other radiator room valve",
+      "name": "Rear room valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -363,7 +449,7 @@
     },
     {
       "id": "emit_other_ci",
-      "name": "Other radiator room emitters",
+      "name": "Rear room radiator",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -371,12 +457,26 @@
         "y": 446,
         "description": "1 cast-iron radiator(s)",
         "count": 1,
-        "manifold": "radman"
+        "manifold": "radman",
+        "plan": {
+          "units": [
+            {
+              "id": "r1",
+              "floor": 1,
+              "wall": "right",
+              "x_ft": 27.4,
+              "d_ft": 43.0,
+              "length_ft": 3.0
+            }
+          ],
+          "provisional": true,
+          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
+        }
       }
     },
     {
       "id": "therm_warmboard",
-      "name": "Warmboard area thermostat",
+      "name": "Laundry thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -387,7 +487,7 @@
     },
     {
       "id": "valve_warmboard",
-      "name": "Warmboard area valve",
+      "name": "Laundry valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -398,7 +498,7 @@
     },
     {
       "id": "emit_warmboard",
-      "name": "Warmboard area emitters",
+      "name": "Laundry floor (Warmboard)",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -406,12 +506,18 @@
         "y": 525,
         "description": "1 radiant area",
         "count": 1,
-        "manifold": "ufman"
+        "manifold": "ufman",
+        "plan": {
+          "radiant": {
+            "product": "warmboard"
+          },
+          "provisional": true
+        }
       }
     },
     {
       "id": "therm_bath",
-      "name": "Mortar-bed bathroom thermostat",
+      "name": "First-floor bath thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -422,7 +528,7 @@
     },
     {
       "id": "valve_bath",
-      "name": "Mortar-bed bathroom valve",
+      "name": "First-floor bath valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -433,7 +539,7 @@
     },
     {
       "id": "emit_bath",
-      "name": "Mortar-bed bathroom emitters",
+      "name": "First-floor bath floor (mortar bed)",
       "kind": "emitter",
       "provisional": true,
       "meta": {
@@ -441,7 +547,13 @@
         "y": 604,
         "description": "1 radiant area",
         "count": 1,
-        "manifold": "ufman"
+        "manifold": "ufman",
+        "plan": {
+          "radiant": {
+            "product": "mortar_bed"
+          },
+          "provisional": true
+        }
       }
     }
   ],
@@ -1918,43 +2030,43 @@
     },
     {
       "id": "room_bed1",
-      "name": "Bedroom A",
+      "name": "Front bedroom",
       "floor": "Second floor",
       "meta": {},
       "provisional": true
     },
     {
       "id": "room_bed2",
-      "name": "Bedroom B",
+      "name": "Left bedroom",
       "floor": "Second floor",
       "meta": {},
       "provisional": true
     },
     {
       "id": "room_bed3",
-      "name": "Bedroom C",
+      "name": "Right bedroom",
       "floor": "Second floor",
       "meta": {},
       "provisional": true
     },
     {
       "id": "room_other_ci",
-      "name": "Other radiator room",
-      "floor": "Unassigned",
+      "name": "Rear room",
+      "floor": "First floor",
       "meta": {},
       "provisional": true
     },
     {
       "id": "room_warmboard",
-      "name": "Warmboard area",
+      "name": "Laundry",
       "floor": "First floor",
       "meta": {},
       "provisional": true
     },
     {
       "id": "room_bath",
-      "name": "Mortar-bed bathroom",
-      "floor": "Unassigned",
+      "name": "First-floor bath",
+      "floor": "First floor",
       "meta": {},
       "provisional": true
     }
@@ -1988,7 +2100,7 @@
     },
     {
       "id": "bed1",
-      "name": "Bedroom A",
+      "name": "Front bedroom",
       "room_id": "room_bed1",
       "manifold_id": "radman",
       "thermostat_id": "therm_bed1",
@@ -2001,7 +2113,7 @@
     },
     {
       "id": "bed2",
-      "name": "Bedroom B",
+      "name": "Left bedroom",
       "room_id": "room_bed2",
       "manifold_id": "radman",
       "thermostat_id": "therm_bed2",
@@ -2014,7 +2126,7 @@
     },
     {
       "id": "bed3",
-      "name": "Bedroom C",
+      "name": "Right bedroom",
       "room_id": "room_bed3",
       "manifold_id": "radman",
       "thermostat_id": "therm_bed3",
@@ -2027,7 +2139,7 @@
     },
     {
       "id": "other_ci",
-      "name": "Other radiator room",
+      "name": "Rear room",
       "room_id": "room_other_ci",
       "manifold_id": "radman",
       "thermostat_id": "therm_other_ci",
@@ -2040,7 +2152,7 @@
     },
     {
       "id": "warmboard",
-      "name": "Warmboard area",
+      "name": "Laundry",
       "room_id": "room_warmboard",
       "manifold_id": "ufman",
       "thermostat_id": "therm_warmboard",
@@ -2053,7 +2165,7 @@
     },
     {
       "id": "bath",
-      "name": "Mortar-bed bathroom",
+      "name": "First-floor bath",
       "room_id": "room_bath",
       "manifold_id": "ufman",
       "thermostat_id": "therm_bath",
@@ -2621,7 +2733,8 @@
       "source_id": "viessmann",
       "binding": {},
       "meta": {
-        "feature": "heating.burners.0|active"
+        "feature": "heating.burners.0|active",
+        "role": "burner_state"
       }
     },
     {
@@ -2635,7 +2748,8 @@
       "source_id": "viessmann",
       "binding": {},
       "meta": {
-        "feature": "heating.burners.0.modulation|value"
+        "feature": "heating.burners.0.modulation|value",
+        "role": "modulation"
       }
     },
     {
@@ -2650,7 +2764,8 @@
       "binding": {},
       "meta": {
         "feature": "heating.burners.0.statistics|hours",
-        "semantic": "counter"
+        "semantic": "counter",
+        "role": "burner_hours"
       }
     },
     {
@@ -2665,7 +2780,8 @@
       "binding": {},
       "meta": {
         "feature": "heating.burners.0.statistics|starts",
-        "semantic": "counter"
+        "semantic": "counter",
+        "role": "burner_starts"
       }
     },
     {
@@ -2679,7 +2795,8 @@
       "source_id": "viessmann",
       "binding": {},
       "meta": {
-        "feature": "heating.boiler.sensors.temperature.commonSupply|value"
+        "feature": "heating.boiler.sensors.temperature.commonSupply|value",
+        "role": "common_supply_temperature"
       }
     },
     {
@@ -2693,7 +2810,8 @@
       "source_id": "viessmann",
       "binding": {},
       "meta": {
-        "feature": "heating.sensors.temperature.outside|value"
+        "feature": "heating.sensors.temperature.outside|value",
+        "role": "outdoor_temperature"
       }
     },
     {
@@ -2707,7 +2825,8 @@
       "source_id": "viessmann",
       "binding": {},
       "meta": {
-        "feature": "heating.gas.consumption.summary.heating|currentDay"
+        "feature": "heating.gas.consumption.summary.heating|currentDay",
+        "role": "gas_daily"
       }
     },
     {
@@ -2721,7 +2840,8 @@
       "source_id": "viessmann",
       "binding": {},
       "meta": {
-        "feature": "heating.gas.consumption.summary.heating|currentYear"
+        "feature": "heating.gas.consumption.summary.heating|currentYear",
+        "role": "gas_yearly"
       }
     },
     {
@@ -2738,7 +2858,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "supply_temperature"
       }
     },
     {
@@ -2755,7 +2876,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "return_temperature"
       }
     },
     {
@@ -2772,7 +2894,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": true
+        "optional": true,
+        "role": "flow"
       }
     },
     {
@@ -2785,7 +2908,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "delta_t"
+      }
     },
     {
       "id": "boiler.btu",
@@ -2797,7 +2922,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "heat_rate"
+      }
     },
     {
       "id": "rad.supply",
@@ -2813,7 +2940,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "supply_temperature"
       }
     },
     {
@@ -2830,7 +2958,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "return_temperature"
       }
     },
     {
@@ -2847,7 +2976,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "flow"
       }
     },
     {
@@ -2860,7 +2990,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "delta_t"
+      }
     },
     {
       "id": "rad.btu",
@@ -2872,7 +3004,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "heat_rate"
+      }
     },
     {
       "id": "uf.supply",
@@ -2888,7 +3022,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "supply_temperature"
       }
     },
     {
@@ -2905,7 +3040,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "return_temperature"
       }
     },
     {
@@ -2922,7 +3058,8 @@
         "encoding": "scalar"
       },
       "meta": {
-        "optional": false
+        "optional": false,
+        "role": "flow"
       }
     },
     {
@@ -2935,7 +3072,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "delta_t"
+      }
     },
     {
       "id": "uf.btu",
@@ -2947,7 +3086,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "heat_rate"
+      }
     },
     {
       "id": "system.btu",
@@ -2959,7 +3100,9 @@
       "expected_seconds": 90,
       "source_id": "derived",
       "binding": {},
-      "meta": {}
+      "meta": {
+        "role": "heat_rate"
+      }
     }
   ],
   "sources": [
@@ -3131,7 +3274,7 @@
   ],
   "views": [
     {
-      "id": "overview",
+      "id": "system",
       "summary": [
         {
           "kind": "device",
@@ -3147,17 +3290,6 @@
             {
               "label": "Modulation",
               "signal": "boiler.modulation",
-              "display": "progress",
-              "precision": 1
-            },
-            {
-              "label": "Common supply",
-              "signal": "boiler.api_supply",
-              "precision": 1
-            },
-            {
-              "label": "Boiler return",
-              "signal": "boiler.return",
               "precision": 1
             },
             {
@@ -3170,60 +3302,79 @@
               "signal": "boiler.starts",
               "precision": 0,
               "unit": ""
+            },
+            {
+              "label": "Outside",
+              "signal": "weather.outdoor",
+              "precision": 0,
+              "unit": "°",
+              "asset_id": "weather"
             }
-          ],
-          "secondary": {
-            "asset_id": "weather",
-            "label": "Outdoor temperature",
-            "signal": "weather.outdoor"
-          }
-        },
-        {
-          "kind": "allocation",
-          "label": "Heat delivery",
-          "signal": "system.btu",
-          "collection": "circuits",
-          "role": "btu"
-        },
-        {
-          "kind": "demand",
-          "label": "Heat demand",
-          "collection": "zones",
-          "role": "call"
+          ]
         }
       ],
       "table": {
-        "label": "Distribution",
+        "label": "Circuits",
         "collection": "circuits",
         "columns": [
           {
-            "label": "Supply",
-            "role": "supply",
-            "precision": 1,
-            "color": "heat-color"
-          },
-          {
-            "label": "Return",
-            "role": "return",
-            "precision": 1,
-            "color": "return-color"
+            "label": "Heat",
+            "role": "btu",
+            "round": 10,
+            "unit": "Btu/h"
           },
           {
             "label": "ΔT",
             "role": "delta",
-            "precision": 1
+            "precision": 1,
+            "unit": "°"
           },
           {
-            "label": "Flow",
-            "role": "flow",
-            "precision": 2
-          },
-          {
-            "label": "Demand",
+            "label": "Calls",
             "role": "demand"
           }
         ]
       },
+      "faults": {
+        "boiler": {
+          "asset_id": "boiler",
+          "roles": [
+            "fault_code",
+            "error_code"
+          ],
+          "label": "Boiler fault"
+        },
+        "collector": {
+          "source_id": "viessmann",
+          "label": "Collector offline",
+          "unauthorized_label": "Collector not authorized"
+        },
+        "outdoor": {
+          "role": "outdoor_temperature",
+          "stale_after_seconds": 900,
+          "label": "Outdoor sensor stale"
+        },
+        "gateway": {
+          "asset_id": "rs485",
+          "source_id": "mqtt",
+          "stale_after_seconds": 300,
+          "label": "Gateway offline"
+        },
+        "meters": {
+          "kind": "flow_meter",
+          "role": "flow",
+          "label": "No reading"
+        }
+      },
+      "recent_events": 5
+    },
+    {
+      "id": "history",
+      "interval_profile": "burner",
+      "window_hours": 168,
+      "cycle_rows": 30,
+      "hours_signal": "boiler.hours",
+      "gas_signal": "boiler.gas_day",
       "grafana_panels": [
         {
           "panel_id": 1,
@@ -3240,15 +3391,7 @@
           "signal_ids": [
             "boiler.modulation"
           ]
-        }
-      ]
-    },
-    {
-      "id": "analytics",
-      "interval_profile": "burner",
-      "hours_signal": "boiler.hours",
-      "gas_signal": "boiler.gas_day",
-      "grafana_panels": [
+        },
         {
           "panel_id": 5,
           "title": "Burner sample duty",
@@ -3603,7 +3746,8 @@
           "x": 213,
           "y": 311,
           "signal": "boiler.supply",
-          "color": "supply"
+          "color": "supply",
+          "fallback": "boiler.api_supply"
         },
         {
           "x": 183,
@@ -3656,6 +3800,38 @@
           "label": "Mixed circuit",
           "emitter": "radiant",
           "controller": "zvcslave"
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "comfort_band_f": 1.0,
+      "tint_step2_f": 2.0,
+      "valve_proving_s": 300,
+      "stale_s": 900,
+      "recent_events": 5,
+      "sparkline_h": 6,
+      "chart_h": 24,
+      "trend_min": 60,
+      "eta_min_rate_f_per_h": 0.2,
+      "eta_max_h": 8
+    },
+    {
+      "id": "houses",
+      "kind": "houses",
+      "label": "Houses",
+      "items": [
+        {
+          "id": "niagara",
+          "name": "2166 Niagara",
+          "phase": "current",
+          "live": true
+        },
+        {
+          "id": "niagara-renovation",
+          "name": "2166 Niagara · renovation",
+          "phase": "renovated",
+          "live": false
         }
       ]
     }

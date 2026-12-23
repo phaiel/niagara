@@ -1,0 +1,172 @@
+# Niagara analytics: every tunable for learning, data inputs, evaluation, tuning and the hosted AI layer.
+# Loaded and validated by niagara_analytics.config; unknown keys are errors, and tests/test_config.py
+# checks that every key here is read by the code. Units are in the key names.
+# "log_sd" is a spread on the log scale: 0.25 ≈ ×1.28, 0.5 ≈ ×1.65, 1.0 ≈ ×2.7.
+
+[house]
+# The house layout (zones, rooms, manifolds, signals and their roles) comes from this file.
+system_json = "../../local/config/system.json"   # relative to this file
+time_zone = "America/New_York"          # quiet hours and identification windows are in local time
+weather_api_signal = "weather.api"      # outdoor temperature from the weather service (build step 3)
+solar_signal_template = "{zone}.solar"  # per-zone solar gain from the geometry pipeline (build step 7)
+
+[sensors]
+# Which installed sensors the learner uses. Switching these is how a smaller sensor set is run or evaluated.
+valve_state = "end_switch"          # end_switch (valve proven open) | call (thermostat calling)
+heat = "manifold_meter"             # manifold_meter | boiler_meter | boiler_modulation | none
+water_temperature = "supply_return" # supply_return (mean of manifold supply and return) | supply_only | boiler_supply
+outdoor = "local"                   # local (outdoor sensor signal) | weather_api (weather.api signal)
+# Used only with heat = "boiler_modulation": heat ≈ modulation × rated input × efficiency.
+boiler_rated_input_btuh = 120000.0
+boiler_efficiency = 0.90
+
+[physics]
+# Emitter output Q = K · (T_water_mean − T_room)^n. n by emitter type.
+emitter_exponent = { cast_iron_radiator = 1.3, radiant_floor = 1.1 }
+# Which emitter type each manifold feeds (manifold asset ids from system.json).
+manifold_emitter_type = { radman = "cast_iron_radiator", ufman = "radiant_floor" }
+# With water_temperature = supply_only or boiler_supply: mean emitter water ≈ supply − this.
+emitter_mean_below_supply_f = 8.0
+# Emitter output is reported at this water-to-room difference, so it compares across exponents.
+reference_delta_t_f = { cast_iron_radiator = 60.0, radiant_floor = 25.0 }
+# Share of each emitter's heat that goes straight into the room air (the rest into the structure).
+emitter_to_air_fraction = { cast_iron_radiator = 0.7, radiant_floor = 0.3 }
+
+[priors]
+# Starting beliefs per room before any data or geometry (two-node model: room air and structure).
+# Geometry-derived priors replace these per room. Steady heat loss = UA_air + H·UA_mass/(H + UA_mass).
+ua_air_btuh_per_f = 60.0                # air to outdoors: windows and infiltration
+ua_mass_btuh_per_f = 140.0              # structure to outdoors: walls and roof
+air_mass_coupling_btuh_per_f = 500.0    # air to structure
+capacity_air_btu_per_f = 600.0
+capacity_mass_btu_per_f = 4000.0
+emitter_k = { cast_iron_radiator = 60.0, radiant_floor = 300.0 }
+parameter_log_sd = 1.0
+
+[solar]
+# Solar gain per room is an input computed from the 3D model, orientation, location and weather.
+# The learner scales it by a per-room factor whose prior is centred on 1 with this spread.
+input_log_sd = 0.25
+to_air_fraction = 0.4                   # share landing in the air; the rest warms floors and walls
+
+[gains]
+# A constant internal gain per room (people asleep, electronics). Parties, cooking, fires and open
+# windows are excluded through owner events instead of being modelled. On the realistic house the data
+# could not separate this term from heat loss: with a loose prior it soaked up daytime cooking and
+# occupancy and pushed heat loss 18–26% high, so the prior is tight and it acts as a fixed assumption.
+constant_btuh = 100.0
+constant_log_sd = 0.3
+
+[noise]
+# Learned along with the room parameters; these are the starting beliefs.
+process_air_f = 0.3                     # unmodelled change in air temperature per √hour
+process_mass_f = 0.1                    # unmodelled change in structure temperature per √hour
+process_log_sd = 1.0
+room_sensor_f = 0.3
+room_sensor_log_sd = 0.5
+meter_fraction = 0.03
+meter_fraction_log_sd = 0.5
+# Meter noise is meter_fraction × max(reading, this floor): resolution at low or zero flow.
+meter_floor_btuh = 2000.0
+
+[training]
+# Which hours' temperatures constrain the fit: "all" or "quiet" (quiet_start..quiet_end).
+# The realistic-house evaluation favours "all" (the Kalman filter needs the readings to track the structure).
+# Meter readings constrain the fit at every hour either way.
+room_hours = "all"
+quiet_start_hour = 0
+quiet_end_hour = 6
+# Memory: the last replay_nights nights are refitted jointly every night (moving-horizon estimation);
+# older nights are folded into a Gaussian anchor whose covariance grows by (1 + forgetting_per_night).
+replay_nights = 14                      # 60 tracked change better in the one-node study; the two-node refit costs ~0.4 s per night of horizon on 2 cores
+forgetting_per_night = 0.0
+# Room-hours the fitted model misses by more than this many standard deviations are treated as
+# unreported events and dropped before a second fit (0 turns this off).
+outlier_sigma = 4.0
+# Hourly errors are autocorrelated, which makes plain Laplace intervals too narrow. Inflate the posterior
+# covariance by the AR(1) factor (1 + ρ)/(1 − ρ) of the model's own one-step errors, up to this cap.
+autocorrelation_inflation = true
+max_covariance_inflation = 50.0
+interval_level = 0.90
+publish_max_relative_width = 0.20    # publish UA once (hi − lo) / mean is below this
+min_nights_before_publish = 7
+# A room's share of a shared meter is only separable from hours when it heats alone.
+min_single_zone_hours = 6
+single_zone_min_open = 0.5           # fraction of the hour the room's valve must be open
+single_zone_max_other_open = 0.05    # total open fraction allowed for the other valves on that meter
+
+[excitation]
+# Identification nights: valves forced by staggered setpoints for a short window the owner applies.
+window_start_hour = 1
+window_hours = 3
+include_all_off = true
+include_all_on = true
+include_pairs = false
+eig_posterior_draws = 64
+eig_seed = 1
+stop_when_best_eig_below_nats = 0.5
+max_nights_per_week = 2
+
+[drift]
+# Change detection on each room's daily forecast error, standardised against that room's own running
+# mean and spread, then river's Page-Hinkley test. Off by default: on the realistic house an earlier
+# unstandardised version raised weekly false alarms. Turn on once the backtest on your own data shows
+# few flags (it reports them), and tune the thresholds there.
+enabled = false
+min_nights = 7
+delta_sd = 0.5                 # drift tolerated, in standard deviations of the room's daily error
+threshold_sd = 8.0             # accumulated drift that raises a flag, in standard deviations
+alpha = 0.9999
+widen_variance_factor = 25.0
+widen_parameters = ["UA_air", "UA_mass", "H", "C_air", "C_mass"]   # envelope only; K, S and G keep their memory
+
+[evaluation]
+# Walk-forward backtest: works on real data, where true parameters are unknown.
+# Walk-forward: each day is forecast before the learner sees it, so every scored day is out of sample.
+warmup_nights = 14                  # days learned before the first forecast is scored
+forecast_hours = 24                 # open-loop forecast length from each scored day's first hour
+lightgbm_rounds = 200               # black-box baseline: gradient-boosted one-step model
+lightgbm_learning_rate = 0.05
+lightgbm_leaves = 15
+lightgbm_threads = 1                # OpenMP threads; more than one per process thrashes when runs share cores
+
+[tuning]
+# Optuna search, objective = mean backtest forecast error on the tuning data. Each entry is
+# "section.key" = [low, high]; integers stay integers.
+trials = 20
+seed = 3
+space = { "training.replay_nights" = [14, 90], "priors.parameter_log_sd" = [0.5, 1.5], "gains.constant_log_sd" = [0.1, 1.0], "noise.process_air_f" = [0.1, 1.0], "noise.process_mass_f" = [0.02, 0.5] }
+
+[inference]
+# MAP by trust-region Newton-CG with exact JAX gradients and Hessians (scipy), then the Laplace posterior.
+optimizer = "trust-ncg"
+gradient_tolerance = 1.0e-6
+# Trust-region methods can stop on floating-point precision just short of gradient_tolerance;
+# such a result is accepted when the largest gradient component is below this.
+accept_gradient_max = 1.0e-3
+max_iterations = 200
+covariance_jitter = 1.0e-9
+missing_observation_variance = 1.0e8   # an unmeasured hour enters the Kalman filter with this variance (no information)
+initial_state_sd_f = 3.0               # uncertainty of the starting air and structure temperatures
+
+[ai]
+provider = "anthropic"               # anthropic | openai | xai
+max_output_tokens = 2048
+timeout_seconds = 60
+max_retries = 2
+
+[ai.providers.anthropic]
+# Anthropic guarantees schema-compliant structured output on Claude 5.5 and earlier models only.
+model = "claude-haiku-5-5"
+api_key_env = "ANTHROPIC_API_KEY"
+base_url = "https://api.anthropic.com"
+
+[ai.providers.openai]
+model = ""                            # set the model you want; empty on purpose
+api_key_env = "OPENAI_API_KEY"
+base_url = "https://api.openai.com/v1"
+
+[ai.providers.xai]
+model = ""                            # set the Grok model you want; empty on purpose
+api_key_env = "XAI_API_KEY"
+base_url = "https://api.x.ai/v1"

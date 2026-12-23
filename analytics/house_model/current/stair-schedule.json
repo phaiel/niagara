@@ -1,0 +1,42 @@
+{
+  "side_door_threshold_ft": 0,
+  "first_floor_ft": 3.0,
+  "upper_landing_ft": 7.541666666666667,
+  "second_floor_ft": 12.083333333333334,
+  "basement_floor_ft": -3.0,
+  "basement_elevation_inferred": true,
+  "flights": [
+    {
+      "name": "Entry to first floor",
+      "start_ft": 0,
+      "end_ft": 3.0,
+      "risers": 5,
+      "riser_inches": 7.199999999999999,
+      "tread_inches": 10.560000000000002
+    },
+    {
+      "name": "Entry to basement along rear wall",
+      "start_ft": 0,
+      "end_ft": -3.0,
+      "risers": 5,
+      "riser_inches": 7.199999999999999,
+      "tread_inches": 10.560000000000002
+    },
+    {
+      "name": "First floor to upper landing",
+      "start_ft": 3.0,
+      "end_ft": 7.541666666666667,
+      "risers": 8,
+      "riser_inches": 6.8125,
+      "tread_inches": 9.000000000000002
+    },
+    {
+      "name": "Upper landing to second floor",
+      "start_ft": 7.541666666666667,
+      "end_ft": 12.083333333333334,
+      "risers": 8,
+      "riser_inches": 6.8125,
+      "tread_inches": 9.000000000000002
+    }
+  ]
+}

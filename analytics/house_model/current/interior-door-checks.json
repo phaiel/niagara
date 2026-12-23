@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Existing main front door",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  },
+  {
+    "name": "Porch entry door",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  },
+  {
+    "name": "Rear exterior door",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  },
+  {
+    "name": "Left rear exterior door",
+    "measured_clear_height_ft": 6.66666666667,
+    "passed": true
+  }
+]

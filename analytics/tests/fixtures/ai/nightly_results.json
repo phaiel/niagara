@@ -1,0 +1,52 @@
+{
+ "night": 14,
+ "manifold": "radman",
+ "rooms": [
+  {
+   "room_id": "living",
+   "ua_btuh_per_f": 309.1,
+   "ua_interval_90": [
+    306.2,
+    312.1
+   ],
+   "published": true,
+   "single_zone_hours": 62,
+   "drift_flagged": false
+  },
+  {
+   "room_id": "bed2",
+   "ua_btuh_per_f": 159.5,
+   "ua_interval_90": [
+    144.6,
+    176.0
+   ],
+   "published": false,
+   "single_zone_hours": 0,
+   "drift_flagged": false
+  },
+  {
+   "room_id": "bed3",
+   "ua_btuh_per_f": 140.9,
+   "ua_interval_90": [
+    124.2,
+    159.8
+   ],
+   "published": false,
+   "single_zone_hours": 0,
+   "drift_flagged": false
+  }
+ ],
+ "min_single_zone_hours": 6,
+ "proposed_identification_night": {
+  "design": "bed3 alone",
+  "window_start_hour": 1,
+  "window_hours": 3,
+  "expected_information_gain_nats": {
+   "living alone": 0.14,
+   "bed2 alone": 1.63,
+   "bed3 alone": 1.87,
+   "all on": 0.16,
+   "all off": 0.11
+  }
+ }
+}

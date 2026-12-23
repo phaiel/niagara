@@ -1,0 +1,352 @@
+# Rooms, emitters and room-load assumptions for the House page.
+#
+# Outlines come from the Beegan Architectural Design drawings for 2166 Niagara Drive (project 25-051): A1 demo
+# plans for the house as it is, A2 floor plans rev 3 (08.25.26) for the renovation. Interior walls the renovation
+# keeps are taken from the renovated design model, which was drawn from A2. All positions are in feet in the opening
+# schedule's frame: x from the outer face of the left (south) wall, d back from the street face. Outlines follow the
+# inside faces of the walls.
+#
+# Each room names the phase it belongs to and, if it has one, the zone in system.json that heats it today. A room
+# with emitters = "zone" keeps that zone's installed emitters (their positions and ratings live in system.json, on
+# the emitter asset). A room with a radiant product is planned radiant floor; one with no emitter has none planned.
+
+[plan]
+source = "Beegan A1 demo plans and A2 floor plans rev 3 (08.25.26); retained interior walls from the renovated design model"
+cut_above_floor_ft = 3.5              # walls are cut this far above the floor: low enough for knee walls, through the windows
+fixtures_above_floor_ft = 1.25        # fixtures (cabinets, tubs, beds) are cut this far above the floor
+stairs = ["Turning upstairs stair and intermediate landing", "Grade entry landing and split basement stair"]
+fixtures = ["cabinet with toe kick", "toilet", "bathtub", "tub bowl", "shower recessed pan", "range body", "mattress"]
+
+# Today's interior: the renovation keeps these bands of interior walls (level, d from, d to), so today's plan takes
+# them from the renovated model. Walls the renovation removes are drawn below from A1.
+[[plan.retained]]
+level = 1
+d_ft = [9.6, 51.0]
+[[plan.retained]]
+level = 2
+d_ft = [23.0, 37.4]
+
+# A1, second floor: the existing bath, closets and the knee walls of the front room.
+[[plan.removed_walls]]
+level = 2
+points = [[12.9, 50.0], [12.9, 43.9], [20.6, 43.9], [20.6, 50.0]]
+[[plan.removed_walls]]
+level = 2
+points = [[20.6, 43.9], [20.6, 37.4]]
+[[plan.removed_walls]]
+level = 2
+points = [[2.4, 43.2], [9.4, 43.2], [11.5, 41.0], [11.5, 37.4]]
+[[plan.removed_walls]]
+level = 2
+points = [[6.5, 43.2], [6.5, 37.4]]
+[[plan.removed_walls]]
+level = 2
+points = [[6.4, 9.5], [6.4, 23.3]]
+[[plan.removed_walls]]
+level = 2
+points = [[22.4, 9.5], [22.4, 23.3]]
+
+[[room]]
+phase = "current"
+id = "living"
+zone = "living"
+level = 1
+rects_ft = [[0.7, 9.5, 28.0, 21.8]]
+
+[[room]]
+phase = "current"
+id = "dining"
+zone = "dining"
+level = 1
+rects_ft = [[0.7, 21.8, 28.0, 34.5]]
+note = "Dining area and the kitchen, open to each other"
+
+[[room]]
+phase = "current"
+id = "laundry"
+zone = "warmboard"
+level = 1
+rects_ft = [[0.7, 34.7, 11.8, 43.3]]
+
+[[room]]
+phase = "current"
+id = "bath1"
+zone = "bath"
+level = 1
+rects_ft = [[12.4, 40.4, 18.4, 49.8]]
+
+[[room]]
+phase = "current"
+id = "rear"
+zone = "other_ci"
+level = 1
+rects_ft = [[18.4, 37.6, 28.0, 49.8]]
+
+[[room]]
+phase = "current"
+id = "sunroom"
+name = "Sunroom"
+level = 1
+rects_ft = [[14.9, 0.5, 27.3, 8.6]]
+heated = false
+
+[[room]]
+phase = "current"
+id = "front_bed"
+zone = "bed1"
+level = 2
+rects_ft = [[6.4, 9.5, 22.4, 23.3]]
+
+[[room]]
+phase = "current"
+id = "left_bed"
+zone = "bed2"
+level = 2
+rects_ft = [[2.0, 23.3, 14.6, 37.2]]
+
+[[room]]
+phase = "current"
+id = "right_bed"
+zone = "bed3"
+level = 2
+rects_ft = [[18.6, 23.3, 26.8, 37.2]]
+
+[[room]]
+phase = "current"
+id = "bath2"
+name = "Second-floor bath"
+level = 2
+rects_ft = [[12.9, 43.9, 20.6, 49.8]]
+
+[[room]]
+phase = "renovated"
+id = "living"
+zone = "living"
+emitters = "zone"
+level = 1
+rects_ft = [[0.7, 9.5, 28.0, 21.8]]
+
+[[room]]
+phase = "renovated"
+id = "dining"
+zone = "dining"
+emitters = "zone"
+level = 1
+rects_ft = [[0.7, 21.8, 28.0, 34.5]]
+note = "Dining area and the kitchen, open to each other"
+
+[[room]]
+phase = "renovated"
+id = "laundry"
+zone = "warmboard"
+emitters = "zone"
+level = 1
+rects_ft = [[0.7, 34.7, 11.8, 43.3]]
+
+[[room]]
+phase = "renovated"
+id = "bath1"
+zone = "bath"
+emitters = "zone"
+level = 1
+rects_ft = [[12.4, 40.4, 18.4, 49.8]]
+
+[[room]]
+phase = "renovated"
+id = "rear"
+zone = "other_ci"
+emitters = "zone"
+level = 1
+rects_ft = [[18.4, 37.6, 28.0, 49.8]]
+
+[[room]]
+phase = "renovated"
+id = "entry"
+name = "Entry"
+level = 1
+rects_ft = [[14.9, 0.5, 18.7, 8.8]]
+note = "Former sunroom, heated after the renovation; no emitter on the drawings"
+
+[[room]]
+phase = "renovated"
+id = "tv"
+name = "TV room"
+level = 1
+rects_ft = [[18.7, 0.5, 27.9, 8.8]]
+note = "Former sunroom, heated after the renovation; no emitter on the drawings"
+
+[[room]]
+phase = "renovated"
+id = "primary_bed"
+name = "Primary bedroom"
+level = 2
+rects_ft = [[7.0, 0.5, 22.0, 12.0], [7.0, 12.0, 18.6, 15.7], [14.6, 15.7, 18.6, 23.3]]
+radiant = "warmboard"
+
+[[room]]
+phase = "renovated"
+id = "wic"
+name = "Walk-in closet"
+level = 2
+rects_ft = [[2.0, 15.7, 14.6, 23.3]]
+radiant = "warmboard"
+
+[[room]]
+phase = "renovated"
+id = "primary_bath"
+name = "Primary bath"
+level = 2
+rects_ft = [[18.6, 12.0, 26.8, 23.3]]
+radiant = "warmboard"
+
+[[room]]
+phase = "renovated"
+id = "left_bed"
+zone = "bed2"
+emitters = "zone"
+level = 2
+rects_ft = [[2.0, 23.3, 14.6, 37.2]]
+note = "Radiator type likely to change"
+
+[[room]]
+phase = "renovated"
+id = "right_bed"
+zone = "bed3"
+emitters = "zone"
+level = 2
+rects_ft = [[18.6, 23.3, 26.8, 37.2]]
+note = "Radiator type likely to change"
+
+[[room]]
+phase = "renovated"
+id = "bath2"
+name = "Second-floor bath"
+level = 2
+rects_ft = [[15.8, 44.2, 26.8, 49.8], [20.5, 39.7, 26.8, 44.2], [12.6, 44.0, 15.8, 49.8]]
+radiant = "warmboard"
+
+# Room loads beyond the walls and windows the envelope model covers. Assumptions until a blower-door test and a
+# look in the attic replace them.
+[loads]
+air_btu_per_ft3_f = 0.018             # heat to warm one cubic foot of air one °F
+ceiling_height_ft = { "1" = 8.5, "2" = 7.5 }
+ceiling_levels = [2]                  # rooms on these levels lose heat through the ceiling or roof above them
+
+[loads.current]
+air_changes_per_hour = 0.6            # natural infiltration at design conditions, old double brick, no test yet
+ceiling_u = 0.1                       # Btu/h·ft²·°F to the roof and knee-wall attics, about R-10, not inspected
+
+[loads.renovated]
+air_changes_per_hour = 0.35           # new framing with an air-sealed ZIP-R shell
+ceiling_u = 0.033                     # about R-30
+
+# Emitter output. Every emitter follows output = Q_ref × (ΔT / ΔT_ref)^n, where ΔT is mean water temperature less
+# room temperature (ASHRAE Handbook, HVAC Systems and Equipment, ch. 36; EN 442-2 for panels).
+[emitters]
+edr_btuh_per_ft2 = 150                # hot-water rating of one square foot EDR at 170 °F mean water in a 70 °F room
+edr_mean_water_f = 170
+edr_room_f = 70
+old_rule_btuh_per_edr_per_f = 2.0     # the old straight-line rule: 20 Btu/h per EDR less for every 10 °F cooler
+radiator_drop_f = 20                  # supply less return at design, so mean water = supply - drop / 2
+radiant_drop_f = 10
+surface_r = 0.5                       # floor surface to room, h·ft²·°F/Btu: 2 Btu/h·ft²·°F, which fits Warmboard's chart
+
+[emitters.types.cast_iron_column]
+label = "Cast iron, column"
+exponent = 1.3
+basis = "edr_table"
+table = "column"
+
+[emitters.types.cast_iron_tube]
+label = "Cast iron, tube"
+exponent = 1.3
+basis = "edr_table"
+table = "tube"
+
+[emitters.types.cast_iron_edr]
+label = "Cast iron, EDR known"
+exponent = 1.3
+basis = "edr"
+
+[emitters.types.panel]
+label = "Steel panel (EN 442)"
+exponent = 1.3
+basis = "rated_w_dt50"
+
+[emitters.types.baseboard]
+label = "Fin-tube baseboard"
+exponent = 1.4
+basis = "per_ft_180"
+
+[emitters.types.cast_iron_baseboard]
+label = "Cast iron baseboard"
+exponent = 1.3
+basis = "per_ft_180"
+
+[emitters.types.rated]
+label = "Other, rated output"
+exponent = 1.3
+basis = "rated_btuh"
+
+[emitters.rating_points]
+dt50_mean_water_f = 158               # EN 442: 75/65 °C water, 20 °C air, so 70 °C mean (158 °F) over 68 °F
+dt50_room_f = 68
+per_ft_mean_water_f = 180             # I=B=R baseboard ratings, 1 gpm, 65 °F entering air
+per_ft_room_f = 65
+watts_to_btuh = 3.412
+
+# EDR in square feet per section, by number of columns or tubes and height in inches. Columbia Heating Products'
+# Cast Iron Radiator Heating Capacity Guide, after the I=B=R tables.
+[emitters.edr_per_section.column]
+"1" = { "20" = 1.5, "23" = 1.67, "26" = 2.0, "32" = 2.5, "38" = 3.0 }
+"2" = { "20" = 2.0, "23" = 2.33, "26" = 2.67, "32" = 3.33, "38" = 4.0, "45" = 5.0 }
+"3" = { "18" = 2.25, "22" = 3.0, "26" = 3.75, "32" = 4.5, "38" = 5.0, "45" = 6.0 }
+"4" = { "18" = 3.0, "22" = 4.0, "26" = 5.0, "32" = 6.5, "38" = 8.0, "45" = 10.0 }
+"5" = { "13" = 3.0, "16" = 3.75, "18" = 4.5, "20" = 5.0, "23" = 6.3, "26" = 7.0, "32" = 8.5, "38" = 10.0 }
+
+[emitters.edr_per_section.tube]
+"3" = { "20" = 1.72, "23" = 2.0, "26" = 2.33, "30" = 3.0, "36" = 3.5, "38" = 3.5 }
+"4" = { "20" = 2.25, "23" = 2.5, "26" = 2.75, "32" = 3.5, "36" = 4.25 }
+"5" = { "20" = 2.67, "23" = 3.0, "26" = 3.5, "30" = 4.33, "32" = 4.33, "36" = 5.0, "38" = 6.0 }
+"6" = { "20" = 3.0, "23" = 3.5, "26" = 4.0, "32" = 5.0 }
+"7" = { "13" = 2.6, "16" = 3.5, "20" = 4.2, "26" = 4.75 }
+
+# What the room side does to output. Aluminium or bronze paint cuts the radiated part (about a third of a cast-iron
+# radiator's output) by more than half (US Bureau of Standards, 1935); a cover can cost up to a third.
+[emitters.derate.paint]
+plain = 1.0
+metallic = 0.85
+
+[emitters.derate.cover]
+none = 1.0
+open_top = 0.9
+enclosed = 0.7
+
+# Radiant floors: output per square foot = (mean water - room) / (panel_r + cover_r + surface_r), up to the floor
+# surface limit. Warmboard's published chart is a straight line through 70 °F with slope 1 / (cover_r + 0.5), so its
+# panel resistance is close to zero.
+[emitters.radiant.warmboard]
+label = "Warmboard"
+panel_r = 0.0
+cover_r = 0.5                         # engineered wood or carpet pad would be higher; tile about 0.1
+coverage = 0.85                       # share of the floor with panels under it (cabinets, tubs, stairs excluded)
+max_floor_f = 85
+
+[emitters.radiant.mortar_bed]
+label = "Mortar bed"
+panel_r = 0.6                         # tubing in about 1.5 in of mortar: assumed, no test data
+cover_r = 0.1                         # tile
+coverage = 0.75
+max_floor_f = 87                      # bathrooms tolerate a warmer floor
+
+[design]
+default_supply_f = { radiators = 160, radiant = 120 }
+supply_range_f = [90, 190]
+margin_tight = 0.1                    # within 10% of the load counts as tight
+
+# Plan mode (dist/views/plan.js): the temperature each room holds on the design day and what covers a short room.
+[design.view]
+held_steps = 40                       # bisection steps for the temperature a short room holds at the design outdoor temperature
+held_tolerance_f = 0.01               # ... or fewer, once the bracket is this narrow
+short_strong_f = 3                    # a room holding this far below the indoor design temperature gets the stronger cool tint
+cover_with = { type = "cast_iron_column", count = "3", height_in = "26" }   # the section size "To cover it" suggests

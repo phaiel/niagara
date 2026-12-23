@@ -1,0 +1,107 @@
+/* Plan: design-day mode. Colour roles follow docs/design-reasoning.md: greys for structure, one cool blue for rooms
+   colder than wanted on the design day, the accent for selection, dashed strokes for anything hypothetical. */
+.plan-mode{
+ --plan-short:#2c6bb0;          /* colder than wanted on the coldest day */
+ --plan-short-halo:#9cc3ef;     /* the same on the dark hover card */
+ --plan-noheat:#2c6bb0;         /* outline of a heated room with no emitter */
+ --plan-noheat-width:.22;       /* in the plan's feet */
+ --plan-dot:#8a96a0;            /* a room the chosen supply covers */
+ --plan-line:var(--ink);        /* the chosen supply */
+ --plan-frame:#b6c1c8;          /* dashed: hypothetical */
+ --plan-part-1:#6f7d87;--plan-part-2:#a3afb7;--plan-part-3:#d0d7dc;   /* parts of a design load */
+ --plan-panel:400px;
+ --plan-label-gap:6px;            /* strip label beside its dot */
+ --plan-beyond:20px;             /* a room no supply in range covers sits this far past the axis */
+ display:grid;grid-template-columns:minmax(0,1fr) var(--plan-panel);height:100%;min-height:0;background:var(--paper)}
+.content.page-plan{height:100%;overflow:hidden}
+.plan-main{position:relative;display:flex;flex-direction:column;gap:10px;padding:12px 16px 14px;min-width:0;min-height:0;overflow:auto}
+.plan-panel{border-left:1px solid var(--hair);overflow-y:auto;min-height:0;background:var(--paper)}
+
+/* heading */
+.plan-bar{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;min-height:44px}
+.plan-loading{color:var(--quiet);font-size:13px}
+
+
+/* design-day plan: dashed frame; moved radiators dashed */
+.plan-stage{position:relative;flex:1 1 0;min-height:300px;border:0;border-radius:var(--r-lg);padding:6px 12px;display:flex;justify-content:center;align-items:center;overflow:hidden}
+.plan-stage>svg{width:100%;height:100%;max-height:none;margin:0}
+
+/* water temperature strip: one row per circuit, one shared axis */
+
+/* hover card */
+.plan-hover{position:absolute;z-index:40;pointer-events:none;background:#24323b;color:#fff;border-radius:var(--r-md);padding:7px 10px;font-size:12px;display:flex;flex-direction:column;gap:2px;box-shadow:0 4px 14px #0003;white-space:nowrap}
+.plan-hover[hidden]{display:none}.plan-hover b{font-weight:600}.plan-hover span{color:#c8d3d9}
+.plan-hover em{font-style:normal;color:#fff;font-weight:600}.plan-hover em.short{color:var(--plan-short-halo)}
+
+/* radiator schedule */
+
+/* envelope */
+
+/* side panel */
+.plan-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:16px 16px 10px}
+.plan-panel-head h2{margin:0;font-size:17px;font-weight:600;color:var(--ink);line-height:1.3}
+.plan-panel-head span{font-size:12px;color:var(--quiet)}
+.plan-panel-head+.plan-sec{border-top:1px solid var(--hair)}
+.plan-answer{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:2px 16px 14px;border-bottom:1px solid var(--hair)}
+.plan-answer div{display:flex;flex-direction:column;gap:1px}
+.plan-answer span{font-size:12px;color:var(--text-2)}
+.plan-answer b{font-size:28px;font-weight:600;line-height:1.15;color:var(--ink);letter-spacing:-.5px}
+.plan-answer b.short,.plan-answer b.none{color:var(--plan-short)}
+.plan-answer b.none,.plan-answer b.unrated,.plan-answer b.unheated{font-size:20px;line-height:34px}
+.plan-answer b.unrated,.plan-answer b.unheated{color:var(--text-2)}
+.plan-answer small{font-size:12px;color:var(--text-2)}
+.plan-sec{padding:12px 16px 14px;border-bottom:1px solid var(--hair)}
+.plan-sec h3{margin:0 0 8px;font-size:13px;font-weight:600;color:#35424b;display:flex;align-items:center;gap:8px}
+.plan-sec h3 small{font-weight:500;color:var(--quiet);font-size:12px}
+.plan-sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.plan-sec-head h3{margin:0}.plan-sec-head .link-button{margin:0}
+.plan-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0;font-size:13px}
+.plan-row>span{color:var(--text-2);min-width:0}.plan-row>b{font-weight:500;color:var(--ink);text-align:right;white-space:nowrap}
+.plan-row small{color:var(--quiet);font-weight:400;font-size:12px}
+.plan-row.part>b{color:var(--text-2)}
+.plan-row.old{padding-top:0;font-size:11.5px}.plan-row.old>span,.plan-row.old>b{color:var(--quiet);font-weight:400}
+.plan-load{display:flex;align-items:baseline;gap:6px}.plan-load b{font-size:22px;font-weight:600;color:var(--ink);letter-spacing:-.3px}.plan-load small{color:var(--text-2);font-size:12px}
+.plan-basis{margin-left:auto;font-size:12px;color:var(--text-2);background:var(--chrome);padding:2px 8px;border-radius:999px}
+.plan-load-ua{font-size:12px;color:var(--quiet);margin-top:1px}
+.plan-stack{display:flex;height:8px;gap:2px;margin:10px 0 4px;border-radius:2px;overflow:hidden}
+.plan-stack i{display:block;min-width:2px}
+.plan-swatch{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+.plan-stack .walls,.plan-swatch.walls{background:var(--plan-part-1)}
+.plan-stack .air,.plan-swatch.air{background:var(--plan-part-2)}
+.plan-stack .ceiling,.plan-swatch.ceiling{background:var(--plan-part-3)}
+.plan-assume{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.plan-chip{font-size:12px;color:var(--accent);border:1px solid var(--hair-strong);border-radius:999px;padding:2px 10px}
+.plan-chip:hover{background:var(--tint);border-color:var(--accent)}
+.plan-emit{padding:7px 0 5px;border-top:1px solid var(--hair)}
+.plan-emit:first-of-type{border-top:0;padding-top:0}
+.plan-emit-head{display:flex;align-items:center;gap:8px;font-size:13px;min-height:24px}
+.plan-emit-head b{font-weight:600;color:var(--ink)}.plan-emit-head small{font-size:12px}
+.plan-emit-head .icon-btn{padding:4px}.plan-emit-head .icon-btn .icon{width:15px;height:15px}
+.plan-emit-tools{margin-left:auto;display:flex}
+.plan-emit.moved .plan-emit-head .icon-btn{margin-left:auto}
+.plan-whatif{font-size:11px;font-weight:600;color:var(--text-2);border:1px dashed var(--plan-frame);border-radius:999px;padding:0 8px;line-height:17px;white-space:nowrap}
+.plan-actions{display:flex;gap:8px;justify-content:flex-end;align-items:flex-end;margin-top:10px;flex-wrap:wrap}
+.plan-actions .house-field{flex:1 1 100%}
+.plan-actions small{font-weight:500;font-size:11px;color:var(--quiet);margin-left:2px}
+.plan-add{margin-top:8px}.plan-add.active{border-color:var(--accent);color:var(--accent)}
+.plan-cover{display:flex;align-items:baseline;gap:10px;font-size:13px;flex-wrap:wrap}.plan-cover b{font-size:16px;color:var(--ink);font-weight:600}.plan-cover span{color:var(--text-2)}
+.plan-empty{font-size:13px;color:var(--quiet)}
+.plan-sec .house-field{margin-bottom:8px}.plan-sec .house-field select{width:100%}
+.plan-group{display:grid;grid-template-columns:minmax(0,1fr) 96px 40px;gap:10px;align-items:center;width:calc(100% + 12px);padding:5px 6px;margin:0 -6px;border-radius:var(--r-sm);font-size:13px;color:var(--text-2);text-align:left}
+.plan-group i{display:block;height:6px;background:var(--plan-part-2);border-radius:2px}
+.plan-group b{text-align:right;color:var(--ink);font-weight:500}
+.plan-group:hover{background:var(--chrome)}.plan-group.active{background:var(--tint)}.plan-group.active i{background:var(--accent)}
+.plan-ramp{margin-top:12px;font-size:11px;color:var(--quiet)}
+.plan-ramp>i{display:block;height:8px;border-radius:2px}
+.plan-ramp>div{display:flex;justify-content:space-between;margin-top:3px}
+.plan-sec .sun-row{padding:5px 0;grid-template-columns:118px minmax(0,1fr) 40px}
+.plan-sec .sun-legend{padding:6px 0 8px;font-size:11.5px}
+
+@media (max-width:1100px){
+ .plan-mode{grid-template-columns:minmax(0,1fr);height:auto}
+ .content.page-plan{height:auto;overflow:visible}
+ .plan-main{overflow:visible}
+ .plan-stage{flex:none;height:62vh}
+ .plan-panel{border-left:0;border-top:1px solid var(--hair);overflow:visible}
+}
+
+

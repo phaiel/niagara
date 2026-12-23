@@ -1,0 +1,107 @@
+{
+ "seconds": 189,
+ "radman": {
+  "forecast": {
+   "model": 1.003,
+   "persistence": 2.031,
+   "lightgbm": 0.457
+  },
+  "rooms": {
+   "living": {
+    "UA_pct": 10.3,
+    "UA_inside": false,
+    "out_pct": -4.3,
+    "out_inside": false,
+    "G": 105,
+    "G_true": 50,
+    "published": false
+   },
+   "dining": {
+    "UA_pct": 4.5,
+    "UA_inside": false,
+    "out_pct": 3.9,
+    "out_inside": false,
+    "G": 107,
+    "G_true": 50,
+    "published": false
+   },
+   "bed1": {
+    "UA_pct": -0.2,
+    "UA_inside": true,
+    "out_pct": 4.1,
+    "out_inside": false,
+    "G": 105,
+    "G_true": 340,
+    "published": false
+   },
+   "bed2": {
+    "UA_pct": 12.7,
+    "UA_inside": false,
+    "out_pct": 8.2,
+    "out_inside": false,
+    "G": 108,
+    "G_true": 200,
+    "published": false
+   },
+   "bed3": {
+    "UA_pct": -3.5,
+    "UA_inside": true,
+    "out_pct": 4.2,
+    "out_inside": false,
+    "G": 107,
+    "G_true": 200,
+    "published": false
+   },
+   "other_ci": {
+    "UA_pct": -12.7,
+    "UA_inside": false,
+    "out_pct": -6.6,
+    "out_inside": false,
+    "G": 103,
+    "G_true": 50,
+    "published": false
+   }
+  },
+  "drift_flags": [],
+  "rejected": 0,
+  "hours_used": {
+   "room": 4013,
+   "meter": 658,
+   "excluded_by_events": 19
+  }
+ },
+ "ufman": {
+  "forecast": {
+   "model": 0.391,
+   "persistence": 1.912,
+   "lightgbm": 0.207
+  },
+  "rooms": {
+   "warmboard": {
+    "UA_pct": -41.3,
+    "UA_inside": false,
+    "out_pct": -6.9,
+    "out_inside": false,
+    "G": 93,
+    "G_true": 50,
+    "published": true
+   },
+   "bath": {
+    "UA_pct": -2.9,
+    "UA_inside": false,
+    "out_pct": 6.1,
+    "out_inside": false,
+    "G": 26,
+    "G_true": 50,
+    "published": true
+   }
+  },
+  "drift_flags": [],
+  "rejected": 0,
+  "hours_used": {
+   "room": 1344,
+   "meter": 672,
+   "excluded_by_events": 0
+  }
+ }
+}

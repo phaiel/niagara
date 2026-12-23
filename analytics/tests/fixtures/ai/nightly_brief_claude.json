@@ -1,0 +1,16 @@
+{
+  "summary": "After 14 nights the living room's heat loss is settled at about 309 BTU/h per °F. Bedrooms 2 and 3 have always heated at the same time, so the shared meter can't yet tell their shares apart. One short identification night for each will fix that, starting with bedroom 3.",
+  "rooms": [
+    {"room_id": "living", "status": "published", "headline": "Heat loss about 309 BTU/h per °F (90% range 306 to 312)."},
+    {"room_id": "bed2", "status": "needs_identification_night", "headline": "No hours heating alone yet, so the estimate of about 160 BTU/h per °F is provisional."},
+    {"room_id": "bed3", "status": "needs_identification_night", "headline": "No hours heating alone yet, so the estimate of about 141 BTU/h per °F is provisional."}
+  ],
+  "identification_night": {
+    "needed": true,
+    "room_ids": ["bed3"],
+    "instructions": "For the window starting at 1:00 and lasting 3 hours: 1. Raise bedroom 3's setpoint well above its current temperature so it calls the whole time. 2. Lower every other thermostat on the radiator manifold, including bedroom 2, well below its room temperature for the same window. 3. Return all schedules to normal when the window ends. Niagara will not change any setting itself."
+  },
+  "questions_for_owner": [
+    "Are bedrooms 2 and 3 linked on purpose, for example one thermostat or linked zones on the zone controller? If so, that link has to be lifted for the identification window."
+  ]
+}

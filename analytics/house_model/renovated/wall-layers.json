@@ -1,0 +1,98 @@
+{
+  "layers": [
+    {
+      "system": "Masonry",
+      "layer": "Outer brick wythe",
+      "inches": 3.625,
+      "volume_ft3": 312.257663916552,
+      "exposed_ft2_by_elevation": {
+        "Left": 288.70121085690283,
+        "Front": 99.96795844101023,
+        "Back": 326.8594701056867,
+        "Right": 320.7707806919298
+      },
+      "boundary_ft2": {
+        "House to outdoors / Left": 288.70121085690283,
+        "House to outdoors / Front": 99.96795844101023,
+        "House to outdoors / Back": 326.8594701056867,
+        "House to outdoors / Right": 320.7707806919298
+      }
+    },
+    {
+      "system": "Masonry",
+      "layer": "Mortar joint",
+      "inches": 0.375,
+      "volume_ft3": 32.20766988342981,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    },
+    {
+      "system": "Masonry",
+      "layer": "Inner brick wythe",
+      "inches": 3.625,
+      "volume_ft3": 309.5960538189108,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    },
+    {
+      "system": "Masonry",
+      "layer": "Furring space",
+      "inches": 0.75,
+      "volume_ft3": 63.32302851876628,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    },
+    {
+      "system": "Masonry",
+      "layer": "Drywall",
+      "inches": 0.5,
+      "volume_ft3": 42.05765932532114,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    },
+    {
+      "system": "Wood",
+      "layer": "Siding",
+      "inches": 0.75,
+      "volume_ft3": 42.041159178079376,
+      "exposed_ft2_by_elevation": {
+        "Left": 170.5513563892921,
+        "Front": 240.39534818343418,
+        "Back": 58.73301076402227,
+        "Right": 204.03859574943718
+      },
+      "boundary_ft2": {
+        "House to outdoors / Left": 170.5513563892921,
+        "House to outdoors / Front": 240.39534818343418,
+        "House to outdoors / Back": 58.73301076402227,
+        "House to outdoors / Right": 204.03859574943718
+      }
+    },
+    {
+      "system": "Wood",
+      "layer": "ZIP R-6 panel",
+      "inches": 1.5,
+      "volume_ft3": 82.88367132990432,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    },
+    {
+      "system": "Wood",
+      "layer": "Framing cavity with Rockwool",
+      "inches": 3.5,
+      "volume_ft3": 187.23854921651355,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    },
+    {
+      "system": "Wood",
+      "layer": "Drywall",
+      "inches": 0.5,
+      "volume_ft3": 26.1305597117489,
+      "exposed_ft2_by_elevation": {},
+      "boundary_ft2": {}
+    }
+  ],
+  "max_overlap_ft3": 1.2395534475370326e-08,
+  "volume_difference_ft3": 7.617870983267494e-05
+}

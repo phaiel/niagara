@@ -7,6 +7,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from oauth import exchange, save_token, TOKEN_FILE, OPENER
+import storage_policies
 import resource_api as resource
 import api
 import mutations
@@ -17,13 +18,21 @@ log=logging.getLogger("niagara")
 UTC=dt.timezone.utc
 def now(): return dt.datetime.now(UTC)
 def json_default(v):
-    if isinstance(v,(dt.datetime,dt.date)): return v.isoformat()
+    if isinstance(v,dt.datetime): return api.iso(v if v.tzinfo else v.replace(tzinfo=UTC))
+    if isinstance(v,dt.date): return v.isoformat()
     return str(v)
 DB=dict(host=os.getenv("DATABASE_HOST","db"),dbname=os.getenv("DATABASE_NAME","niagara"),
   user=os.getenv("DATABASE_USER","niagara"),password=os.getenv("DATABASE_PASSWORD",""))
 MODEL_FILE=pathlib.Path(os.getenv("MODEL_FILE",str(pathlib.Path(__file__).parent/"config/system.json")))
 BINDINGS_FILE=pathlib.Path(os.getenv("MQTT_BINDINGS_FILE",str(MODEL_FILE.parent/"mqtt-bindings.json")))
 WEB=pathlib.Path(os.getenv("WEB_ROOT",str(pathlib.Path(__file__).parent.parent/"dist"))).resolve()
+def bundled_snapshots():
+    """Analytics snapshots shipped with the app (dist/analytics/<kind>.json), used until the database has newer ones."""
+    out={}
+    for path in sorted((WEB/"analytics").glob("*.json")):
+        if path.name.count(".")==1:
+            d=json.loads(path.read_text());out[d["kind"]]=d
+    return out
 MODEL=json.loads(MODEL_FILE.read_text())
 SIGNALS={s["id"]:s for s in MODEL["signals"]}
 BINDINGS=json.loads(BINDINGS_FILE.read_text()) if BINDINGS_FILE.exists() else {}
@@ -41,10 +50,15 @@ def stamp(s,default=None):
     return default
 def initialise():
     global MODEL,SIGNALS,BINDINGS
-    mig=pathlib.Path(__file__).parent/"migrations/001_init.sql"
+    migrations=sorted((pathlib.Path(__file__).parent/"migrations").glob("[0-9][0-9][0-9]_*.sql"))
     with conn() as c:
-        c.execute(mig.read_text(),prepare=False)
-        c.execute(mig.with_name("002_configuration.sql").read_text(),prepare=False)
+        for mig in migrations:c.execute(mig.read_text(),prepare=False)
+    # Continuous-aggregate refresh cannot run in a transaction. It only recomputes invalidated
+    # ranges, so after the first backfill this is cheap on every start.
+    with psycopg.connect(**DB,autocommit=True) as c:
+        storage_policies.apply(c)
+        c.execute("CALL refresh_continuous_aggregate('obs_hourly', NULL, now() - %s::interval)",(storage_policies.load()["rollup_refresh"]["end_offset"],))
+    with conn() as c:
         for r in MODEL["sources"]:
             c.execute("INSERT INTO source(id,label,kind) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING",(r["id"],r["label"],r["kind"]))
         for r in MODEL["assets"]:
@@ -403,7 +417,7 @@ class Handler(BaseHTTPRequestHandler):
                     if simulation:return self.send_json(mutations.preview(parts[0],record))
                     result=mutations.persist(c,m,parts[0],record,method)
                 return self.send_json(result,201 if method=="POST" else 200,{"X-Collector-Restart-Required":"true"} if parts[0] in ("signals","sources","calculations") else None)
-            return self.send_json(*api.route(p.path,p.query,conn,model,body,method,query_projection))
+            return self.send_json(*api.route(p.path,p.query,conn,model,body,method,query_projection,bundled_snapshots))
         except Exception as e:return self.send_json(*api.err(e))
     def do_GET(self):
         p=urllib.parse.urlparse(self.path)

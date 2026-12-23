@@ -1,0 +1,5 @@
+.an-stage{padding:0;background:linear-gradient(180deg,#fbfcfc 0%,#f3f5f6 100%)}
+.an-bar{position:absolute;top:12px;left:14px;z-index:5}
+.an-room{display:grid;grid-template-columns:minmax(0,1fr) 44px 68px 92px;gap:8px;align-items:baseline;padding:5px 0;font-size:13px;border-top:1px solid var(--hair)}
+.an-room b{text-align:right;color:var(--ink);font-weight:600}.an-room small{color:var(--quiet)}
+.an-room em{font-style:normal;font-size:12px;color:var(--text-2);text-align:right}.an-room em.ok{color:var(--ok,#2f8f5b)}

@@ -1,11 +1,12 @@
-.env
-*.pyc
-__pycache__/
-*.db
-*.sqlite
-viessmann-token.json
-credentials/
 
-/dist/server/
+*.db
+*.pyc
+*.sqlite
+.env
 /dist/.openai/
 /dist/drizzle/
+/dist/server/
+__pycache__/
+credentials/
+viessmann-token.json
+*.egg-info/
