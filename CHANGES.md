@@ -4,6 +4,43 @@ This package was rebuilt from the v0.1 source zip, using the summary of commit `
 It was not produced from that commit itself, so expect differences if you merge it with
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
+## Sidebar
+- The icon rail and the top bar are one sidebar: the house at the top, pages as rows of icon and label, the data source and refresh at the bottom. Pages gain the 48 px the top bar took.
+- Pages are grouped in `NAV_GROUPS`: live (Home, System, History), design (Plan, Analytics), Settings. A planned house drops the live group.
+- At 1100 px and under, the pages are a tab bar at the bottom. That is now the one breakpoint between wide and narrow, for the shell and the floor plans.
+- It folds to icons with the button at the top or Ctrl/Cmd+B. The browser remembers the choice, and the house and data-source pickers stay under their icons.
+- New logo: a drop that leans into a flame, sliced into the bars of a chart. It is also the browser tab icon (`dist/icon.svg`). The tab title is Niagara.
+- Every icon in the sidebar shares one left edge and every label another. New icons for Plan, Analytics and Settings.
+- The schematic fits the narrower page, with larger text.
+
+## A display standard
+- **One way to state things**: `docs/display-standard.md` sets the meaning of each color, the words and light for each state, the status words for a reading and the rounding of each quantity. `dist/lib/display.js` holds it as tables, every page uses them, and `lint-display` fails a page that does not. Settings › Key shows it.
+- **Status light**: filled green for on, a ring for off. "Firing", "Standby", "Heating to", "Proven", "Reading", "Passive" and "Unbound" are gone.
+- **Stale is amber**; red is only for down and fault.
+- **Controls are black**, so green means only "on". This replaces the green accent below.
+- **Alignment**: one inset for every panel, one row component instead of three, numbers right-aligned in tables, and icons centered with their text.
+- **System**: valves and thermostats show their readings in Devices. Metric wording and rounding left `system.json`.
+- **Removed**: the unreachable 3D rooms and emitters layers, with their own colors and state words.
+- `lint-dead` also fails on a name nothing declares.
+
+## A look of its own
+- **One theme**: `dist/theme.css` holds every colour, type size, weight, row height and control height. The four stylesheets are rewritten on it; they had 22 type sizes, over 200 colours and two generations of rules layered together. `lint-css` keeps it that way.
+- **Palette**: ink for readings and for what is selected or can be pressed, green for on, warm neutrals for the frame, and orange and blue only for heat and cold. Dark mode changes the token values and leaves the components alone. Settings chooses System, Light, or Dark.
+- **Density**: 32 px rows (were 48), 13 px text, 8 px gaps between cards. Inter is bundled, so type looks the same on every device and the NAS needs no internet.
+- **Plan**: the side panel shows each room's design load, largest first, when no room is selected. On a phone its floors stack, as on Home.
+
+## One source for each rule
+The quality audit's findings, fixed at their cause. The conventions and the check behind each one are in `docs/conventions.md`.
+- **One rule set**: `local/model_rules.py` and `worker/rules.js` validate a write, the whole model at start-up and the shipped seed. Their constants moved to `api-contract.json`. A connection can no longer join two ports of one asset, and views, circuits and source panels are checked for missing IDs.
+- **Databases** (NAS migration 005, hosted 0002): a good or estimated reading needs exactly one value, and a duplicate connection is refused. Both engines break ties for the latest reading the same way. Existing empty "good" rows become `invalid`. The unused `model_revision` table is dropped.
+- **Generated files** come from `scripts/sync.py`: `dist/system.json`, `mqtt-bindings.json`, `dist/lib/contract.js` and OpenAPI. `build_model.py` and `profiles.py` are gone; they would have overwritten the current screens.
+- **Escaping**: 227 values joined into markup now go through `esc()`, and `lint-html` keeps it that way. The rendered pages are byte-identical for the shipped model.
+- **Snapshots**: Live mode falls back to the bundled house model, and one missing snapshot no longer blanks the others. Simulated rooms still never appear in Live mode.
+- **Hosted**: a repeated poll timestamp is ignored. Writes and the sign-in callback work behind a proxy with `PUBLIC_ORIGIN`.
+- **Dry runs** return `configuration_simulation` from every path.
+- **Phone**: the header shows the collector status, and its controls fit.
+- **Dead code** removed: the four old House cards, 19 other unused names in the page scripts, and unused queries in the collector.
+
 ## Houses, Analytics back, Plan without the abstractions
 - **Houses**: the topbar selects the house. The renovation is its own planned house, not a toggle on today's; a planned house has no live pages.
 - **Analytics** is a rail destination again: the 3D heat-loss and sun model, heat loss by element with the what-ifs, sun by facade, and the learned rooms, which had dropped out of the redesign.
@@ -46,7 +83,7 @@ Built from `docs/design-reasoning.md`. Screens carry labels, values, units and i
 - **House page** in the app: the 3D model coloured by heat loss per square foot or by January sun, the basement below grade through a cut in the ground, neighbours as ghosted volumes, sun paths for the solstices and equinox, a compass that follows the camera, and view presets. Clicking a surface opens the inspector (area, U, UA, share, and solar for windows); clicking a group in the breakdown highlights it in 3D.
 - **What-if card:** every unknown, including basement insulation, with the resulting total beside each option; Today and After renovation switch phases.
 - **Sun by facade** with the shading losses, and **learned rooms** with intervals and what each needs before publishing. Simulated rooms show only in Simulation mode, labelled; Live mode says nothing has been learned yet.
-- **Data backend:** `niagara_analytics/snapshot.py` builds versioned snapshots (house, envelope, solar, rooms); `python -m niagara_analytics snapshot` writes them to files or to the new `analytics_snapshot` table (migration 004); `GET /api/analytics_snapshots[/{kind}]` serves them from the local server and the hosted worker, in the OpenAPI contract and validated against real responses. The browser computes nothing.
+- **Data backend:** `niagara_analytics/snapshot.py` builds versioned snapshots (house, envelope, solar, rooms); `python -m niagara_analytics snapshot` writes them to files or to the new `analytics_snapshot` table (migration 004); `GET /api/analytics_snapshots[/{kind}]` serves them from the local server and the hosted worker, in the OpenAPI contract and validated against real responses. The snapshots carry the heavy geometry and solar results; the browser still works out each room's held temperature and load from them.
 - **Fixed:** two envelope components shared a name when a wall faced both outdoors and the sunroom; names now carry the boundary, and components carry their side.
 - **Tests:** snapshot agreement with the geometry module (every case, every element lookup, dependencies), mesh-to-element mapping, solar ordering, the API with bundled and database snapshots, a TimescaleDB round trip, worker routes, and the House page in every data mode.
 

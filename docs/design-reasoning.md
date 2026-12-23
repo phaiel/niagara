@@ -1,21 +1,22 @@
 # Niagara Hydronics: design reasoning for the heating screens
 
-Source: the Claude Doc at https://claude.ai/artifact/R9QYijrySKhXBoHwW3CNsy (copied 2026-12-22). The doc is the master copy.
+Source: the Claude Doc at https://claude.ai/artifact/R9QYijrySKhXBoHwW3CNsy (copied 2026-12-23). The doc is the master copy.
 
-Dec 22, 2026 · @Eric Theiss
+Dec 23, 2026 · @Eric Theiss
 
 ## The proposal
 
 Niagara should open on a plan of the house that answers “is every room warm?” in one look, and put everything else one click behind it. Today the screens are laid out by data source, one page or layer per thing the app measures or models. People arrive with questions instead, and the most common question has no single home.
 
-Six changes carry the redesign:
+Seven changes carry the redesign:
 
 1. **No sentences on screen.** Labels, values, units and icons only: no subtitles, captions, hints or narrative notes.
 2. **Home is the house plan.** Each room shows its temperature against its setpoint. Colour appears only where a room is off target or a device has failed.
 3. **An explicit status readout, never a verdict sentence.** It sits top left and holds values only: rooms in range (8 / 8), heat source (OK, or the fault and its device), data age. An off-target room also shows its offset as a number (−1.8°), so colour never carries meaning alone, and stale data reads as stale instead of looking calm.
 4. **One side panel holds the detail for whatever is selected.** With nothing selected it shows the heat source. With a room selected it shows that room’s last 24 hours, its equipment, and its state as fields: call, valve, trend.
-5. **Design work moves to a Plan mode drawn on the same map.** It answers in temperatures: what each room would hold on a 0 °F day, and what water temperature each room needs.
-6. **Eight pages become five.** Each question gets one place, and no number appears twice on a screen.
+5. **Design work moves to a Plan screen** drawn on the same map. It answers in temperatures: what each room would hold on a 0 °F day, and, in the room’s panel, the water temperature that room needs. The model behind it (heat loss, sun, what-ifs) has its own Analytics screen.
+6. **Eight pages become six.** Home, System, Analytics, History, Plan, Settings. Each question gets one place, and no number appears twice on a screen.
+7. **Each house is its own entry, picked in the top bar.** The renovation is a planned house beside today’s, not a switch on it.
 
 ## What the current screens get wrong
 
@@ -56,7 +57,7 @@ Three kinds of visit cover nearly every reason to open the app. Each one has its
 | --- | --- | --- | --- | --- |
 | Glance | Anyone in the house, often on a phone | Seconds, several times a day | Is it warm? Is the heat on? Is anything wrong? | Home: the plan |
 | Check-in | Eric | Minutes, daily or when a room feels off | Why is the front bedroom cold? Did the rooms recover this morning? Is a valve or sensor failing? Is the boiler short-cycling? | Home’s room panel, then System or History |
-| Planning | Eric, sometimes with a contractor | An hour, a few times a year | Will each room stay warm on the coldest day? What is the lowest water temperature that works? Do the first-floor radiators cover the heated sunroom? What radiator does this room need? Where does the house lose heat? | Plan mode |
+| Planning | Eric, sometimes with a contractor | An hour, a few times a year | Will each room stay warm on the coldest day? What water temperature does this room need? Do the first-floor radiators cover the heated sunroom? What radiator does this room need? Where does the house lose heat? | Plan; Analytics for heat loss |
 
 The glance is the most frequent visit and the least served today. It decides what sits at the top of the first screen.
 
@@ -87,33 +88,39 @@ One caveat carries over from the control room. Operators often dislike grey scre
 
 ## Structure: two modes on one map, two levels deep
 
-The app splits by time frame into live screens and one planning screen. Every question is answered within two steps of the rail.
+The app splits by time frame into live screens and two planning screens: Plan for the coldest day, Analytics for the model behind it. Every question is answered within two steps of the rail.
 
 | Rail item | What it answers | What it takes over |
 | --- | --- | --- |
 | Home | Is the house warm? Is the heat on? Is anything wrong? Why is this room off? | The Overview page’s room counts, the Rooms page, the House page’s Rooms layer |
 | System | What is the equipment doing? | The Overview page’s boiler card and distribution table, System map, Equipment, Events |
+| Analytics | Where does the house lose heat? What would change it? | The House page’s Heat loss and Sun layers, its 3D view and the learned room figures |
 | History | How did the house do over days and weeks? | Performance, plus each room’s longer trends |
-| Plan | Will the house stay warm on the coldest day, today and after the renovation? | The House page’s Emitters, Heat loss and Sun layers |
-| Settings | Where does the data come from? | Data sources and the Grafana setup |
+| Plan | Will each room stay warm on the coldest day? | The House page’s Emitters layer |
+| Settings | Where does the data come from? What is missing from the model? | Data sources, the Grafana setup, and radiators without a size, counted per room |
 
-*Diagram: Every question sits two steps from the rail (Display levels · four rail items, two levels each)*
+*Diagram: Every question sits two steps from the rail (Display levels · five rail items, two levels each)*
 
 Rail\
 Level 1: the screen\
 Level 2: the side panel\
 Live: now and the recent past\
-Home · Status readout and house plan · each room's temperature vs setpoint · colour only where something is off · The selection · a room: 24 h trend, call, valve · a room: its equipment, heat in Btu/h · nothing selected: heat source, outside\
+Home · Status readout and house plan · each room's temperature vs setpoint · colour only where something is off · The selection · a room: 24 h trend, call, valve · a room: its equipment, heat in Btu/h · nothing selected: heat source, recent events\
 System · Schematic · boiler, circuits, valves, sensors · live readings on the drawing · Selected device · readings, state, recent events · links back to the rooms it serves\
 History · Days and weeks · time each room spent below setpoint · gas use, boiler cycles · Selected day · each room's temperature and calls · boiler firing, outdoor temperature\
-Hypothetical: a 0 °F design day, for today's house or the renovation\
-Plan · Design-day plan · temperature each room would hold · water temperature each room needs · tabs: Radiators, Envelope · Selected room · design load and where it goes · radiator sizes, to edit and save · move a radiator (renovation only)
+Planning: the coldest day and the model behind it, for the house picked in the top bar\
+Plan · Design-day plan · temperature each room would hold · short rooms tinted, with the shortfall · Selected room · holds, water needed, design load · radiator sizes, to edit and save · move a radiator (planned house only)\
+Analytics · 3D model and heat loss · where the house loses heat · what-ifs, sun by facade · learned rooms (live house only) · Selected surface · area, U-value, UA · heat at design in Btu/h
 
-Each row reads left to right: the rail item opens a Level 1 screen, and selecting something on it fills the Level 2 panel. Live screens and the Plan screen never share a page.
+Each row reads left to right: the rail item opens a Level 1 screen, and selecting something on it fills the Level 2 panel. Live screens and the planning screens never share a page.
 
-Home and Plan draw the same house plan, so people learn where the rooms are once. Plan mode still has to look different enough that no one takes a design-day figure for a reading. Its header says “Planning · 0 °F design day”, its frame is dashed, and it shows no live values.
+Home and Plan draw the same house plan, so people learn where the rooms are once. Plan still has to look different enough that no one takes a design-day figure for a reading. Its heading reads Coldest day, 0 °F outside, its floor frames are dashed, and it shows no live values.
 
 System keeps the schematic as its Level 1 because equipment questions are about flow and connection, which the schematic already shows. Rooms appear on it only as the loads at the end of each circuit, and their temperatures stay on Home.
+
+### Houses
+
+The top bar picks the house. Today’s house and the renovation are separate houses, each with its own rooms and radiators. The renovation is a planned house with no readings, so its rail holds only Analytics, Plan and Settings, and a link to a live page opens Plan. Switching houses clears the selection.
 
 ## Now mode: the components
 
@@ -123,7 +130,7 @@ Home has four components, and each one answers one question. Every label on scre
 | --- | --- | --- | --- | --- | --- |
 | Status readout | Is anything wrong? | Rooms in range 8 / 8 · Heat source Firing 109° · Outside 45° · Data 12 s | Names of the off-target rooms; fault code | Rooms field: steps through off-target rooms. Heat source field: selects the house. | Side panel |
 | House plan | Is every room warm? Is the heat on? | One tile per heated room, both floors | Preview card next to the room: temperature, setpoint, call, valve, 6 h sparkline | Selects the room (accent outline) | Side panel |
-| Side panel | Why is this room off? What is the heat source doing? | The house: heat source, outside, recent events | Row highlight | Opens the linked room or device | Itself, or System for a device |
+| Side panel | Why is this room off? What is the heat source doing? | The house: heat source, recent events | Row highlight | Opens the linked room or device | Itself, or System for a device |
 | List view (toggle with the plan) | Which room is furthest off? | Sortable rows: room, temperature, setpoint, offset, call, valve, since | Row highlight | Selects the room | Side panel |
 
 The list view replaces today’s Rooms page. It is the same selection on a different figure, not a second copy on screen.
@@ -147,57 +154,39 @@ The comfort band, the proving time and the stale limit go in config, with tests,
 ### Side panel, house selected
 
 1. **Heat source.** Boiler: Firing or Standby, or the fault code. Radiators: 109° → 96°. Floors: 92° → 84°.
-2. **Outside.** Now, plus tonight’s low if a forecast source is connected.
-3. **Recent.** The last five events as rows: time, room or device, event (Call on, Valve open, Reached 69°). A row selects its room.
+2. **Recent.** The last five events as rows: time, room or device, event (Call on, Valve open, Reached 69°). A row selects its room.
 
 ### Side panel, room selected
 
 1. **Header.** Room name, floor, close.
 2. **Now.** Temperature (large), setpoint, offset. Fields: Call (On since 6:02), Valve (Open, proven), Trend (▲ 0.6°/h), To setpoint (≈ 7:10, only when the trend supports an estimate).
 3. **Last 24 hours.** Room temperature against the setpoint band, with the hours of heat call shaded. Outdoor temperature sits in a thin strip underneath with its own scale, never on a second axis.
-4. **Equipment.** Thermostat (reading age), valve (state), and each radiator or floor (its size, or No size linking to Plan).
+4. **Equipment.** Thermostat (reading age), valve (state, linking to the valve on System), and each radiator or floor with its size. A room whose radiators have no size shows their count; Settings › Model lists the missing sizes.
 5. **Heat (collapsed).** In now and loss now, in Btu/h, each with its basis: Learned · 14 nights, or Modelled.
 6. **Links.** System map for the valve, and Plan for this room.
 
-## Plan mode: the components
+## Plan: the components
 
-Plan mode answers two questions on one screen: which rooms would fall short on a 0 °F day, and what water temperature the house needs. It answers both in degrees, so it speaks the same unit as Home.
+Plan answers one question for the house picked in the top bar: which rooms would fall short on a 0 °F day. It answers in degrees, so it speaks the same unit as Home. Each room’s panel adds the water temperature that room needs.
 
 | Component | Question it answers | At rest | Hover | Click |
 | --- | --- | --- | --- | --- |
-| Scenario bar | Which house, at what water temperature? | Planning · 0° out · 68° in · Today’s house / After renovation · Radiators 160° · Floors 120° · Lowest that works 166° (Living room) | None | Toggle the scenario; drag a supply value; Use sets the lowest that works |
-| Status readout | How many rooms hold setpoint? | Rooms holding 68° 7 / 13 · Short 1 · No heat 1 · No size 4 | Room names per count | Steps through those rooms |
-| Design-day plan | Which rooms fall short? | Each tile shows the temperature the room would hold at 0° out | Held temperature, water needed, load | Selects the room |
-| Water temperature strip | What water temperature does each room need? | One row per circuit; a dot per room at the supply it needs; a line at the chosen supply | Room, water needed | Selects the room; dragging the line changes the supply |
-| Side panel | What does this room need? | The selected room’s load, radiators and sizes | Row highlight | Edits sizes; moves a radiator (renovation only) |
-| Radiator schedule (toggle with the plan) | What is installed, and what does it give? | Rows: room, radiator, size, EDR, output at the chosen supply, room holds | Row highlight | Selects the room |
+| Heading | Which day is this? | Coldest day · 0 °F outside | None | None |
+| Design-day plan | Which rooms fall short? | Each tile shows the temperature the room would hold at 0° out. A short room adds the cool tint and its shortfall (−3°). No heat on a room with no emitters; the name only on a room without radiator sizes. | Holds, water needed | Selects the room |
+| Side panel | What does this room need? | The selected room’s load, radiators and sizes. Nothing selected: the house, plus spare radiators on a planned house | Row highlight | Edits sizes; moves a radiator (planned house only) |
 
 ### Why held temperature, not percent
 
 Percent of load forces the reader to work out what 91% feels like, and anything over 100% carries no action. The held temperature is the consequence itself: 65° in the living room on the coldest night. Covered rooms read 68° in neutral, so only the short rooms draw the eye. Btu/h stays in the side panel, where sizing a radiator needs it.
 
-### The water temperature strip
-
-The strip is the one chart in Plan mode. Its axis runs from 90° to 190°, the supply range in config. Radiators and floors get separate rows because the mixing valve gives the floors their own supply.
-
-- A dot left of the line is a room the chosen supply covers. A dot right of it is a room that would fall short, drawn in the cool tint and labelled with its name.
-- The rightmost dot is the room that sets the boiler temperature. Adding radiator capacity to that room moves its dot left and lowers the whole system’s water temperature.
-- Rooms without radiator sizes sit at the end of the row under No size, never as a guessed dot.
-
-Each comparison is a position on one shared scale, so a reader sees which room drives the supply without reading a single number.
-
 ### Side panel, room selected
 
 1. **Header.** Room name. Holds 65° · Needs 166° water.
-2. **Design load.** One figure in Btu/h, with a stacked bar of its parts: walls and windows, air leakage, ceiling. The assumptions sit beside it (0.35 ACH, R-30 ceiling) and link to the Envelope tab.
-3. **Radiators.** One row each: type and size fields, output at the chosen supply, and the old-rule figure in small type. The old rule appears only here.
-4. **To cover it.** Shown only for a short room: the EDR still needed at the chosen supply, with one matching size, such as +26 ft² EDR ≈ 3-column 26″ × 7.
-5. **Move a radiator here.** Shown only for the renovation scenario. Moves are labelled What-if and are never saved to the equipment record.
-6. **Save sizes and Discard.** Sizes are equipment data and saved explicitly, as today.
-
-### Envelope tab
-
-The 3D model, heat loss by surface, the what-if assumptions and sun by facade move here. These inputs change every room’s design load, so they belong with planning. Daily use never needs them.
+2. **Design load.** One figure in Btu/h, with a stacked bar of its parts: walls and windows, air leakage, ceiling. The assumptions sit beside it (0.35 ACH, R-30 ceiling) and link to Analytics.
+3. **Radiators.** One row each: type and size fields, output at the design supply from config, and the old-rule figure in small type. The old rule appears only here.
+4. **To cover it.** Shown only for a short room: the EDR still needed at the design supply, with one matching size, such as +26 ft² EDR ≈ 3-column 26″ × 7.
+5. **Move a radiator here.** Shown only for a planned house. Moves are labelled What-if and are never saved to the equipment record.
+6. **Edit sizes, then Save sizes or Discard.** Sizes are equipment data and saved explicitly, as today.
 
 ### Worked example: the sunroom question
 
@@ -209,7 +198,22 @@ These numbers come from the current check with example living-room sizes entered
 | TV room, radiator 3 moved in | 2,976 Btu/h | 4,631 Btu/h | 68° | Below 160° |
 | Entry | 975 Btu/h | None | No heat | A radiator, or open to the TV room |
 
-Plan mode would show this as one cool tile (living room, 65°), one outlined tile (entry, No heat) and the living-room dot just right of the 160° line.
+On the renovation house, Plan shows this as one cool tile (living room, 65°, −3°) and one tile outlined in blue (entry, No heat).
+
+## Analytics: the model behind the plan
+
+Analytics shows where the house loses heat and what would change it. Its inputs set every room’s design load on Plan, but daily use never needs them, so they sit on their own rail item.
+
+| Component | Question it answers | At rest | Click |
+| --- | --- | --- | --- |
+| 3D model | Where does heat leave the house? | The house among its neighbours, surfaces tinted by heat loss per ft²; Heat loss and Sun layers; 3D, Front, South, Back and Top views | Selects a surface: area, U-value, UA, heat at design |
+| Heat loss | Which parts lose the most? | Total in Btu/h·°F, the load at design in Btu/h, one bar per part: brick walls, wood walls, windows and doors, sunroom, basement walls, basement floor | Highlights that part on the model |
+| What if | What would change it? | One select per unknown (basement insulation, foundation, basement floor, windows, wood-wall cavity), each option with the total it gives; air changes and ceiling as values | Recomputes the view; Reset returns to the assumed values |
+| Sun by facade | Where does the sun help? | kWh per facade: open sky, self-shaded, with neighbours | None |
+| Learned rooms | What does the data say? | Each room’s learned Btu/h·°F with its range and the hours it heated alone; live house only | None |
+| Model and weather | How current is it? | Model date, weather period | None |
+
+The what-ifs never write to the house model. A planned house shows the same screen for its own envelope.
 
 ## Numbers, units and colour
 
@@ -220,14 +224,14 @@ Every quantity has one unit, one precision and a fixed set of places where it ma
 | Room temperature | °F, one decimal | Home tiles, room panel, History |
 | Setpoint | °F, whole | Beside every room temperature, never alone |
 | Offset from setpoint | °F, one decimal, signed | Off-target tiles, room panel, list view |
-| Water temperature | °F, whole | House panel, System, Plan strip and scenario bar |
+| Water temperature | °F, whole | House panel, System, Plan room panel |
 | Outdoor temperature | °F, whole | Status readout, house panel, History |
 | Held temperature (design day) | °F, whole | Plan tiles, Plan room panel |
-| Heat flow | Btu/h, to the nearest 10 | Room panel’s Heat section, Plan room panel, radiator schedule, System circuits; never on a Level 1 figure |
-| Heat loss coefficient | Btu/h·°F | Plan room panel only, as the basis of the design load |
+| Heat flow | Btu/h, to the nearest 10 | Room panel’s Heat section, Plan room panel, Analytics, System circuits; never on the house plan |
+| Heat loss coefficient | Btu/h·°F | Plan room panel, as the basis of the design load; Analytics, for the whole house and its parts |
 | Percent | None on house screens | Boiler modulation stays on System as the boiler’s own reading |
 
-The unit °F appears once per figure, in its axis or header. Values elsewhere carry only °. When two sources exist for one quantity, such as learned and modelled heat loss, the screen shows the one in use and names its basis. The other appears only in a calibration view.
+The unit °F appears once per figure, in its axis or header. Values elsewhere carry only °. When two sources exist for one quantity, such as learned and modelled heat loss, the screen shows the one in use and names its basis. The other appears only on Analytics.
 
 ### Colour roles
 
@@ -247,37 +251,36 @@ Blue means colder than wanted in both modes, now or on the design day. The fault
 
 One thing is selected at a time, and one fixed panel shows it. The plan never moves or resizes when the selection changes.
 
-*Diagram: Status, plan, panel: the same reading order in both modes (Layout and reading order · Now and Plan)*
+*Diagram: Bar, plan, panel: the same reading order in both modes (Layout and reading order · Now and Plan)*
 
 Now (Home)\
 Rail\
 1 · Status readout · 8 / 8 in range · heat source · data age\
 2 · House plan, both floors · First floor · Second floor\
-3 · Side panel · house: heat source, outside, · recent events · room: now, 24 h, equipment · heat in Btu/h, collapsed\
+3 · Side panel · house: heat source and · recent events · room: now, 24 h, equipment · heat in Btu/h, collapsed\
 Plan, drawn dashed\
 Rail\
-1 · Scenario bar and status · Today / Renovation · supplies · lowest that works · 7 / 13\
-2 · Design-day plan, same map · temperature each room would hold · First floor · Second floor\
-3 · Water temperature strip · each room's need vs your supply · supply · short\
-4 · Selected room · holds, water needed · design load and its parts · radiator sizes, save · move here (renovation)
+1 · Heading · Coldest day · 0 °F outside\
+2 · Design-day plan, same map · what each room would hold · First floor · Second floor\
+3 · Selected room · holds, water needed · design load and its parts · radiator sizes, save · move here (planned house)
 
-Both modes share the skeleton: status at the top left, the plan as the largest figure, the panel on the right. Plan mode adds the water temperature strip under its plan and draws every frame dashed.
+Both modes share the skeleton: a bar at the top left, the plan as the largest figure, the panel on the right. On Home the bar is the status readout; on Plan it is the design-day heading, and every frame is dashed.
 
 ### Rules
 
-1. **One selection, shared.** The plan, the list view, the strip and the status readout all select through the same state. Nothing selected means the house.
+1. **One selection, shared.** The plan, the list view and the status readout all select through the same state. Nothing selected means the house.
 2. **Hover previews, click selects.** The hover card sits beside the room and never changes the panel. Escape, or a click on empty space, returns to the house.
 3. **The panel is a fixed column.** It never overlays the plan and never pushes it. Today’s drawer shrinks the plan by 39% on every click; this layout removes that.
 4. **Switching modes keeps the selection.** Living room in Now becomes living room in Plan, so the two answers sit one click apart.
-5. **The address carries mode and selection,** for example #home/living or #plan/renovation/living. A link opens the same view.
+5. **The address carries mode and selection,** for example #home/living or #plan/living. A link opens the same view of the house picked in the top bar.
 6. **Edits happen only in Plan’s panel.** Sizes save explicitly; what-if moves are labelled What-if and stay in the browser.
-7. **The rail shows a label under each icon.** Five nouns replace eight unlabelled icons.
+7. **The rail shows a label under each icon.** Six nouns replace eight unlabelled icons; a planned house shows three: Analytics, Plan, Settings.
 
 ### Sizes at 1440 × 900
 
 | Region | Width | Holds |
 | --- | --- | --- |
-| Rail | 72 px | Five icons, each with its label |
+| Rail | 72 px | Six icons, each with its label |
 | Status readout | Plan width, 40 px tall | Fields only |
 | Plan | About 920 px | Both floors side by side, street at the bottom; text never below 11 px |
 | Side panel | 400 px | The selection |
@@ -294,35 +297,38 @@ Everything below leaves its current place; nothing the app measures is lost.
 | Grafana “Not connected” cards on Overview and Performance | Settings | An empty integration is not news |
 | Rooms page | Home’s list view | Same objects, same selection |
 | Equipment and Events pages | System, as its device list and event log | Level 3 detail belongs under the schematic |
-| House layers Rooms, Emitters, Heat loss, Sun | Home (live), Plan (design), Plan’s Envelope tab | Modes follow the time frame, not the data source |
-| Phase control on the House page | Plan’s scenario toggle | Only design work has two houses |
-| Plan and 3D toggle on the live view | 3D lives only in the Envelope tab | Surfaces matter for heat loss, not for room status |
+| House layers Rooms, Emitters, Heat loss, Sun | Home (live), Plan (design), Analytics (heat loss and sun) | Modes follow the time frame, not the data source |
+| Phase control on the House page | The house picker in the top bar; the renovation is its own planned house | A renovation is a different house, not a view of this one |
+| Plan and 3D toggle on the live view | 3D lives only on Analytics | Surfaces matter for heat loss, not for room status |
 | “Right now” card: Calling, Valves open, Heating and Satisfied | Status readout (rooms in range) and the house panel (heat source) | One count instead of three |
 | Rooms list in the right column | Removed; the plan and its list view carry it | It repeated the plan |
 | Legend chips with counts | Removed; tiles carry their own labels | No legend to memorize |
 | “set 69° · Satisfied” sublines | Set 69°, or Heating to 69° | One state label |
 | “0 in · 5,083 out” and its bars | Room panel’s Heat section, collapsed | Btu/h is Level 2 |
 | Percentages on the Emitters plan | Held temperature | A consequence, not a ratio |
-| Radiator table under the plan | Plan’s radiator schedule, as a toggle | One figure at a time |
+| Radiator table under the plan | Plan’s room panel, one room at a time | Each room’s radiators sit with its load |
 | Inspector’s Demand block (learned, modelled, at design, water needed) | One design load with its basis, in Plan’s room panel | One number per quantity |
 | Card subtitles, hints and footnotes (“Click a room for details”, “Simulated values”, the assumptions note) | Removed; the mode badge says Simulation | No sentences on screen |
-| Header meta “House model · 12/22/2026 · Jan 2026 weather” | Envelope tab, as two labelled fields | Model provenance is planning detail |
+| Header meta “House model · 12/22/2026 · Jan 2026 weather” | Analytics, as two labelled fields | Model provenance is planning detail |
+| Supply controls and the lowest workable supply on the Emitters layer | Removed; design supplies come from config, and each room’s panel shows the water it needs | A value set once is not a control |
+| Missing radiator sizes on the plan | Settings › Model, counted per room | A gap in configuration, not daily status |
 
 ## Decisions for Eric
 
-Seven choices shape the build; each has a recommendation.
+Eight choices shape the build; each has a recommendation.
 
 | Decision | Options | Recommendation |
 | --- | --- | --- |
 | Landing page | Home plan; keep Overview | Home plan |
 | Comfort band | ±0.5°, ±1°, ±2° around setpoint | ±1°, set in config |
 | How heating shows | Glyph and warm radiators; room fill as today | Glyph and warm radiators, so fill stays for offset |
-| Plan mode’s big number | Held temperature; water temperature needed | Held temperature on the plan, water needed on the strip |
-| Rail | Five items; keep eight | Five: Home, System, History, Plan, Settings |
+| Plan’s big number | Held temperature; water temperature needed | Held temperature on the plan, water needed in the room panel |
+| Rail | Six items; keep eight | Six: Home, System, Analytics, History, Plan, Settings |
 | Main device | Desktop; phone; wall tablet | Desktop and phone first; a wall tablet changes the type sizes |
 | Tonight’s low on Home | Add a forecast source; leave it out | Add one only if a free source fits the read-only rule |
+| Renovation | A switch on today’s house; a separate house | A separate house, picked in the top bar |
 
-Two inputs from the earlier pass still block real Plan numbers: each radiator’s size and wall, and whether the second-floor bath has heat today.
+Two inputs still block real Plan numbers: each radiator’s size and wall (Settings › Model lists 8 radiators without a size, in 6 rooms), and whether the second-floor bath has heat today.
 
 ## Sources
 

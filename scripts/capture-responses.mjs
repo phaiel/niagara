@@ -2,11 +2,10 @@
 // API responses. scripts/validate-responses.py checks each body against dist/openapi.json.
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync, writeFileSync} from 'node:fs';
+import {migrations} from './sqlite.mjs';
 
 const db = new DatabaseSync(':memory:');
-db.exec(readFileSync('drizzle/0000_telemetry.sql', 'utf8'));
-db.exec(readFileSync('drizzle/0001_configuration.sql', 'utf8'));
-db.exec(readFileSync('drizzle/0002_observation_value.sql', 'utf8'));
+for (const sql of migrations()) db.exec(sql);
 class Prepared { constructor(q, p = []) { this.q = q; this.p = p } bind(...p) { return new Prepared(this.q, p) } async first() { return db.prepare(this.q).get(...this.p) || null } async all() { return {results: db.prepare(this.q).all(...this.p)} } async run() { return {meta: {changes: db.prepare(this.q).run(...this.p).changes}} } }
 const env = {DB: {prepare: q => new Prepared(q), batch: async ss => { db.exec('BEGIN'); try { const r = await Promise.all(ss.map(s => s.run())); db.exec('COMMIT'); return r } catch (e) { db.exec('ROLLBACK'); throw e } }}, TOKEN_ENCRYPTION_KEY: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64'), VIESSMANN_CLIENT_ID: 'test', VIESSMANN_INSTALLATION: 'test', VIESSMANN_GATEWAY: 'test', VIESSMANN_DEVICE: '0'};
 const {default: worker} = await import('data:text/javascript;base64,' + Buffer.from(readFileSync('dist/server/index.js', 'utf8')).toString('base64'));

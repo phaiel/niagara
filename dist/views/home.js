@@ -6,22 +6,16 @@
 // in the page only and never stored; Recorded holds one poll and no history.
 const Home=(()=>{
  // Layout constants (px) and the shape of the simulated day. Neither is a threshold.
- const L={stackBelow:1100,chartW:360,plotH:118,axisH:18,stripH:30,stripGap:10,padL:34,padR:8,padT:8,sparkW:200,sparkH:36,points:288,cardGap:12};
+ const L={chartW:360,plotH:118,axisH:18,stripH:30,stripGap:10,padL:34,padR:8,padT:8,sparkW:200,sparkH:36,points:288,cardGap:12};
  const SIM={stepMin:5,periodMin:[150,260],ampF:[0.3,0.6],duty:0.4,valveLagMin:3,outdoorSwingF:5,outdoorPeakHour:15,edge:0.001};
  const KEYS=['comfort_band_f','tint_step2_f','valve_proving_s','stale_s','recent_events','sparkline_h','chart_h','trend_min','eta_min_rate_f_per_h','eta_max_h'];
- const MINUS='\u2212',COLS=[['name','Room'],['T','Temp. °F'],['sp','Set'],['off','Offset'],['call','Call'],['valve','Valve'],['since','Since']];
- let figure='plan',sort={key:'off',dir:1},hoverId=null,narrow=null;const cache={};
+ const COLS=[['name','Room'],['T','Temp. °F','num'],['sp','Set','num'],['off','Offset','num'],['call','Call'],['valve','Valve'],['since','Since']];
+ let figure='plan',sort={key:'off',dir:1},hoverId=null;const cache={};
  const cfg=()=>{const v=view('home');return KEYS.every(k=>Number.isFinite(v[k]))?v:null};
- // ---- numbers: one rounding rule (half away from zero), ° only, °F once per figure ----
- const r1=x=>{const v=Math.sign(x)*Math.round(Math.abs(x)*10)/10;return v===0?0:v},r0=x=>{const v=Math.sign(x)*Math.round(Math.abs(x));return v===0?0:v};
- const deg1=x=>x==null?'–':fmt(r1(x),1)+'°',deg0=x=>x==null?'–':fmt(r0(x),0)+'°',signed=x=>x==null?'–':(x>0?'+':x<0?MINUS:'')+fmt(Math.abs(x),1)+'°';
- const ago=s=>s<60?Math.round(s)+' s':s<3600?Math.round(s/60)+' min':s<172800?Math.round(s/3600)+' h':Math.round(s/86400)+' d';
- const clock=t=>{const d=new Date(t);return Date.now()-t<864e5?d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
- const btu=x=>x==null?'–':fmt(Math.round(x/10)*10,0)+' Btu/h',roleSignal=role=>model.signals.find(s=>s.meta?.role===role)?.id??null,alert=t=>'<span class="home-fault">'+icon('alert')+esc(t)+'</span>';
- // System opens a device at #system/map/<asset id>. The boiler's state words come from the System view's config.
+ const r1=x=>roundTo(x,0.1),r0=x=>roundTo(x,1),roleSignal=role=>model.signals.find(s=>s.meta?.role===role)?.id??null;
+ // System opens a device at #system/map/<asset id>.
  const systemHref=id=>'#system/map/'+encodeURIComponent(id),burnerAsset=()=>signal(roleSignal('burner_state'))?.asset_id;
- const burnerText=v=>{const id=roleSignal('burner_state'),m=['system','overview'].flatMap(k=>view(k).summary||[]).flatMap(w=>w.metrics||[]).find(x=>x.signal===id);return v==null?'–':v?m?.on??fmt(true):m?.off??fmt(false)};
- const faultHtml=f=>typeof faultMark==='function'?faultMark(f.label,f.since):alert(f.label);
+ const faultHtml=f=>statusHtml(f.status,f.label,f.since);
  // ---- rooms and their state ----
  // The rooms of today's plan; without a house snapshot, one per zone so the list and the panel still work.
  function rooms(){if(hHouse()?.phases)return phaseRooms(installedPhase());const lv=z=>/second/i.test(model.rooms?.find(r=>r.id===z.room_id)?.floor||'')?2:1;return (model.zones||[]).map(z=>({id:z.id,zone:z.id,name:z.name,level:lv(z),rects_ft:[]}))}
@@ -40,10 +34,12 @@ const Home=(()=>{
   s.callSince=since(z,'call',c);if(n.call===true&&n.valve===false&&s.callSince!=null&&(Date.now()-s.callSince)/1000>c.valve_proving_s)s.fault=s.fault||'valve';
   s.inRange=s.kind==='ok'&&!s.fault;return s}
  const fillOf=(s,c)=>s.kind==='unheated'?'blank':s.kind==='none'||s.kind==='stale'?'hatch':s.kind==='below'?(-s.off>=c.tint_step2_f?'below2':'below1'):s.kind==='above'?(s.off>=c.tint_step2_f?'above2':'above1'):'none';
- function stateLabel(s){if(s.kind==='unheated')return '';if(s.fault==='stale')return 'No reading · '+ago(s.reading.age);if(s.kind==='none')return 'No reading';if(s.fault==='valve')return 'Valve not open';if(s.sp==null)return '';
-  return (s.valve===true?'Heating to ':s.call===true?'Calling for ':'Set ')+deg0(s.sp)}
- function tile(s,c){if(!s||s.kind==='unheated')return {fill:'blank',value:'',label:''};const lab=stateLabel(s),value=s.T==null?'–':deg1(s.T),off=s.kind==='below'||s.kind==='above'?signed(s.off):null;
-  return {fill:fillOf(s,c),value,label:lab,mark:off,fault:!!s.fault,glyph:s.valve===true?'heat':null,title:[roomName(s.r),s.T==null?null:value,lab].filter(Boolean).join(' · ')}}
+ function stateLabel(s){if(s.kind==='unheated')return '';if(s.fault==='stale')return STATUSES.stale.word+' · '+span(s.reading.age);if(s.kind==='none')return 'No reading';if(s.fault==='valve')return 'Valve not open';if(s.sp==null)return '';
+  return 'Set '+degrees(s.sp)}
+ function tile(s,c){if(!s||s.kind==='unheated')return {fill:'blank',value:'',label:''};const lab=stateLabel(s),value=s.T==null?NONE:roomTemp(s.T),off=s.kind==='below'||s.kind==='above'?offset(s.off):null;
+  return {fill:fillOf(s,c),value,label:lab,mark:off,fault:!!s.fault,level:s.fault==='stale'?'warn':'fault',glyph:s.valve===true?'heat':null,title:[roomName(s.r),s.T==null?null:value,lab,s.valve===true?'Heating':null].filter(Boolean).join(' · ')}}
+ // A valve that should be open and is not is a fault; otherwise its own state.
+ const valveHtml=s=>s.fault==='valve'?statusHtml('fault','Not open'):stateHtml('end_switch',s.valve);
  const statuses=c=>rooms().map(r=>status(r,c));
  // Rooms that are not in range, worst first: faults, then the largest offset, then rooms without a reading.
  const rank=s=>s.fault?0:s.off!=null?1:2;
@@ -80,36 +76,35 @@ const Home=(()=>{
   return sxx?p.reduce((a,q)=>a+(q[0]-mx)*(q[1]-my),0)/sxx:null}
  // Time to setpoint, only when the trend heads there fast enough to arrive within the horizon.
  function eta(st,tr,c){if(tr==null||st.T==null||st.sp==null)return null;const gap=r0(st.sp)-st.T;if(r1(gap)===0||gap*tr<=0||Math.abs(tr)<c.eta_min_rate_f_per_h)return null;const h=gap/tr;return h<=c.eta_max_h?Date.now()+h*36e5:null}
- const EVENT={call:['Call on','Call off'],end_switch:['Valve open','Valve closed']},what=(role,v)=>role==='burner_state'?burnerText(v):EVENT[role][v?0:1];
+ const EVENT_ROLES=['call','end_switch','burner_state'];
  // The latest transitions: calls and valves per room, and the burner. Rows link to their room.
  function recent(S,c){const byZone=Object.fromEntries(S.filter(s=>s.z).map(s=>[s.z.id,s])),out=[];
-  if(mode==='demo'){const valves=[];for(const s of Object.values(byZone)){const d=simSeries(s.z,c.chart_h);if(!d)continue;valves.push(d);for(const [k,role] of [['call','call'],['valve','end_switch']])for(let i=1;i<d.t.length;i++)if(d[k][i]!==d[k][i-1])out.push({t:d.t[i],room:s.id,who:roomName(s.r),what:what(role,!!d[k][i])})}
-   if(valves.length&&roleSignal('burner_state'))for(let i=1;i<valves[0].t.length;i++){const on=j=>valves.some(d=>d.valve[j]),a=on(i-1),b=on(i);if(a!==b)out.push({t:valves[0].t[i],room:null,device:burnerAsset(),who:kindLabel(asset(burnerAsset())?.kind||'boiler'),what:what('burner_state',b)})}}
-  else if(mode==='local')for(const e of liveEvents||[]){const sg=signal(e.signal_id),role=sg?.meta?.role,t=Date.parse(e.time);if(e.kind!=='transition'||typeof e.state!=='boolean'||!(EVENT[role]||role==='burner_state')||!Number.isFinite(t))continue;const s=sg.zone_id?byZone[sg.zone_id]:null;
-   if(sg.zone_id&&!s)continue;out.push({t,room:s?.id??null,device:sg.asset_id,who:s?roomName(s.r):kindLabel(asset(sg.asset_id)?.kind||'boiler'),what:what(role,e.state)})}
+  if(mode==='demo'){const valves=[];for(const s of Object.values(byZone)){const d=simSeries(s.z,c.chart_h);if(!d)continue;valves.push(d);for(const [k,role] of [['call','call'],['valve','end_switch']])for(let i=1;i<d.t.length;i++)if(d[k][i]!==d[k][i-1])out.push({t:d.t[i],room:s.id,who:roomName(s.r),role,state:!!d[k][i]})}
+   if(valves.length&&roleSignal('burner_state'))for(let i=1;i<valves[0].t.length;i++){const on=j=>valves.some(d=>d.valve[j]),a=on(i-1),b=on(i);if(a!==b)out.push({t:valves[0].t[i],room:null,device:burnerAsset(),who:kindLabel(asset(burnerAsset())?.kind||'boiler'),role:'burner_state',state:b})}}
+  else if(mode==='local')for(const e of liveEvents||[]){const sg=signal(e.signal_id),role=sg?.meta?.role,t=Date.parse(e.time);if(e.kind!=='transition'||typeof e.state!=='boolean'||!EVENT_ROLES.includes(role)||!Number.isFinite(t))continue;const s=sg.zone_id?byZone[sg.zone_id]:null;
+   if(sg.zone_id&&!s)continue;out.push({t,room:s?.id??null,device:sg.asset_id,who:s?roomName(s.r):kindLabel(asset(sg.asset_id)?.kind||'boiler'),role,state:e.state})}
   return out.sort((a,b)=>b.t-a.t).slice(0,c.recent_events)}
  // ---- status readout ----
  function readout(S,c){const sm=summary(S),faults=systemFaults(),outAsset=signal(roleSignal('outdoor_temperature'))?.asset_id,heatF=faults.filter(f=>f.device!==outAsset),outF=faults.filter(f=>f.device===outAsset);
   const burner=val(roleSignal('burner_state')),supply=val(roleSignal('common_supply_temperature')),To=outdoorNow(),pop=items=>items.length?'<span class="hs-pop" role="tooltip">'+items.map(x=>'<span>'+esc(x)+'</span>').join('')+'</span>':'';
-  const source=heatF.length?alert(heatF[0].label):burner===true?burnerText(true)+(supply==null?'':' '+deg0(supply)):burnerText(burner);
-  const field=(k,label,value,extra='',tag='div',attrs='')=>'<'+tag+' class="hs-field hs-'+k+'" '+attrs+'><span class="hs-k">'+label+'</span><span class="hs-v">'+value+'</span>'+extra+'</'+tag+'>';
+  // The light says the burner is on, so the water temperature can take the word's place.
+  const source=heatF.length?statusHtml(heatF[0].status,heatF[0].label):burner===true&&supply!=null?'<span class="state" role="img" aria-label="'+esc(stateWord('burner_state',true)+', '+degrees(supply))+'">'+light(true)+esc(degrees(supply))+'</span>':stateHtml('burner_state',burner);
+  const field=(k,label,value,extra='',tag='div',attrs='')=>'<'+esc(tag)+' class="hs-field hs-'+esc(k)+'" '+attrs+'><span class="hs-k">'+esc(label)+'</span><span class="hs-v">'+value+'</span>'+extra+'</'+esc(tag)+'>';
   return '<div class="home-status" role="group" aria-label="Status">'+
-   field('rooms','Rooms in range',sm.known?sm.n+' / '+sm.m:'– / '+sm.m,pop(sm.off.map(s=>roomName(s.r))),'button','type="button" data-home="step"'+(sm.off.length?'':' aria-disabled="true"'))+
+   field('rooms','Rooms in range',sm.known?esc(sm.n)+' / '+esc(sm.m):NONE+' / '+esc(sm.m),pop(sm.off.map(s=>roomName(s.r))),'button','type="button" data-home="step"'+(sm.off.length?'':' aria-disabled="true"'))+
    field('source','Heat source',source,pop(heatF.map(f=>[asset(f.device)?.name||f.device,f.label].join(' · '))),'button','type="button" data-home="house"')+
-   field('outside','Outside',outF.length?alert(outF[0].label):deg0(To))+field('data','Data',dataAge(c))+
-   '<div class="home-figure-toggle">'+['plan','list'].map(k=>'<button type="button" data-home="figure:'+k+'" class="'+(figure===k?'active':'')+'" aria-pressed="'+(figure===k)+'">'+(k==='plan'?'Plan':'List')+'</button>').join('')+'</div></div>'}
+   field('outside','Outside',outF.length?statusHtml(outF[0].status,outF[0].label):esc(degrees(To)))+field('data','Data',dataAge(c))+
+   '<div class="home-figure-toggle">'+['plan','list'].map(k=>'<button type="button" data-home="figure:'+esc(k)+'" class="'+(figure===k?'active':'')+'" aria-pressed="'+(figure===k)+'">'+(k==='plan'?'Plan':'List')+'</button>').join('')+'</div></div>'}
  // Age of the newest reading: Now in Simulation, Recorded for the one recorded poll, stale past the limit.
  function dataAge(c){if(mode==='demo')return 'Now';if(mode==='snapshot')return 'Recorded';const roles=['temperature','setpoint','call','end_switch','burner_state','common_supply_temperature','outdoor_temperature'];
-  const ages=model.signals.filter(s=>roles.includes(s.meta?.role)).map(s=>reading(s.id,c)).filter(r=>r.age!=null).map(r=>r.age);if(!ages.length)return 'No readings';const a=Math.min(...ages);return a>c.stale_s?alert('Stale · '+ago(a)):ago(a)}
+  const ages=model.signals.filter(s=>roles.includes(s.meta?.role)).map(s=>reading(s.id,c)).filter(r=>r.age!=null).map(r=>r.age);if(!ages.length)return NONE;const a=Math.min(...ages);return a>c.stale_s?statusHtml('stale',STATUSES.stale.word+' · '+span(a)):span(a)}
  // ---- the figure: plan or list ----
- const isNarrow=()=>typeof window!=='undefined'&&Number.isFinite(window.innerWidth)&&window.innerWidth<L.stackBelow;
  function planFigure(S,c,sel){if(!(hHouse()?.phases&&lib()))return '<div class="home-state">'+(houseLoading||houseFor!==mode?'Loading':'No house model')+'</div>';const by=Object.fromEntries(S.map(s=>[s.id,s]));
-  return FloorPlan.svg(installedPhase(),{tile:r=>tile(by[r.id],c),radiators:r=>by[r.id]?.valve===true?'hot':'cold',selectedId:sel?.id||null,stack:isNarrow()})+'<span class="home-unit">°F</span><div class="home-card" hidden></div>'}
+  return FloorPlan.svg(installedPhase(),{tile:r=>tile(by[r.id],c),radiators:r=>by[r.id]?.valve===true?'hot':'cold',selectedId:sel?.id||null,stack:FloorPlan.narrow()})+'<span class="home-unit">°F</span><div class="home-card" hidden></div>'}
  const sortVal=(s,k)=>k==='name'?roomName(s.r).toLowerCase():k==='since'?s.callSince:k==='call'||k==='valve'?(s[k]==null?null:s[k]?1:0):s[k]??null;
  function sorted(S){const {key,dir}=sort;return S.filter(s=>s.kind!=='unheated').sort((a,b)=>{const x=sortVal(a,key),y=sortVal(b,key);if(x==null||y==null)return x==null&&y==null?0:x==null?1:-1;return (x<y?-1:x>y?1:0)*dir||roomName(a.r).localeCompare(roomName(b.r))})}
- function listFigure(S,c,sel){const yes=(v,a,b)=>v==null?'–':v?a:b;
-  return '<div class="home-list"><table class="home-table"><thead><tr>'+COLS.map(([k,t])=>'<th aria-sort="'+(sort.key===k?(sort.dir>0?'ascending':'descending'):'none')+'"><button type="button" data-home="sort:'+k+'">'+t+(sort.key===k?'<i>'+(sort.dir>0?'▲':'▼')+'</i>':'')+'</button></th>').join('')+'</tr></thead><tbody>'+
-   sorted(S).map(s=>'<tr data-room="'+esc(s.id)+'" tabindex="0" class="'+(sel?.id===s.id?'selected':'')+(s.fault?' faulted':'')+'"><td>'+esc(roomName(s.r))+'</td><td>'+(s.fault==='stale'?alert('No reading'):deg1(s.T))+'</td><td>'+deg0(s.sp)+'</td><td><span class="home-off off-'+s.kind+'">'+(s.off==null?'–':signed(s.off))+'</span></td><td>'+yes(s.call,'On','Off')+'</td><td>'+(s.fault==='valve'?alert('Not open'):yes(s.valve,'Open','Closed'))+'</td><td>'+(s.callSince==null?'–':clock(s.callSince))+'</td></tr>').join('')+'</tbody></table></div>'}
+ function listFigure(S,c,sel){return '<div class="home-list"><table class="home-table"><thead><tr>'+COLS.map(([k,t,cls=''])=>'<th class="'+esc(cls)+'" aria-sort="'+(sort.key===k?(sort.dir>0?'ascending':'descending'):'none')+'"><button type="button" data-home="sort:'+esc(k)+'">'+esc(t)+(sort.key===k?'<i>'+(sort.dir>0?'▲':'▼')+'</i>':'')+'</button></th>').join('')+'</tr></thead><tbody>'+
+   sorted(S).map(s=>'<tr data-room="'+esc(s.id)+'" tabindex="0" class="'+(sel?.id===s.id?'selected':'')+(s.fault?' faulted':'')+'"><td>'+esc(roomName(s.r))+'</td><td class="num">'+(s.fault==='stale'?statusHtml('stale'):esc(roomTemp(s.T)))+'</td><td class="num">'+esc(degrees(s.sp))+'</td><td class="num"><span class="home-off off-'+esc(s.kind)+'">'+(s.off==null?NONE:esc(offset(s.off)))+'</span></td><td>'+stateHtml('call',s.call)+'</td><td>'+valveHtml(s)+'</td><td>'+(s.callSince==null?NONE:esc(clock(s.callSince)))+'</td></tr>').join('')+'</tbody></table></div>'}
  // ---- charts ----
  const pathOf=(xs,ys)=>{let d='',pen=false;xs.forEach((x,i)=>{const y=ys[i];if(y==null||!Number.isFinite(y)){pen=false;return}d+=(pen?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);pen=true});return d};
  const niceStep=span=>[0.5,1,2,5,10].find(s=>span/s<=4)||10;
@@ -125,53 +120,56 @@ const Home=(()=>{
   const yt=[];for(let v=lo;v<=hi+1e-9;v+=step)yt.push(v);const ticks=[];const d0=new Date(t0);d0.setMinutes(0,0,0);for(let t=d0.getTime();t<=t1;t+=36e5){if(t>=t0&&new Date(t).getHours()%6===0)ticks.push(t)}
   const ov=s.out.map((v,i)=>[s.outT[i],v]).filter(([t,v])=>v!=null&&t>=t0),olo=ov.length?Math.min(...ov.map(q=>q[1])):0,ohi=ov.length?Math.max(...ov.map(q=>q[1])):0,oy=v=>sy+(ohi-v)/((ohi-olo)||1)*L.stripH;
   const H=sy+(ov.length?L.stripH+4:0);
-  return '<svg class="home-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Last '+c.chart_h+' h">'+'<g class="calls">'+calls+'</g>'+band+yt.map(v=>'<line class="grid" x1="'+pl+'" x2="'+(W-L.padR)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/><text class="ylab" x="'+(pl-6)+'" y="'+y(v).toFixed(1)+'">'+fmt(v,step<1?1:0)+'°</text>').join('')+
+  return '<svg class="home-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Last '+esc(c.chart_h)+' h">'+'<g class="calls">'+calls+'</g>'+band+yt.map(v=>'<line class="grid" x1="'+pl+'" x2="'+(W-L.padR)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/><text class="ylab" x="'+(pl-6)+'" y="'+y(v).toFixed(1)+'">'+esc(step<1?roomTemp(v):degrees(v))+'</text>').join('')+
    '<path class="temp" d="'+pathOf(s.t.map(x),s.temp.map(v=>v==null?null:y(v)))+'"/>'+(s.temp.at(-1)!=null?'<circle class="end" cx="'+x(t1).toFixed(1)+'" cy="'+y(s.temp.at(-1)).toFixed(1)+'" r="4"/>':'')+
    ticks.map(t=>'<line class="tick" x1="'+x(t).toFixed(1)+'" x2="'+x(t).toFixed(1)+'" y1="'+(top+ph)+'" y2="'+(top+ph+4)+'"/><text class="xlab" x="'+x(t).toFixed(1)+'" y="'+(top+ph+L.axisH/2+4)+'">'+new Date(t).toLocaleTimeString('en-US',{hour:'numeric'})+'</text>').join('')+
-   (ov.length?'<text class="slab" x="'+(pl-6)+'" y="'+(sy+3)+'">'+deg0(ohi)+'</text><text class="slab" x="'+(pl-6)+'" y="'+(sy+L.stripH-3)+'">'+deg0(olo)+'</text><path class="out" d="'+pathOf(ov.map(q=>x(q[0])),ov.map(q=>oy(q[1])))+'"/>':'')+'</svg>'}
+   (ov.length?'<text class="slab" x="'+(pl-6)+'" y="'+(sy+3)+'">'+esc(degrees(ohi))+'</text><text class="slab" x="'+(pl-6)+'" y="'+(sy+L.stripH-3)+'">'+esc(degrees(olo))+'</text><path class="out" d="'+pathOf(ov.map(q=>x(q[0])),ov.map(q=>oy(q[1])))+'"/>':'')+'</svg>'}
  // ---- side panel ----
- const row=(k,v,attrs='')=>'<div class="hp-row" '+attrs+'><span>'+k+'</span><b>'+v+'</b></div>';
  function houseSide(S,c){const faults=systemFaults(),outAsset=signal(roleSignal('outdoor_temperature'))?.asset_id,heatF=faults.filter(f=>f.device!==outAsset),burner=val(roleSignal('burner_state')),ev=recent(S,c);
-  const circuits=(model.circuits||[]).filter(x=>x.signals).map(x=>{const n=circuitNow(x);return row(esc(CIRCUIT_NAMES[x.id]||x.label),n.supply==null&&n.ret==null?'–':deg0(n.supply)+' → '+deg0(n.ret))}).join('');
-  return '<div class="hp-head"><h2>House</h2></div><section class="hp-sec"><h3>Heat source</h3>'+row(burnerAsset()?'<a href="'+systemHref(burnerAsset())+'">Boiler</a>':'Boiler',heatF.length?heatF.map(faultHtml).join(' '):burnerText(burner))+circuits+'</section>'+
-   '<section class="hp-sec"><h3>Recent</h3>'+(ev.length?'<div class="hp-events">'+ev.map(e=>{const tag=e.room?'button':e.device?'a':'div';return '<'+tag+(e.room?' type="button" data-room="'+esc(e.room)+'"':e.device?' href="'+systemHref(e.device)+'"':'')+' class="hp-event"><time>'+esc(clock(e.t))+'</time><span>'+esc(e.who)+'</span><b>'+esc(e.what)+'</b></'+tag+'>'}).join('')+'</div>':'<div class="home-state small">No events</div>')+'</section>'}
+  const circuits=(model.circuits||[]).filter(x=>x.signals).map(x=>{const n=circuitNow(x);return row(esc(CIRCUIT_NAMES[x.id]||x.label),n.supply==null&&n.ret==null?NONE:esc(degrees(n.supply))+' → '+esc(degrees(n.ret)))}).join('');
+  return '<div class="hp-head"><h2>House</h2></div><section class="hp-sec"><h3>Heat source</h3>'+row(burnerAsset()?'<a href="'+systemHref(burnerAsset())+'">Boiler</a>':'Boiler',heatF.length?heatF.map(faultHtml).join(' '):stateHtml('burner_state',burner))+circuits+'</section>'+
+   '<section class="hp-sec"><h3>Recent</h3>'+(ev.length?'<div class="hp-events">'+ev.map(e=>{const tag=e.room?'button':e.device?'a':'div';return '<'+tag+(e.room?' type="button" data-room="'+esc(e.room)+'"':e.device?' href="'+systemHref(e.device)+'"':'')+' class="hp-event"><time>'+esc(clock(e.t))+'</time><span>'+esc(e.who)+'</span><span>'+esc(STATES[e.role].noun)+'</span>'+stateHtml(e.role,e.state)+'</'+tag+'>'}).join('')+'</div>':'<div class="home-state small">No events</div>')+'</section>'}
  function sizeOf(x){const r=x.unit.rating,t=lib()?.emitters.types[r?.type];if(!t)return null;const ref=radiatorRef(r);return t.basis==='edr_table'&&r.count&&r.height_in&&r.sections?r.count+(t.table==='column'?'-column ':'-tube ')+r.height_in+'″ × '+r.sections:ref?.edr?fmt(ref.edr,1)+' ft² EDR':t.label}
- function equipment(st,c){const rd=st.reading,age=rd.state==='stale'?alert('Stale · '+ago(rd.age)):rd.state==='ok'&&st.T!=null?(mode==='demo'?'Now':ago(rd.age)):'No reading';
-  let h=row('Thermostat',age)+row('Valve',st.z.valve_id?'<a href="'+systemHref(st.z.valve_id)+'">'+esc(asset(st.z.valve_id)?.name||st.z.valve_id)+'</a>':'–');if(!hHouse()?.phases||!st.r.rects_ft?.length)return h;
+ function equipment(st,c){const rd=st.reading,age=rd.state==='stale'?statusHtml('stale',STATUSES.stale.word+' · '+span(rd.age)):rd.state==='ok'&&st.T!=null?(mode==='demo'?'Now':span(rd.age)):NONE;
+  let h=row('Thermostat',age)+row('Valve',st.z.valve_id?'<a href="'+systemHref(st.z.valve_id)+'">'+esc(asset(st.z.valve_id)?.name||st.z.valve_id)+'</a>':NONE);if(!hHouse()?.phases||!st.r.rects_ft?.length)return h;
   const ph=installedPhase(),rp=roomRadiant(st.r,ph),rads=rp?[]:radiatorsByRoom(ph).out[st.r.id]||[];
-  if(rp)h+=row('Floor',esc(rp.p.label)+' · '+fmt(rectArea(st.r.rects_ft)*rp.p.coverage,0)+' ft²');
-  const sized=rads.map((x,i)=>[i,sizeOf(x)]).filter(([,sz])=>sz);if(rads.length&&!sized.length)h+=row('Radiators',fmt(rads.length,0));else sized.forEach(([i,sz])=>{h+=row('Radiator '+(i+1),esc(sz))});return h}
+  if(rp)h+=row('Floor',esc(rp.p.label)+' · '+esc(fmt(rectArea(st.r.rects_ft)*rp.p.coverage,0))+' ft²');
+  const sized=rads.map((x,i)=>[i,sizeOf(x)]).filter(([,sz])=>sz);if(rads.length&&!sized.length)h+=row('Radiators',esc(fmt(rads.length,0)));else sized.forEach(([i,sz])=>{h+=row('Radiator '+(esc(i+1)),esc(sz))});return h}
  function heat(st){if(!(hHouse()?.phases&&lib())||!st.r.rects_ft?.length)return '';const d=roomDemand(st.r),sp=d.split,basisIn=sp?.basis==='emitter'?'Meter · by emitter':sp?'Meter · even split':null;
-  const basisLoss=d.source==='modelled'?'Modelled':d.source?(d.source==='learned'?'Learned':'Learning')+' · '+d.learned.nights+' nights':null,line=(k,v,b)=>'<div class="hp-row"><span>'+k+'</span><b>'+btu(v)+(v!=null&&b?'<small>'+esc(b)+'</small>':'')+'</b></div>';
+  const basisLoss=d.source==='modelled'?'Modelled':d.source?(d.source==='learned'?'Learned':'Learning')+' · '+d.learned.nights+' nights':null,line=(k,v,b)=>row(esc(k),esc(amount(v,'BTU/h'))+(v!=null&&b?'<small>'+esc(b)+'</small>':''));
   return '<details class="hp-sec hp-heat"><summary><h3>Heat</h3></summary>'+line('In now',d.heatIn,basisIn)+line('Loss now',d.lossNow,basisLoss)+'</details>'}
  function roomSide(st,c){const s=series(st.z,c.chart_h),tr=trend(s,c),e=eta(st,tr,c),kind=st.kind==='below'||st.kind==='above'?st.kind:'in';
-  const fields=row('Call',st.call==null?'–':(st.call?'On':'Off')+(st.callSince?' since '+clock(st.callSince):''))+row('Valve',st.fault==='valve'?alert('Not open'):st.valve==null?'–':st.valve?'Open, proven':'Closed')+
-   row('Trend',tr==null?'–':(r1(tr)>0?'▲ ':r1(tr)<0?'▼ ':'')+fmt(Math.abs(r1(tr)),1)+'°/h')+(e?row('To setpoint','≈ '+esc(clock(e))):'');
+  const fields=row('Call',stateHtml('call',st.call,st.callSince))+row('Valve',valveHtml(st))+
+   row('Trend',tr==null?NONE:esc(offset(r1(tr)))+'/h')+(e?row('To setpoint','≈ '+esc(clock(e))):'');
   return '<div class="hp-head"><div><h2>'+esc(roomName(st.r))+'</h2><span>'+esc(FLOOR_NAMES[st.r.level]||'')+'</span></div><button type="button" class="icon-btn" data-home="house" aria-label="Close">'+icon('close')+'</button></div>'+
-   '<section class="hp-now"><span class="hp-big'+(st.T==null?' none':'')+'">'+(st.fault==='stale'?alert('No reading'):st.T==null?'No reading':deg1(st.T))+'</span><span class="hp-set">Set '+deg0(st.sp)+'</span><span class="home-off hp-off off-'+kind+'">'+(st.off==null?'':signed(st.off))+'</span></section><section class="hp-sec hp-fields">'+fields+'</section>'+
-   '<section class="hp-sec"><div class="hp-chart-head"><h3>Last '+c.chart_h+' h</h3>'+(s&&s!=='none'?'<span>°F</span><span class="key call">Call</span><span class="key band">Set ±'+fmt(c.comfort_band_f,c.comfort_band_f%1?1:0)+'°</span><span class="key out">Outside</span>':'')+'</div>'+dayChart(s,c)+'</section>'+
-   '<section class="hp-sec"><h3>Equipment</h3>'+equipment(st,c)+'</section>'+heat(st)+'<div class="hp-links"><a href="'+systemHref(st.z.valve_id||st.z.thermostat_id||'')+'">'+icon('topology')+'System</a><a href="#plan/'+esc(st.r.id)+'">'+icon('rooms')+'Plan</a></div>'}
+   '<section class="hp-now"><span class="hp-big'+(st.T==null?' none':'')+'">'+(st.fault==='stale'?statusHtml('stale'):esc(roomTemp(st.T)))+'</span><span class="hp-set">Set '+esc(degrees(st.sp))+'</span><span class="home-off hp-off off-'+esc(kind)+'">'+(st.off==null?'':esc(offset(st.off)))+'</span></section><section class="hp-sec hp-fields">'+fields+'</section>'+
+   '<section class="hp-sec"><div class="hp-chart-head"><h3>Last '+esc(c.chart_h)+' h</h3>'+(s&&s!=='none'?'<span>°F</span><span class="key call">Call</span><span class="key band">Set ±'+esc(c.comfort_band_f%1?roomTemp(c.comfort_band_f):degrees(c.comfort_band_f))+'</span><span class="key out">Outside</span>':'')+'</div>'+dayChart(s,c)+'</section>'+
+   '<section class="hp-sec"><h3>Equipment</h3>'+equipment(st,c)+'</section>'+heat(st)+'<div class="hp-links"><a href="'+systemHref(st.z.valve_id||st.z.thermostat_id||'')+'">'+icon('topology')+'System</a><a href="#plan/'+esc(st.r.id)+'">'+icon('plan')+'Plan</a></div>'}
  // ---- hover card ----
  function cardHtml(st,c){const sl=sparks(c),s=mode==='demo'?simSeries(st.z,c.sparkline_h):sl&&sl[zoneSignal(st.z,'temperature')]?{t:sl[zoneSignal(st.z,'temperature')].t,temp:sl[zoneSignal(st.z,'temperature')].v}:null;
-  return '<b class="hc-name">'+esc(roomName(st.r))+'</b><div class="hc-now"><span class="hc-t">'+(st.fault==='stale'?alert(stateLabel(st)):deg1(st.T))+'</span><span>Set '+deg0(st.sp)+'</span>'+(st.off!=null&&st.kind!=='ok'?'<span>'+signed(st.off)+'</span>':'')+'</div>'+
-   row('Call',st.call==null?'–':st.call?'On':'Off')+row('Valve',st.fault==='valve'?alert('Not open'):st.valve==null?'–':st.valve?'Open':'Closed')+(s?'<div class="hc-spark"><span>'+c.sparkline_h+' h</span>'+spark(s,c)+'</div>':'')}
+  return '<b class="hc-name">'+esc(roomName(st.r))+'</b><div class="hc-now"><span class="hc-t">'+(st.fault==='stale'?statusHtml('stale',stateLabel(st)):esc(roomTemp(st.T)))+'</span><span>Set '+esc(degrees(st.sp))+'</span>'+(st.off!=null&&st.kind!=='ok'?'<span>'+esc(offset(st.off))+'</span>':'')+'</div>'+
+   row('Call',stateHtml('call',st.call))+row('Valve',valveHtml(st))+(s?'<div class="hc-spark"><span>'+esc(c.sparkline_h)+' h</span>'+spark(s,c)+'</div>':'')}
  function showCard(id,anchor){const c=cfg(),fig=anchor.closest('.home-figure'),card=fig?.querySelector('.home-card'),st=c&&statuses(c).find(s=>s.id===id);if(!card||!st||st.kind==='unheated'){if(card)card.hidden=true;return}
   card.innerHTML=cardHtml(st,c);card.hidden=false;const F=fig.getBoundingClientRect(),R=(fig.querySelector('.fp-room[data-room="'+CSS.escape(id)+'"]')||anchor).getBoundingClientRect(),cw=card.offsetWidth,ch=card.offsetHeight,g=L.cardGap;
-  let left=R.right-F.left+g,top=Math.min(Math.max(R.top-F.top,0),F.height-ch);if(left+cw>F.width){left=R.left-F.left-g-cw;if(left<0){left=Math.min(Math.max(R.left-F.left,0),F.width-cw);top=R.bottom-F.top+g+ch<=F.height?R.bottom-F.top+g:Math.max(0,R.top-F.top-g-ch)}}
+  const clamp=(v,a,b)=>Math.min(Math.max(v,a),Math.max(a,b)),others=[...fig.querySelectorAll('.fp-room[data-room]')].filter(el=>el.dataset.room!==id).map(el=>el.getBoundingClientRect());
+  const overlap=(box,r)=>Math.max(0,Math.min(box.right,r.right)-Math.max(box.left,r.left))*Math.max(0,Math.min(box.bottom,r.bottom)-Math.max(box.top,r.top));
+  const spots=[[R.right-F.left+g,clamp(R.top-F.top,0,F.height-ch)],[R.left-F.left-g-cw,clamp(R.top-F.top,0,F.height-ch)],[clamp(R.left-F.left,0,F.width-cw),R.bottom-F.top+g],[clamp(R.left-F.left,0,F.width-cw),R.top-F.top-g-ch]];
+  const score=([left,top])=>{if(left<0||top<0||left+cw>F.width||top+ch>F.height)return 1e9;const box={left:F.left+left,right:F.left+left+cw,top:F.top+top,bottom:F.top+top+ch};return others.reduce((n,r)=>n+overlap(box,r),overlap(box,R))};
+  const [left,top]=spots.slice().sort((a,b)=>score(a)-score(b))[0];
   card.style.left=left+'px';card.style.top=top+'px'}
  // ---- selection ----
  function select(id){roomSel=id||null;hoverId=null;setRoute(roomSel||'');render()}
  function selectable(id){const c=cfg();return !!c&&statuses(c).some(s=>s.id===id&&s.kind!=='unheated')}
  function step(){const c=cfg();if(!c)return;const off=summary(statuses(c)).off;if(!off.length)return;const i=off.findIndex(s=>s.id===roomSel);select(off[(i+1)%off.length].id)}
- function homeHtml(){const c=cfg();if(!c)return '<section class="home"><div class="home-state">No home config</div></section>';needHouse();const S=statuses(c),sel=S.find(s=>s.id===roomSel&&s.kind!=='unheated')||null;narrow=isNarrow();
-  return '<section class="home'+(narrow?' home-narrow':'')+'">'+readout(S,c)+'<div class="home-figure home-'+figure+'">'+(figure==='list'?listFigure(S,c,sel):planFigure(S,c,sel))+'</div><aside class="home-panel" aria-label="'+(sel?esc(roomName(sel.r)):'House')+'">'+(sel?roomSide(sel,c):houseSide(S,c))+'</aside></section>'}
+ function homeHtml(){const c=cfg();if(!c)return '<section class="home"><div class="home-state">No home config</div></section>';needHouse();const S=statuses(c),sel=S.find(s=>s.id===roomSel&&s.kind!=='unheated')||null;
+  return '<section class="home'+(FloorPlan.narrow()?' home-narrow':'')+'">'+readout(S,c)+'<div class="home-figure home-'+esc(figure)+'">'+(figure==='list'?listFigure(S,c,sel):planFigure(S,c,sel))+'</div><aside class="home-panel" aria-label="'+(sel?esc(roomName(sel.r)):'House')+'">'+(sel?roomSide(sel,c):houseSide(S,c))+'</aside></section>'}
  // Chart text stays at its pixel size however wide the panel is: --hc-u is chart units per screen pixel.
  function fitCharts(){if(typeof document==='undefined')return;for(const el of document.querySelectorAll('svg.home-chart')){const w=el.getBoundingClientRect?.().width;if(w)el.style.setProperty('--hc-u',(L.chartW/w).toFixed(4))}}
  let resizeHooked=false;
  function after(){const c=cfg(),S=c?statuses(c):[],valid=S.some(s=>s.id===roomSel&&s.kind!=='unheated');setRoute(valid?roomSel:'');hoverId=null;if(typeof document!=='undefined')FloorPlan.fit(document.querySelector('.home'));fitCharts();
-  if(!resizeHooked&&typeof window!=='undefined'&&window.addEventListener){resizeHooked=true;window.addEventListener('resize',()=>{if(page!=='home')return;if(isNarrow()!==narrow)render();else fitCharts()})}}
+  if(!resizeHooked&&typeof window!=='undefined'&&window.addEventListener){resizeHooked=true;window.addEventListener('resize',()=>{if(page==='home')fitCharts()})}}
  const noHover=()=>typeof matchMedia==='function'&&matchMedia('(hover: none)').matches;
- VIEWS.home={usesHouse:true,render:homeHtml,after,
+ VIEWS.home={snapshots:['house'],render:homeHtml,after,
   route(rest){try{roomSel=rest?decodeURIComponent(rest):null}catch{roomSel=null}},
   drawer(over,app){over.innerHTML='';app?.classList.remove('inspecting')},
   click(e){const t=e.target;if(!t?.closest?.('.home'))return false;const a=t.closest('[data-home]');
@@ -181,4 +179,4 @@ const Home=(()=>{
   keydown(e){if(e.key==='Escape'&&roomSel&&!modalOpen){select(null);return true}const r=e.target?.closest?.('.home [data-room]');if(r&&(e.key==='Enter'||e.key===' ')&&selectable(r.dataset.room)){e.preventDefault?.();select(r.dataset.room);return true}return false},
   hover(e,entering){if(noHover())return;const el=e.target?.closest?.('.home-figure svg [data-room]');if(!el)return;const card=el.closest('.home-figure').querySelector('.home-card');if(!card)return;
    if(entering){if(el.dataset.room!==hoverId){hoverId=el.dataset.room;showCard(hoverId,el)}return}const to=e.relatedTarget?.closest?.('.home-figure svg [data-room]');if(!to||to.dataset.room!==el.dataset.room){hoverId=null;card.hidden=true}}};
- return {cfg,KEYS,status,statuses,tile,stateLabel,summary,offTarget,sorted,setSort:(key,dir)=>{sort={key,dir}},setFigure:f=>{figure=f},trend,eta,series,simSeries,recent,dataAge,cardHtml,select,signed,deg1,deg0,r1}})();
+ return {cfg,KEYS,status,statuses,tile,stateLabel,summary,offTarget,sorted,setSort:(key,dir)=>{sort={key,dir}},setFigure:f=>{figure=f},trend,eta,series,simSeries,recent,dataAge,cardHtml,select,r1}})();

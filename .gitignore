@@ -10,3 +10,4 @@ __pycache__/
 credentials/
 viessmann-token.json
 *.egg-info/
+/node_modules/

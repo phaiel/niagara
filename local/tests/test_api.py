@@ -32,12 +32,15 @@ class ContractTests(unittest.TestCase):
         anchor=dt.datetime(2026,3,31,tzinfo=dt.timezone.utc)
         conds=api.ranges("observations",{"observed_at[in_the_last][amount]":"1","observed_at[in_the_last][unit]":"months"},anchor)
         self.assertEqual(conds[0][2].day,28)
-    def test_simulation(self):
-        body=dict(from_port_id="boiler.supply",to_port_id="separator.primary_supply",kind="supply")
+    def test_dry_runs_share_the_preview_the_server_returns(self):
+        body=dict(from_port_id="boiler.supply",to_port_id="radpump.in",kind="supply")
         before=json.dumps(MODEL)
         a,_,_=api.route("/api/connections","simulate=true",connection,model,body,"POST")
-        self.assertTrue(a["simulated"]);self.assertEqual(before,json.dumps(MODEL))
-        with self.assertRaises(api.APIError):api.simulate(MODEL,dict(body,kind="control"))
+        self.assertEqual((a["object"],a["simulated"],a["resource"]["to_port_id"]),("configuration_simulation",True,"radpump.in"))
+        self.assertEqual(a["connection"],a["resource"]);self.assertEqual(before,json.dumps(MODEL))
+        for query,bad,status in (("simulate=true",dict(body,kind="control"),422),("",body,405)):
+            with self.assertRaises(api.APIError) as e:api.route("/api/connections",query,connection,model,bad,"POST")
+            self.assertEqual(e.exception.status,status)
     def test_ha(self):
         spec=dict(data_type="number",unit="°F",binding=dict(attribute="current_temperature",unit="°C"))
         entity=dict(state="heat",attributes=dict(current_temperature=20,hvac_action="idle"))

@@ -1,14 +1,17 @@
-// Shared harness for the UI tests: loads dist/app.js and every view script that dist/index.html lists, in order,
+// Shared harness for the UI tests: loads every script that dist/index.html lists, in order,
 // into one vm context with the same DOM stubs as scripts/test-ui.mjs. Each view's tests live in its own file.
 import {readFileSync} from 'node:fs';import vm from 'node:vm';
-export const viewScripts=()=>[...readFileSync('dist/index.html','utf8').matchAll(/<script src="\.\/(views\/[^"]+\.js)"/g)].map(m=>'dist/'+m[1]);
+const START=/init\(\)\.catch\(e=>\{.*$/s;   // the call that boots the page; tests drive the app themselves
+// Every page script in load order, without the boot call.
+export const appScripts=()=>[...readFileSync('dist/index.html','utf8').matchAll(/<script src="\.\/([^"]+\.js)"/g)].map(m=>({filename:'dist/'+m[1],code:readFileSync('dist/'+m[1],'utf8').replace(START,'')}));
+// The signal an asset reports in a role, for tests that must not name signal IDs.
+export const SIGNAL_FOR='var signalFor=(assetId,role)=>model.signals.find(s=>s.asset_id===assetId&&s.meta?.role===role)?.id??null';
 export function loadApp(){
- const content=readFileSync('dist/app.js','utf8').replace(/init\(\)\.catch\(e=>\{.*$/s,'');
- const root={innerHTML:''},overlay={innerHTML:''},klass={add(){},remove(){}},toasts=[];
+ const root={innerHTML:''},overlay={innerHTML:''},klass={add(){},remove(){},toggle(){}},toasts=[];
  const document={activeElement:null,querySelector(s){return s==='#app'?root:s==='#overlay'?overlay:s==='.app'?{classList:klass}:null},querySelectorAll(){return[]},addEventListener(){},getElementById(){return null},createElement(){return {remove(){},set innerHTML(v){toasts.push(v)}}},body:{append(){}}};
- const store={};const ctx=vm.createContext({document,window:{addEventListener(){}},location:{hash:'',origin:'https://example.com',search:''},localStorage:{getItem(k){return k in store?store[k]:null},setItem(k,v){store[k]=String(v)},removeItem(k){delete store[k]}},URL,URLSearchParams,structuredClone,requestAnimationFrame(){},setTimeout(){},console});
- vm.runInContext(content,ctx);for(const f of viewScripts())vm.runInContext(readFileSync(f,'utf8'),ctx,{filename:f});
- const evalCode=s=>vm.runInContext(s,ctx);
+ const store={};const ctx=vm.createContext({document,window:{addEventListener(){},dispatchEvent(){}},Event,location:{hash:'',origin:'https://example.com',search:''},localStorage:{getItem(k){return k in store?store[k]:null},setItem(k,v){store[k]=String(v)},removeItem(k){delete store[k]}},URL,URLSearchParams,structuredClone,requestAnimationFrame(){},setTimeout(){},console});
+ for(const {filename,code} of appScripts())vm.runInContext(code,ctx,{filename});
+ const evalCode=s=>vm.runInContext(s,ctx);evalCode(SIGNAL_FOR);
  const seed=JSON.parse(readFileSync('dist/system.json','utf8'));ctx.seed=seed;evalCode('model=structuredClone(seed); defaultModel=structuredClone(seed); rebuildStores()');
  const snap=k=>JSON.parse(readFileSync('dist/analytics/'+k+'.json','utf8'));
  const snaps={house:snap('house'),envelope:snap('envelope'),solar:snap('solar'),rooms:snap('rooms.simulation')};ctx.houseSnaps=snaps;

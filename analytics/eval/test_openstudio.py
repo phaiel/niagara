@@ -1,4 +1,4 @@
-import time, openstudio, pathlib, subprocess, shutil
+import time, openstudio, pathlib, shutil
 t=time.time()
 m = openstudio.model.exampleModel()
 p = pathlib.Path("/tmp/os_example"); p.mkdir(exist_ok=True)

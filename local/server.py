@@ -1,5 +1,5 @@
 """Niagara read-only hydronic data service; stores telemetry, events and topology in TimescaleDB."""
-import os, sys, time, json, pathlib, math, threading, logging, hmac, urllib.request, urllib.error, urllib.parse, datetime as dt, mimetypes
+import os, time, json, pathlib, math, threading, logging, hmac, urllib.request, urllib.error, urllib.parse, datetime as dt, mimetypes
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from contextlib import contextmanager
 from collections import defaultdict
@@ -11,6 +11,7 @@ import storage_policies
 import resource_api as resource
 import api
 import mutations
+from model_rules import model_problems
 from primitives import coerce as typed_coerce, normalize_viessmann, water_heat_btu_per_hour, counter_transition
 
 logging.basicConfig(level=logging.INFO,format="%(asctime)s %(levelname)s %(message)s")
@@ -59,21 +60,13 @@ def initialise():
         storage_policies.apply(c)
         c.execute("CALL refresh_continuous_aggregate('obs_hourly', NULL, now() - %s::interval)",(storage_policies.load()["rollup_refresh"]["end_offset"],))
     with conn() as c:
-        for r in MODEL["sources"]:
-            c.execute("INSERT INTO source(id,label,kind) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING",(r["id"],r["label"],r["kind"]))
-        for r in MODEL["assets"]:
-            c.execute("INSERT INTO asset(id,name,kind,meta,provisional) VALUES(%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",(r["id"],r["name"],r["kind"],Jsonb(r["meta"]),r["provisional"]))
-        for r in MODEL["ports"]:
-            c.execute("INSERT INTO port(id,asset_id,name,medium,direction) VALUES(%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",tuple(r[k] for k in ("id","asset_id","name","medium","direction")))
-        for r in MODEL["connections"]:
-            c.execute("INSERT INTO connection(id,from_port,to_port,kind,provisional,meta) VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",(r["id"],r["from_port"],r["to_port"],r["kind"],r["provisional"],Jsonb(r["meta"])))
-        for r in MODEL["rooms"]:
-            c.execute("INSERT INTO room(id,name,floor,meta,provisional) VALUES(%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",(r["id"],r["name"],r["floor"],Jsonb(r["meta"]),r["provisional"]))
-        for r in MODEL["zones"]:
-            c.execute("INSERT INTO zone(id,name,room_id,manifold_id,thermostat_id,valve_id,meta,provisional) VALUES(%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",(r["id"],r["name"],r["room_id"],r["manifold_id"],r["thermostat_id"],r["valve_id"],Jsonb(r["meta"]),r["provisional"]))
-        for r in MODEL["signals"]:
-            c.execute("INSERT INTO signal(id,asset_id,zone_id,label,data_type,unit,expected_seconds,source_id,binding,meta) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",(r["id"],r["asset_id"],r["zone_id"],r["label"],r["data_type"],r["unit"],r["expected_seconds"],r["source_id"],Jsonb(r["binding"]),Jsonb(r["meta"])))
         saved=c.execute("SELECT document FROM model_configuration WHERE id=1").fetchone()
+        problems=model_problems(saved["document"] if saved else MODEL)
+        for problem in problems:log.error("Model: %s",problem)
+        # A bad seed file must never become the first model. A saved model keeps collecting while it is repaired.
+        if problems and not saved:raise SystemExit("The seed model is invalid; see the errors above.")
+        for collection in mutations.COLUMNS:
+            for record in MODEL[collection]:mutations.mirror(c,collection,record,on_conflict="keep")
         if saved:
             previous=SIGNALS
             MODEL=saved["document"]
@@ -96,7 +89,7 @@ def insert(c,sid,source,value,at=None,source_time=None,quality="good"):
     at=at or now()
     try: v=coerce(s,value)
     except (ValueError,TypeError): v=None;quality="invalid"
-    if v is None and quality=="good":quality="invalid"
+    if v is None and quality in ("good","estimated"):quality="invalid"
     # Lock per signal to serialize event detection across source callbacks.
     c.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(sid,))
     old=c.execute("SELECT * FROM latest_observation WHERE signal_id=%s",(sid,)).fetchone()
@@ -321,47 +314,14 @@ def model(c):
     statuses={r["id"]:r for r in c.execute("SELECT id,last_ok,last_error,last_contact FROM source")}
     result["sources"]=[dict(x,**{k:v for k,v in statuses.get(x["id"],{}).items() if k!="id"}) for x in result["sources"]]
     return result
-def latest_observations(ids=None):
-    with conn() as c:
-        values={}
-        sql="SELECT l.*,s.expected_seconds,s.unit FROM latest_observation l JOIN signal s ON s.id=l.signal_id"
-        for r in c.execute(sql+(" WHERE l.signal_id=ANY(%s)" if ids is not None else ""), (ids,) if ids is not None else ()):
-            v=read_val(r);age=(now()-r["time"]).total_seconds();q=r["quality"]
-            if age>r["expected_seconds"]*2.5:q="stale"
-            values[r["signal_id"]]={"value":v,"unit":r["unit"],"quality":q,"time":r["time"],"source_time":r["source_time"],"source":r["source_id"]}
-        return {"timestamp":now(),"values":values}
-def source_status():
-    with conn() as c:return {"mode":"live","backend":"timescaledb","sources":list(c.execute("SELECT * FROM source ORDER BY id"))}
-def state():return {**latest_observations(),**source_status()}
-def history(hours,signals):
-    hours=max(1,min(float(hours),24*365))
-    allowed=[s for s in signals if s in SIGNALS][:20]
-    if not allowed:return {"series":{}}
-    # 15–1000 buckets per series; don't transmit excessive raw points.
-    width=max(60,math.ceil(hours*3600/950))
-    with conn() as c:
-        rows=c.execute("""SELECT time_bucket(make_interval(secs=>%s),time) AS time,signal_id,
-           avg(value_number) FILTER(WHERE quality IN ('good','estimated')) AS number,
-           avg(value_bool::int) FILTER(WHERE quality='good') AS duty, count(*) FILTER(WHERE quality IN ('good','estimated')) AS samples
-           FROM observation WHERE time>=now()-make_interval(secs=>%s) AND signal_id=ANY(%s)
-           GROUP BY 1,2 ORDER BY 1,2""",(width,hours*3600,allowed))
-        result=defaultdict(list)
-        for r in rows: result[r["signal_id"]].append({"time":r["time"],"value":r["number"] if r["number"] is not None else r["duty"],"samples":r["samples"]})
-    return {"series":result,"bucket_seconds":width}
-def cycle_summary():
-    with conn() as c:
-        return {"cycles":list(c.execute("""SELECT * FROM firing_cycle ORDER BY start_time DESC LIMIT 200""")),
-        "summary":list(c.execute("""SELECT count(*) AS count,avg(duration_seconds)/60 AS avg_minutes,
-          count(*) FILTER(WHERE duration_seconds<600) AS short_cycles FROM firing_cycle
-          WHERE start_time>now()-interval '7 days' AND completeness='observed' AND stop_time IS NOT NULL"""))[0]}
 def query_projection(path,query):
     q={k:v[0] for k,v in urllib.parse.parse_qs(query).items()}
     if path=="series":
         agg=q.get("aggregate","avg")
-        if agg not in resource.AGGREGATES:return {"error":"Unsupported aggregate"},400
+        if agg not in api.AGGREGATES:return {"error":"Unsupported aggregate"},400
         allowed=resource.csv(q.get("signals"))[:20]
-        end=stamp(q.get("to"),now());begin=max(end-dt.timedelta(days=365),stamp(q.get("from"),end-dt.timedelta(hours=resource.bounded(q.get("hours"),24,1,8760))))
-        width=max(60,math.ceil((end-begin).total_seconds()/950),resource.bounded(q.get("bucket_seconds"),60,60,86400))
+        end=stamp(q.get("to"),now());begin=max(end-dt.timedelta(days=api.LIMITS["max_range_days"]),stamp(q.get("from"),end-dt.timedelta(hours=resource.bounded(q.get("hours"),24,1,8760))))
+        width=max(60,math.ceil((end-begin).total_seconds()/api.LIMITS["max_series_buckets_per_signal"]),resource.bounded(q.get("bucket_seconds"),60,60,86400))
         result=defaultdict(list)
         if allowed:
             with conn() as c:
@@ -375,7 +335,7 @@ def query_projection(path,query):
         with conn() as c:profile=next((p for p in model(c).get("interval_profiles",[]) if p["id"]==q.get("profile","burner")),None)
         if not profile:return {"error":"Unknown interval profile"},404
         ids=[profile["state_signal"]]+([profile["counter_signal"]] if profile.get("counter_signal") else [])
-        begin=now()-dt.timedelta(hours=resource.bounded(q.get("hours"),168,1,168))
+        begin=now()-dt.timedelta(hours=resource.bounded(q.get("hours"),api.LIMITS["max_interval_hours"],1,api.LIMITS["max_interval_hours"]))
         with conn() as c:
             records=c.execute("SELECT * FROM observation WHERE time>=%s AND signal_id=ANY(%s) ORDER BY time",(begin,ids))
             return resource.interval_query(records,profile),200
@@ -401,7 +361,7 @@ class Handler(BaseHTTPRequestHandler):
             body=None
             if method in ("POST","PATCH"):
                 size=int(self.headers.get("Content-Length","0"))
-                if size>32768:api.fail("body_too_large","Body exceeds 32 KiB.","Send one JSON resource.",413)
+                if size>api.MODEL["max_body_bytes"]:api.fail("body_too_large","Body exceeds 32 KiB.","Send one JSON resource.",413)
                 if size<=0:api.fail("invalid_body","Body cannot be empty.","Send one JSON resource.")
                 try:body=json.loads(self.rfile.read(size))
                 except (ValueError,TypeError):api.fail("invalid_json","Malformed JSON.","Send a JSON object.")

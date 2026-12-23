@@ -1,0 +1,187 @@
+/* Every colour, size and spacing step in the app. Nothing outside this file names a raw one; scripts/lint-css.mjs
+   checks. To restyle the app, change values here. What each colour means is the COLOURS table in dist/lib/display.js,
+   and every colour here belongs to one of its rows. Dark mode changes these values and leaves the components alone. */
+:root {
+  color-scheme: light;
+  /* Gray: normal, at rest, structure. Surfaces go back to front; lines sit between them. */
+  --text-2: #5b5e68;
+  --text-3: #72757f;
+  --canvas: #f3f3f5;
+  --paper: #ffffff;
+  --fill: #f4f4f6;
+  --float: #ffffff;
+  --fill-strong: #e6e6ea;
+  --raised: #ffffff;
+  --hair: #e6e6ea;
+  --hair-strong: #c9cad1;
+  --wall: #35373f;
+  --partition: #a7a9b2;
+  --glass: #c9cad1;
+  --fixture: #d3d4da;
+  --radiator: #9a9ca6;
+  --wire: #72757f;
+
+  /* Ink: readings, and what is selected or can be pressed. No hue, so a control never looks like a reading. */
+  --ink: #17181c;
+  --on-ink: #ffffff;
+  --accent: #17181c;
+  --accent-strong: #000000;
+  --accent-tint: #e4e4e9;
+  --scrim: rgb(23 24 28 / 0.4);
+
+  /* Green: on */
+  --on: #1e9e5a;
+
+  /* Orange: heat. Blue: cold. */
+  --heat: #ee5a24;
+  --heat-strong: #b93c0c;
+  --heat-tint: #fdebe3;
+  --heat-tint-2: #fbd0be;
+  --cool: #2b86e3;
+  --cool-strong: #1862b3;
+  --cool-tint: #deedfc;
+  --cool-tint-2: #b4d5f7;
+
+  /* Amber: stale. Red: fault, down. */
+  --warn: #a86400;
+  --warn-tint: #fdf3dc;
+  --fault: #cf2638;
+  --fault-tint: #fdecee;
+
+  /* Yellow: sun on a facade: open sky, shaded by the house, with neighbours */
+  --sun-1: #fdf0c8;
+  --sun-2: #f9d25c;
+  --sun-3: #e09a00;
+
+  /* Type: six sizes, three weights */
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --t-xs: 11px;
+  --t-sm: 12px;
+  --t-md: 13px;
+  --t-lg: 15px;
+  --t-xl: 20px;
+  --t-2xl: 30px;
+  --w-normal: 400;
+  --w-medium: 500;
+  --w-strong: 600;
+
+  /* Space and shape */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --r-sm: 5px;
+  --r-md: 7px;
+  --r-lg: 10px;
+  --r-full: 999px;
+  /* Every panel and card insets its content by --pad; every label-and-value line is --line tall. */
+  --pad: 16px;
+  --line: 28px;
+  --row: 32px;
+  --control-h: 28px;
+  --side: 236px;
+  --bar: 48px;
+  --panel: 340px;
+  --shadow-1: 0 1px 2px rgb(23 24 28 / 0.06);
+  --shadow-2: 0 6px 24px rgb(23 24 28 / 0.12), 0 1px 3px rgb(23 24 28 / 0.08);
+  --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
+  --ease: cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --text-2: #c2c5cb;
+    --text-3: #b3b5bd;
+    --canvas: #1f2023;
+    --paper: #28292c;
+    --fill: #303134;
+    --float: #35363a;
+    --fill-strong: #404144;
+    --raised: #5f6064;
+    --hair: #3c3d41;
+    --hair-strong: #5f6064;
+    --wall: #a8aab3;
+    --partition: #6f7179;
+    --glass: #5b5d63;
+    --fixture: #4b4d52;
+    --radiator: #868991;
+    --wire: #8c8f97;
+    --ink: #dddee1;
+    --on-ink: #1d1e21;
+    --accent: #dddee1;
+    --accent-strong: #f4f5f7;
+    --accent-tint: #4c4d50;
+    --scrim: rgb(0 0 0 / 0.6);
+    --on: #62c385;
+    --heat: #ff8145;
+    --heat-strong: #ffb39a;
+    --heat-tint: #523228;
+    --heat-tint-2: #783f2d;
+    --cool: #5ea9fc;
+    --cool-strong: #9ac9ff;
+    --cool-tint: #283d55;
+    --cool-tint-2: #2c537f;
+    --warn: #ecb55a;
+    --warn-tint: #493920;
+    --fault: #ff6c7c;
+    --fault-tint: #50282b;
+    --sun-1: #5a4b28;
+    --sun-2: #9f7e2e;
+    --sun-3: #f3c443;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-2: 0 0 0 1px var(--hair), 0 8px 28px rgb(0 0 0 / 0.55);
+    --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --text-2: #c2c5cb;
+  --text-3: #b3b5bd;
+  --canvas: #1f2023;
+  --paper: #28292c;
+  --fill: #303134;
+  --float: #35363a;
+  --fill-strong: #404144;
+  --raised: #5f6064;
+  --hair: #3c3d41;
+  --hair-strong: #5f6064;
+  --wall: #a8aab3;
+  --partition: #6f7179;
+  --glass: #5b5d63;
+  --fixture: #4b4d52;
+  --radiator: #868991;
+  --wire: #8c8f97;
+  --ink: #dddee1;
+  --on-ink: #1d1e21;
+  --accent: #dddee1;
+  --accent-strong: #f4f5f7;
+  --accent-tint: #4c4d50;
+  --scrim: rgb(0 0 0 / 0.6);
+  --on: #62c385;
+  --heat: #ff8145;
+  --heat-strong: #ffb39a;
+  --heat-tint: #523228;
+  --heat-tint-2: #783f2d;
+  --cool: #5ea9fc;
+  --cool-strong: #9ac9ff;
+  --cool-tint: #283d55;
+  --cool-tint-2: #2c537f;
+  --warn: #ecb55a;
+  --warn-tint: #493920;
+  --fault: #ff6c7c;
+  --fault-tint: #50282b;
+  --sun-1: #5a4b28;
+  --sun-2: #9f7e2e;
+  --sun-3: #f3c443;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 0 0 1px var(--hair), 0 8px 28px rgb(0 0 0 / 0.55);
+  --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}

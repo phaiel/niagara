@@ -1,7 +1,7 @@
 """Run the full pipeline (house → source → windows → learner → backtest) on the realistic synthetic house."""
-import copy, datetime as dt, sys, pathlib
+import datetime as dt, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from niagara_analytics import config, house as HS, evaluate, sources
+from niagara_analytics import house as HS, evaluate, sources
 from tests.fixtures import realistic_house as RH
 
 

@@ -1,7 +1,5 @@
-import {DatabaseSync} from 'node:sqlite';import {readFileSync,writeFileSync} from 'node:fs';import assert from 'node:assert/strict';
-const db=new DatabaseSync(':memory:');db.exec(readFileSync('drizzle/0000_telemetry.sql','utf8'));
-db.exec(readFileSync('drizzle/0001_configuration.sql','utf8'));
-db.exec(readFileSync('drizzle/0002_observation_value.sql','utf8'));
+import {DatabaseSync} from 'node:sqlite';import {readFileSync,writeFileSync} from 'node:fs';import assert from 'node:assert/strict';import {migrations} from './sqlite.mjs';
+const db=new DatabaseSync(':memory:');for(const f of migrations())db.exec(f);
 class Prepared{constructor(q,p=[]){this.q=q;this.p=p}bind(...p){return new Prepared(this.q,p)}async first(){return db.prepare(this.q).get(...this.p)||null}async all(){return{results:db.prepare(this.q).all(...this.p)}}async run(){return{meta:{changes:db.prepare(this.q).run(...this.p).changes}}}}
 const env={DB:{prepare:q=>new Prepared(q),batch:async ss=>{db.exec('BEGIN');try{const r=await Promise.all(ss.map(s=>s.run()));db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}},TOKEN_ENCRYPTION_KEY:Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64'),VIESSMANN_CLIENT_ID:'test',VIESSMANN_INSTALLATION:'test',VIESSMANN_GATEWAY:'test',VIESSMANN_DEVICE:'0'};
 const code=readFileSync('dist/server/index.js','utf8');const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
@@ -72,6 +70,13 @@ assert.equal((await mutate('/api/ports','POST',{id:'new_asset.out',asset_id:'new
 assert.equal((await get('/api/assets/new_asset')).ports[0].id,'new_asset.out');
 assert.equal((await mutate('/api/interval_profiles/burner','PATCH',{short_seconds:480})).status,200);
 assert.equal((await get('/api/interval_profiles/burner')).short_seconds,480);
+env.PUBLIC_ORIGIN='https://niagara.example';
+assert.equal((await mutate(roomPath,'PATCH',{name:'Renamed'},{Origin:'https://niagara.example'})).status,200,'a write from the public address passes behind a proxy');
+assert.equal((await mutate(roomPath,'PATCH',{name:'x'},{Origin:'https://other.test'})).status,403);
+assert.equal(new URL(new URL((await req('/api/oauth/start')).headers.get('location')).searchParams.get('redirect_uri')).origin,'https://niagara.example');
+delete env.PUBLIC_ORIGIN;
+{const real=Date.now,at=real()+600000;Date.now=()=>at;const count=()=>db.prepare('SELECT count(*) AS n FROM observation').get().n;
+ try{assert.ok((await(await req('/api/sources/viessmann/poll','POST')).json()).ok);const n=count();db.exec('UPDATE source_status SET next_due=0');const again=await(await req('/api/sources/viessmann/poll','POST')).json();assert.ok(again.ok,'a repeated poll timestamp is ignored, not an error');assert.equal(count(),n)}finally{Date.now=real}}
 console.log('PASS: durable create and scoped patch, simulation, reference integrity, idempotency/conflict, origin, secrets, preserved telemetry');
 
 // All ten domain configuration collections accept validated writes.
@@ -83,7 +88,7 @@ const creations=[
  ['calculations',{id:'fixture_calc',operation:'sum',inputs:['fixture_number']}],
  ['circuits',{id:'fixture_circuit',label:'Fixture circuit',asset_id:'new_asset',members:['new_asset']}],
  ['ports',{id:'new_asset.in',asset_id:'new_asset',name:'In',medium:'telemetry',direction:'in'}],
- ['connections',{id:'fixture_edge',from_port_id:'new_asset.out',to_port_id:'new_asset.in',kind:'measurement'}],
+ ['connections',{id:'fixture_edge',from_port_id:'new_asset.out',to_port_id:'boiler.outdoor_input',kind:'measurement'}],
  ['interval_profiles',{id:'fixture_interval',label:'Fixture interval',state_signal_id:'boiler.active'}]
 ];
 for(const [coll,body] of creations){const r=await mutate('/api/'+coll,'POST',body);assert.equal(r.status,201,coll+' '+await r.clone().text());const saved=await get('/api/'+coll+'/'+body.id);assert.equal(saved.id,body.id);const updated=await mutate('/api/'+coll+'/'+body.id,'PATCH',{metadata:{fixture:true}});assert.equal(updated.status,200,coll+' '+await updated.clone().text());assert.equal((await updated.json()).metadata.fixture,true);}

@@ -1,4 +1,4 @@
-# Niagara Hydronics — foundation v0.1
+# Niagara Hydronics
 
 A read-only local monitoring system, with a provisional device/port topology and a dashboard inspired by network-operations consoles. It does not change boiler, thermostats, pumps, zone valves or equipment configuration.
 
@@ -74,28 +74,20 @@ The collector subscribes only to configured exact topics; it never publishes com
 See the shared OpenAPI contract below. Configuration creates and scoped updates use `POST /api/{collection}` and
 `PATCH /api/{collection}/{id}`. Hosted writes persist in SQLite behind private Site access; local writes require the admin bearer token. `simulate=true` validates without writes.
 
-Use `local/config/system.json` to review and revise the initial test model before first boot. The hosted preview supports persisted connection edits and JSON export. Copy the reviewed export into the local config **before first startup**. Once the local DB is initialized, stable IDs/relationships are preserved; edits to the JSON seed alone do not overwrite existing database records. Model edits in the local UI persist to the database. Export a backup before reinitializing. The preview contains one real Dec 21 Viessmann snapshot and reported counter deltas, but never inserts those or synthetic readings into the live database.
+Use `local/config/system.json` to review and revise the initial test model before first boot, then run `python scripts/sync.py` to update the files generated from it. The collector refuses to start a new database from a model that breaks a rule. The hosted preview supports persisted connection edits and JSON export. Copy the reviewed export into the local config **before first startup**. Once the local DB is initialized, stable IDs/relationships are preserved; edits to the JSON seed alone do not overwrite existing database records. Model edits in the local UI persist to the database. Export a backup before reinitializing. The preview contains one real Dec 21 Viessmann snapshot and reported counter deltas, but never inserts those or synthetic readings into the live database.
 
 ## Validation status
 
-Unit tests exercise model referential integrity and topic ownership, normalization, heat transfer calculations, boolean/type validation, and missed-start classification. Run:
-
 ```sh
-python -m unittest discover -s local/tests -v
-python scripts/lint_model.py
-# against a real TimescaleDB (creates and drops its own database):
-NIAGARA_TEST_PG="host=/tmp port=5433 user=postgres" python -m unittest local.tests.test_timeseries_db -v
-# analytics (learner, AI contract, config):
-(cd analytics && python -m unittest discover -s tests)
-node --check dist/app.js
-python scripts/build-worker.py
-node scripts/test-contract.mjs
-node scripts/test-worker.mjs
-# browser code (Node, no dependencies):
-for t in test-ui test-ui-views test-ui-home test-ui-plan test-ui-analytics test-model test-snapshot-fallback; do node scripts/$t.mjs; done
+python -m pip install -r local/requirements.txt -r scripts/requirements.txt   # once
+npm ci                                                                        # once; development tools only
+python scripts/check.py          # generated files, lints, worker build, every test
+python scripts/check.py --fast   # the same without the analytics suite
 ```
 
-The web interface was opened on Home, System, Analytics, History, Plan and Settings. Live mode draws the bundled house snapshot when `/api/analytics_snapshots` is missing, and it does not substitute the simulated rooms snapshot. Real Viessmann v2 API was previously verified against the residence boiler with a read-only bearer, including burner hours, starts, modulation, outdoor and supply values. Docker/TimescaleDB and MQTT hardware were not available in the build environment, so **end-to-end local database migration, OAuth renewal, Modbus/ESPHome, and NAS deployment must still be tested**. This is a development foundation, not a commissioned control system. The hosted preview is read-only and does not have access to NAS hardware.
+Set `NIAGARA_TEST_PG="host=/tmp port=5433 user=postgres"` to include the TimescaleDB tests, which create and drop their own database. The rules these checks enforce are in `docs/conventions.md`.
+
+The web interface was opened on Home, System, History, Plan, Analytics and Settings, in Simulation, Recorded and Live. Real Viessmann v2 API was previously verified against the residence boiler with a read-only bearer, including burner hours, starts, modulation, outdoor and supply values. The collector has been run against a real TimescaleDB, including an in-place upgrade from the previous version. Docker and MQTT hardware were not available, so **OAuth renewal, Modbus/ESPHome, and NAS deployment must still be tested**. This is a development foundation, not a commissioned control system. The hosted preview does not have access to NAS hardware. Configuration writes there persist in SQLite behind private Site access.
 
 ## References
 - Viessmann developer portal: https://developer.viessmann-climatesolutions.com/start/api-products.html
@@ -105,15 +97,15 @@ The web interface was opened on Home, System, Analytics, History, Plan and Setti
 
 ## Hosted SQLite prototype (v0.2)
 
-The private hosted site is a separate read-only Viessmann collector, using D1 (SQLite) rather than the NAS TimescaleDB. Connect your Viessmann client by registering the displayed HTTPS callback and completing the OAuth PKCE flow in Data Sources; the server encrypts renewable credentials with a runtime secret. Credentials and equipment identifiers are runtime environment settings, never part of browser JS. The prototype uses a single combined feature GET at most once every 120 seconds, with a database lease preventing duplicate simultaneous polls and a 429 backoff. It polls when the dashboard is open (or its private `/api/poll` writer is triggered); there is no deployed background timer. Use the Docker collector for continuous high-resolution sampling. If using both collectors, share the vendor's request quota deliberately. Records use the same observation fields (time, signal/source IDs, source time, received time, typed value and quality) as the production schema; the SQLite time columns are Unix milliseconds. No demo data goes to storage. Cycle boundaries inferred from polls are approximate; gaps and counter changes prevent treating missed starts as complete cycles.
+The private hosted site is a separate read-only Viessmann collector, using D1 (SQLite) rather than the NAS TimescaleDB. Connect your Viessmann client by registering the displayed HTTPS callback and completing the OAuth PKCE flow in Data Sources; the server encrypts renewable credentials with a runtime secret. Credentials and equipment identifiers are runtime environment settings, never part of browser JS. Behind a proxy, set `PUBLIC_ORIGIN` to the address people open, so writes and the sign-in callback use it. The prototype uses a single combined feature GET at most once every 120 seconds, with a database lease preventing duplicate simultaneous polls and a 429 backoff. It polls when the dashboard is open (or its private `/api/poll` writer is triggered); there is no deployed background timer. Use the Docker collector for continuous high-resolution sampling. If using both collectors, share the vendor's request quota deliberately. Records use the same observation fields (time, signal/source IDs, source time, received time, typed value and quality) as the production schema; the SQLite time columns are Unix milliseconds. No demo data goes to storage. Cycle boundaries inferred from polls are approximate; gaps and counter changes prevent treating missed starts as complete cycles.
 
 The system map now defaults to conceptual primary/secondary circuits with paired manifold headers; the control and telemetry tabs are separate layers. The editable port-connection graph remains the source of truth for as-built changes. The conceptual graphic is provisional; edits to raw links do not automatically re-layout it.
 
 ## Screens
 
-The design and its reasoning are in `docs/design-reasoning.md` (copied from the master Claude Doc; Plan and the house selector have moved on since, as below). Screens show labels, values, units and icons only, with no sentences, and colour marks only what is off target or faulted.
+The design and its reasoning are in `docs/design-reasoning.md` (copied from the master Claude Doc). Screens show labels, values, units and icons only, with no sentences, and colour marks only what is off target or faulted.
 
-The topbar picks the house. Each house is its own model with its own rooms: today's house, and the renovation as a planned house (`houses` view in `system.json`, each item naming a phase of the house snapshot). A planned house has no live equipment, so it shows Analytics, Plan and Settings only.
+The sidebar picks the house at the top and the data source at the bottom. In between, the live pages (Home, System, History) and the design pages (Plan, Analytics) are separate groups. The sidebar folds to icons (Ctrl/Cmd+B). On a narrow window the pages move to a tab bar at the bottom. Each house is its own model with its own rooms: today's house, and the renovation as a planned house (`houses` view in `system.json`, each item naming a phase of the house snapshot). A planned house has no live equipment, so it shows Plan, Analytics and Settings only.
 
 | Rail | Answers | Holds |
 | --- | --- | --- |
@@ -205,19 +197,11 @@ connection state until configured with a reachable Grafana instance. No custom o
 
 
 The SQLite implementation is tested against an in-memory database, with simulated
-OAuth responses. The NAS endpoint implementation and pure projection tests are
-included, but no running Timescale database was available for integration testing.
+OAuth responses. The NAS
+schema and storage rules are tested against a real TimescaleDB when `NIAGARA_TEST_PG` is set.
 
 ## API validation
 
-```sh
-python -m pip install -r scripts/requirements.txt
-python scripts/generate-openapi.py
-python scripts/build-worker.py
-CONTRACT_FIXTURES=/tmp/niagara-fixtures.json node scripts/test-worker.mjs
-python scripts/validate-openapi.py /tmp/niagara-fixtures.json
-node scripts/test-ui.mjs
-python -m unittest discover -s local/tests
-```
+`scripts/check.py` regenerates the OpenAPI file, builds the worker and validates real responses against it.
 
 The validator rejects aliases/anchors, null enums, broken refs and duplicate operations/parameters; an installed openapi-spec-validator additionally performs formal OpenAPI validation.

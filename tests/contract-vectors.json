@@ -20,6 +20,7 @@
     {"name": "unknown parameter is a structured error", "collection": "assets", "query": "colour=red", "expect": {"status": 400, "code": "invalid_parameter"}}
   ],
   "ranges": [
+    {"name": "relative amount 0 is an empty window, not an error", "collection": "observations", "query": "observed_at[in_the_last][amount]=0&observed_at[in_the_last][unit]=hours", "expect": [["observed_at", "gte", "2026-03-31T12:00:00.000Z"], ["observed_at", "lte", "2026-03-31T12:00:00.000Z"]]},
     {"name": "numeric gte", "collection": "signals", "query": "expected_seconds[gte]=180", "expect": [["expected_seconds", "gte", 180]]},
     {"name": "numeric pair forms a closed interval", "collection": "calculations", "query": "max_age_seconds[gt]=60&max_age_seconds[lte]=300", "expect": [["max_age_seconds", "gt", 60], ["max_age_seconds", "lte", 300]]},
     {"name": "scientific notation is a finite number", "collection": "signals", "query": "expected_seconds[lt]=1e3", "expect": [["expected_seconds", "lt", 1000]]},
@@ -60,6 +61,11 @@
     {"name": "read-only collection", "collection": "observations", "method": "POST", "body": {"id": "x"}, "expect": {"ok": false, "status": 405, "code": "method_not_allowed"}}
   ],
   "integrity": [
+    {"name": "a connection cannot join two ports of one asset", "collection": "connections", "method": "POST", "body": {"from_port_id": "boiler.supply", "to_port_id": "boiler.return", "kind": "supply"}, "expect": {"ok": false, "status": 422, "code": "incompatible_ports"}},
+    {"name": "a connection carries the medium of its kind", "collection": "connections", "method": "POST", "body": {"from_port_id": "boiler.supply", "to_port_id": "radpump.in", "kind": "control"}, "expect": {"ok": false, "status": 422, "code": "incompatible_ports"}},
+    {"name": "a connection starts at an output", "collection": "connections", "method": "POST", "body": {"from_port_id": "radpump.in", "to_port_id": "radman.supply", "kind": "supply"}, "expect": {"ok": false, "status": 422, "code": "incompatible_ports"}},
+    {"name": "the same edge under another ID is a duplicate", "collection": "connections", "method": "POST", "body": {"id": "other", "from_port_id": "boiler.supply", "to_port_id": "separator.primary_supply", "kind": "supply"}, "expect": {"ok": false, "status": 409, "code": "resource_exists"}},
+    {"name": "an unchanged immutable field may be repeated", "collection": "signals", "method": "PATCH", "id": "boiler.active", "body": {"data_type": "boolean", "unit": ""}, "expect": {"ok": true, "resource": {"data_type": "boolean"}}},
     {"name": "zone must reference an existing room", "collection": "zones", "method": "POST", "body": {"id": "attic", "name": "Attic", "room_id": "room_missing", "manifold_id": "radman"}, "expect": {"ok": false, "status": 422, "code": "invalid_body"}},
     {"name": "port must reference an existing asset", "collection": "ports", "method": "POST", "body": {"id": "ghost.in", "asset_id": "ghost", "name": "In", "medium": "water", "direction": "in"}, "expect": {"ok": false, "status": 422, "code": "invalid_body"}},
     {"name": "connection medium must match the ports", "collection": "connections", "method": "POST", "body": {"from_port_id": "boiler.supply", "to_port_id": "radpump.in", "kind": "control"}, "expect": {"ok": false, "status": 422, "code": "incompatible_ports"}},
@@ -103,5 +109,36 @@
     {"name": "profile without a counter uses state edges only", "profile": {"id": "pump", "state_signal": "radpump.running", "counter_signal": null, "max_gap_seconds": 300, "short_seconds": 60},
      "rows": [["2026-03-31T10:00:00.000Z", false, null], ["2026-03-31T10:02:00.000Z", true, null], ["2026-03-31T10:04:00.000Z", true, null], ["2026-03-31T10:06:00.000Z", false, null]],
      "expect": {"cycles": [{"start_time": "2026-03-31T10:02:00.000Z", "stop_time": "2026-03-31T10:06:00.000Z", "duration_seconds": 240, "completeness": "observed"}], "summary": {"count": 1, "avg_minutes": 4, "short_cycles": 0}}}
+  ],
+  "equality": [
+    {"name": "key order is irrelevant", "a": {"x": 1, "y": {"b": 2, "c": 3}}, "b": {"y": {"c": 3, "b": 2}, "x": 1}, "same": true},
+    {"name": "an integer equals its float", "a": [1], "b": [1.0], "same": true},
+    {"name": "true is not 1", "a": {"x": true}, "b": {"x": 1}, "same": false},
+    {"name": "list order matters", "a": [1, 2], "b": [2, 1], "same": false},
+    {"name": "a missing key is not null", "a": {"x": null}, "b": {}, "same": false}
+  ],
+  "model_problems": [
+    {"name": "the seed model is valid", "problems": []},
+    {"name": "duplicate record", "collection": "rooms", "record": {"id": "room_living", "name": "Copy", "meta": {}}, "problems": ["rooms/room_living: duplicate ID"]},
+    {"name": "same-asset connection in a stored model", "collection": "connections", "record": {"id": "loop", "from_port": "boiler.supply", "to_port": "boiler.return", "kind": "supply", "meta": {}}, "problems": ["connections/loop: Connection endpoints are incompatible."]},
+    {"name": "unknown stored field", "collection": "rooms", "record": {"id": "attic", "name": "Attic", "colour": "red"}, "problems": ["rooms/attic: unknown fields [colour]"]},
+    {"name": "a view points at a missing signal and port", "collection": "views", "record": {"id": "extra", "summary": [{"signal": "no.signal"}], "points": {"no.port": [1, 2]}}, "problems": ["views/extra.summary[0].signal: unknown signals ID no.signal", "views/extra.points: unknown ports ID no.port"]},
+    {"name": "a source panel points at a missing asset", "collection": "source_panels", "record": {"id": "extra", "fields": [{"asset_id": "nothing"}]}, "problems": ["source_panels/extra.fields[0].asset_id: unknown assets ID nothing"]}
+  ],
+  "storage": [
+    {"name": "good number", "values": [1.5, null, null], "quality": "good", "accepted": true},
+    {"name": "good false", "values": [null, false, null], "quality": "good", "accepted": true},
+    {"name": "invalid without a value", "values": [null, null, null], "quality": "invalid", "accepted": true},
+    {"name": "stale without a value", "values": [null, null, null], "quality": "stale", "accepted": true},
+    {"name": "good without a value", "values": [null, null, null], "quality": "good", "accepted": false},
+    {"name": "estimated without a value", "values": [null, null, null], "quality": "estimated", "accepted": false},
+    {"name": "two values", "values": [1.5, true, null], "quality": "good", "accepted": false},
+    {"name": "two values on an invalid row", "values": [1.5, null, "x"], "quality": "invalid", "accepted": false},
+    {"name": "unknown quality", "values": [1.5, null, null], "quality": "great", "accepted": false}
+  ],
+  "latest": [
+    {"name": "newest time wins", "rows": [["a", 2, 0], ["b", 1, 9]], "source": "a"},
+    {"name": "then newest receipt", "rows": [["b", 1, 1], ["a", 1, 2]], "source": "a"},
+    {"name": "then highest source ID", "rows": [["b", 1, 1], ["a", 1, 1]], "source": "b"}
   ]
 }

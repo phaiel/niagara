@@ -1,12 +1,8 @@
 """Public REST contract for TimescaleDB. No UI/device writes."""
-import base64,calendar,datetime as dt,json,math,pathlib,re,urllib.parse
+import base64,calendar,datetime as dt,json,math,re,urllib.parse
+from contract import AGGREGATES,APIError,CONTRACT,LIMITS,MODEL,SNAPSHOTS,fail
 UTC=dt.timezone.utc
-CONTRACT=json.loads((pathlib.Path(__file__).parent/"config/api-contract.json").read_text())
-LIMITS=CONTRACT["limits"]
 OPS={"gt":">","lt":"<","gte":">=","lte":"<=","eq":"=","not_eq":"!="}
-class APIError(Exception):
-    def __init__(self,code,message,hint,status=400):super().__init__(message);self.code=code;self.hint=hint;self.status=status
-def fail(code,message,hint,status=400):raise APIError(code,message,hint,status)
 def err(e):return ({"code":e.code,"message":str(e),"hint":e.hint},e.status,{}) if isinstance(e,APIError) else ({"code":"service_unavailable","message":"Service temporarily unavailable","hint":"Retry with backoff."},503,{})
 def compact(x):return json.dumps(x,separators=(",",":"),ensure_ascii=False)
 def encode(x):return base64.urlsafe_b64encode(compact(x).encode()).decode().rstrip("=")
@@ -82,18 +78,17 @@ def range_matches(r,conditions):
         if not {"gt":lambda:a>v,"lt":lambda:a<v,"gte":lambda:a>=v,"lte":lambda:a<=v,"eq":lambda:a==v,"not_eq":lambda:a!=v}[op]():return False
     return True
 def redact(v):
-    sensitive={'access_token','refresh_token','client_secret','token','password','secret','authorization','api_key','private_key','credentials'}
-    if isinstance(v,dict):return {k:redact(x) for k,x in v.items() if k.lower() not in sensitive}
+    if isinstance(v,dict):return {k:redact(x) for k,x in v.items() if k.lower() not in MODEL['private_fields']}
     if isinstance(v,list):return [redact(x) for x in v]
     return v
 def canonical(coll,r):
     r=dict(r);meta=r.pop("metadata",None) or r.pop("meta",{}) or {};r.pop("meta",None)
     r.update(id=str(r["id"]),object=CONTRACT["collections"][coll]["object"],live_mode=False,created_at=r.get("created_at"),updated_at=r.get("updated_at"),metadata=meta)
-    for a,b in [("from_port","from_port_id"),("to_port","to_port_id"),("state_signal","state_signal_id"),("counter_signal","counter_signal_id"),("context_signal","context_signal_id")]:
-        if a in r:r[b]=r.pop(a)
+    for public,stored in MODEL["storage_names"].items():
+        if stored in r:r[public]=r.pop(stored)
     if "state_signal_id" in r:
         r.setdefault("counter_signal_id",None);r.setdefault("context_signal_id",None)
-    if "binding" in r:r["binding"]={k:v for k,v in (r["binding"] or {}).items() if k in ("topic","encoding","field","scale","offset","entity_id","attribute","value_map","unit","feature","property","availability_topic")}
+    if "binding" in r:r["binding"]={k:v for k,v in (r["binding"] or {}).items() if k in MODEL["binding_fields"]}
     # Runtime source status is queried separately; do not leak connection strings/credentials.
     if coll=="sources":
         for k in ("last_ok","last_error","last_contact"):r.pop(k,None)
@@ -102,17 +97,10 @@ def observation(r):
     value=next((r[k] for k in ("value_number","value_bool","value_text") if r.get(k) is not None),None)
     return dict(id="obs_"+encode([iso(r["time"]),r["signal_id"],r["source_id"]]),object="observation",live_mode=True,created_at=iso(r["received_at"]),updated_at=iso(r["received_at"]),metadata={},signal_id=r["signal_id"],source_id=r["source_id"],observed_at=iso(r["time"]),source_at=iso(r.get("source_time")),value=value,unit=r.get("unit"),quality=r["quality"])
 def event(r):return dict(id="evt_"+str(r["id"]),object="event",live_mode=True,created_at=iso(r["time"]),updated_at=iso(r["time"]),metadata=redact(r.get("details") or {}),signal_id=r["signal_id"],kind=r["kind"],occurred_at=iso(r["time"]),prior=r.get("prior"),state=r.get("state"))
-def simulate(m,body):
-    if not isinstance(body,dict):fail("invalid_body","A connection object is required.","Provide from_port_id, to_port_id and kind.")
-    a=next((p for p in m["ports"] if p["id"]==body.get("from_port_id")),None);b=next((p for p in m["ports"] if p["id"]==body.get("to_port_id")),None);kind=body.get("kind")
-    med={"supply":"water","return":"water","control":"control","measurement":"telemetry"}.get(kind)
-    if not med or not a or not b or a["id"]==b["id"] or a["asset_id"]==b["asset_id"] or a["medium"]!=med or b["medium"]!=med or a["direction"]=="in" or b["direction"]=="out":fail("incompatible_ports","Connection endpoints are incompatible.","Use distinct compatible output and input ports on two different assets.",422)
-    cid=a["id"]+">"+b["id"]
-    return dict(id="simulation_"+base64.urlsafe_b64encode(cid.encode()).decode().rstrip("="),object="connection_simulation",live_mode=False,created_at=None,updated_at=None,metadata={},simulated=True,valid=True,connection=canonical("connections",dict(id=cid,from_port=a["id"],to_port=b["id"],kind=kind,provisional=True,meta={})),explanation="Valid connection. No model or physical equipment was changed.")
 def projection(id,obj,**fields):return dict(id=id,object=obj,live_mode=True,created_at=None,updated_at=None,metadata={})|fields
 def projection_signals(q,m):
     ids=list(dict.fromkeys(csv(q.get("signal_id"))))
-    if not 1<=len(ids)<=20:fail("invalid_signal_filter","Provide 1–20 signal IDs.","Use signal_id=id1,id2.")
+    if not 1<=len(ids)<=LIMITS["max_signals"]:fail("invalid_signal_filter","Provide 1–20 signal IDs.","Use signal_id=id1,id2.")
     if any(i not in {s["id"] for s in m["signals"]} for i in ids):fail("not_found","Unknown signal ID.","List /api/signals.",404)
     return ids
 def projections(coll,rid,extra,q,connection,read_model,legacy):
@@ -131,7 +119,7 @@ def projections(coll,rid,extra,q,connection,read_model,legacy):
         ids=projection_signals(q,m);agg=q.get("aggregate","avg")
         try:bucket=int(q.get("bucket_seconds",60))
         except ValueError:bucket=0
-        if agg not in ("avg","min","max","count") or not 60<=bucket<=86400:fail("invalid_aggregation","Invalid aggregate or bucket_seconds.","Use avg/min/max/count and a 60–86400 second bucket.")
+        if agg not in AGGREGATES or not 60<=bucket<=86400:fail("invalid_aggregation","Invalid aggregate or bucket_seconds.","Use avg/min/max/count and a 60–86400 second bucket.")
         timeparams={k:v for k,v in q.items() if k.startswith("observed_at[")}
         if set(q)-set(timeparams)-{"signal_id","aggregate","bucket_seconds"}:fail("invalid_parameter","Unknown series parameter.","See OpenAPI.")
         anchor=dt.datetime.now(UTC);conds=ranges("observations",timeparams,anchor)
@@ -139,8 +127,8 @@ def projections(coll,rid,extra,q,connection,read_model,legacy):
         upper=[v for _,op,v in conds if op in ("lte","eq")];lower=[v for _,op,v in conds if op in ("gte","eq")]
         end=min([anchor]+upper);begin=max(lower) if lower else end-dt.timedelta(days=1)
         if begin>end:return [],200,{}
-        if end-begin>dt.timedelta(days=365):fail("range_too_large","Aggregation range exceeds 365 days.","Use smaller windows.")
-        width=max(bucket,math.ceil((end-begin).total_seconds()/950))
+        if end-begin>dt.timedelta(days=LIMITS["max_range_days"]):fail("range_too_large","Aggregation range exceeds 365 days.","Use smaller windows.")
+        width=max(bucket,math.ceil((end-begin).total_seconds()/LIMITS["max_series_buckets_per_signal"]))
         result,status=legacy("series",urllib.parse.urlencode(dict(signals=",".join(ids),aggregate=agg,bucket_seconds=width,**{"from":iso(begin),"to":iso(end)})))
         if status!=200:fail("service_unavailable","Series calculation failed.","Retry.",503)
         specs={s["id"]:s for s in m["signals"]}
@@ -154,14 +142,13 @@ def projections(coll,rid,extra,q,connection,read_model,legacy):
         return page(sorted([r for r in result if not ctx["last"] or r["id"]<ctx["last"][0]],key=lambda r:r["id"],reverse=True),ctx,lambda r:[r["id"]])
     if coll=="interval_profiles" and extra=="summary":
         if set(q)-{"hours"}:fail("invalid_parameter","Unknown interval parameter.","See OpenAPI.")
-        try:hours=int(q.get("hours",168))
+        try:hours=int(q.get("hours",LIMITS["max_interval_hours"]))
         except ValueError:hours=0
-        if not 1<=hours<=168:fail("invalid_range","hours must be between 1 and 168.","Use a bounded interval window.")
+        if not 1<=hours<=LIMITS["max_interval_hours"]:fail("invalid_range","hours must be between 1 and 168.","Use a bounded interval window.")
         result,status=legacy("intervals",urllib.parse.urlencode(dict(profile=rid,hours=hours)))
         if status!=200:fail("not_found","Unknown interval profile.","List /interval_profiles.",404)
         return projection(rid,"interval_summary",interval_profile_id=rid,hours=hours,**result["summary"],intervals=[projection("interval_"+encode([rid,iso(c["start_time"])]),"interval",interval_profile_id=rid,start_at=c["start_time"],end_at=c["stop_time"],duration_seconds=c["duration_seconds"],completeness=c["completeness"]) for c in result["cycles"]]),200,{}
     fail("not_found","Unknown resource.","See OpenAPI.",404)
-ANALYTICS_KINDS=("house","envelope","solar","rooms")
 def analytics_snapshots(rid,q,connection,bundled):
     """Latest analytics snapshot per kind: the database first, then the snapshots bundled with the app.
     Simulated snapshots are never served here; the browser reads them directly in Simulation mode."""
@@ -172,10 +159,10 @@ def analytics_snapshots(rid,q,connection,bundled):
             for r in c.execute("SELECT DISTINCT ON (kind) kind,computed_at,source,schema_version,payload FROM analytics_snapshot ORDER BY kind,computed_at DESC"):
                 docs[r["kind"]]=dict(kind=r["kind"],computed_at=iso(r["computed_at"]),source=r["source"],schema_version=r["schema_version"],data=r["payload"])
     for kind,d in (bundled() if bundled else {}).items():
-        if kind in ANALYTICS_KINDS and kind not in docs and d.get("source")!="simulation":docs[kind]=d
+        if kind in SNAPSHOTS and kind not in docs and d.get("source")!="simulation":docs[kind]=d
     def snap(d,full):return projection(d["kind"],"analytics_snapshot",kind=d["kind"],source=d["source"],schema_version=d["schema_version"],computed_at=d["computed_at"],updated_at=d["computed_at"],**({"data":d["data"]} if full else {}))
-    if rid is None:return [snap(docs[k],False) for k in ANALYTICS_KINDS if k in docs],200,{}
-    if rid not in ANALYTICS_KINDS:fail("not_found","Unknown analytics snapshot kind.","Use house, envelope, solar or rooms.",404)
+    if rid is None:return [snap(docs[k],False) for k in SNAPSHOTS if k in docs],200,{}
+    if rid not in SNAPSHOTS:fail("not_found","Unknown analytics snapshot kind.","Use "+", ".join(SNAPSHOTS)+".",404)
     if rid not in docs:fail("not_found","This snapshot has not been computed yet.","Run python -m niagara_analytics snapshot.",404)
     return snap(docs[rid],True),200,{}
 def related_value(r,key):
@@ -195,9 +182,11 @@ def expand(coll,r,q,m):
 def route(path,query,connection,read_model,body=None,method="GET",legacy=None,bundled=None):
     q={k:v[0] for k,v in urllib.parse.parse_qs(query,keep_blank_values=True).items()}
     parts=[urllib.parse.unquote(x) for x in path.split("/")[2:]];coll=parts[0] if parts else "";rid=parts[1] if len(parts)>=2 else None;extra=parts[2] if len(parts)==3 else None
-    if method=="POST" and coll=="connections" and len(parts)==1:
-        if q.get("simulate")!="true":fail("mutation_disabled","Persistent writes are not enabled.","Use simulate=true to validate the connection.",405)
-        with connection() as c:return simulate(read_model(c),body),200,{}
+    if method in ("POST","PATCH") and coll in CONTRACT["mutations"]:
+        import mutations  # imported late: mutations builds its previews with this module
+        if q!={"simulate":"true"}:fail("mutation_disabled","Persistent writes are not enabled.","Use simulate=true to validate the change.",405)
+        with connection() as c:m=read_model(c)
+        return mutations.preview(coll,mutations.candidate(m,coll,rid,body,method)),200,{}
     if method!="GET":fail("method_not_allowed","Method not supported.","See OpenAPI.",405)
     if coll=="analytics_snapshots" and len(parts)<=2:return analytics_snapshots(rid,q,connection,bundled)
     if (coll in ("signal_states","observation_series","source_statuses") and len(parts)==1) or (coll=="interval_profiles" and extra=="summary" and len(parts)==3):return projections(coll,rid,extra,q,connection,read_model,legacy)
@@ -246,8 +235,8 @@ def route(path,query,connection,read_model,body=None,method="GET",legacy=None,bu
         ids=csv(q.get("signal_id"))
         if not 1<=len(ids)<=LIMITS["max_signals"]:fail("invalid_signal_filter","Provide 1–20 signal IDs.","Use signal_id=id1,id2.")
         lower=[v for f,o,v in conds if f=="observed_at" and o in ("gt","gte","eq")];upper=[v for f,o,v in conds if f=="observed_at" and o in ("lt","lte","eq")]
-        end=min([ctx["anchor"]]+upper);begin=max(lower) if lower else end-dt.timedelta(hours=24)
-        if end-begin>dt.timedelta(days=365):fail("range_too_large","Observation range exceeds 365 days.","Use smaller windows.")
+        end=min([ctx["anchor"]]+upper);begin=max(lower) if lower else end-dt.timedelta(hours=LIMITS["default_observation_hours"])
+        if end-begin>dt.timedelta(days=LIMITS["max_range_days"]):fail("range_too_large","Observation range exceeds 365 days.","Use smaller windows.")
         clauses.extend(["o.time>=%s","o.time<=%s"]);args.extend([begin,end])
     for k in CONTRACT["collections"][coll]["filters"]:
         if k in q:

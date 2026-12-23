@@ -1,5 +1,5 @@
 """Analytics snapshots: what the app reads must agree with the analytics that produced it."""
-import itertools, json, pathlib, random, subprocess, sys, tempfile, unittest
+import json, pathlib, random, subprocess, sys, tempfile, unittest
 import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))

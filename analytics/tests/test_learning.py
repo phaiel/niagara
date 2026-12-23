@@ -3,7 +3,7 @@ fixtures/realistic_house.toml [acceptance]. Runs the underfloor manifold (2 room
 import datetime as dt, pathlib, sys, unittest
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from niagara_analytics import config, house as HS, sources, windows, learning as L, drift as DR, evaluate
+from niagara_analytics import config, house as HS, windows, learning as L, drift as DR, evaluate
 from tests.fixtures import realistic_house as RH
 
 MODELLED = {"two_node"}
