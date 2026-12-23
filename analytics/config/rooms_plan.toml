@@ -63,15 +63,36 @@ level = 2
 points = [[6.5, 43.2], [6.5, 37.4]]
 [[plan.removed_walls]]
 level = 2
-points = [[6.4, 9.5], [6.4, 23.3]]
+points = [[7.3, 9.5], [7.3, 18.4]]
 [[plan.removed_walls]]
 level = 2
-points = [[22.4, 9.5], [22.4, 23.3]]
+points = [[5.3, 23.3], [5.3, 18.4], [11.7, 18.4], [11.7, 23.3]]
+[[plan.removed_walls]]
+level = 2
+points = [[21.5, 9.5], [21.5, 23.3]]
+[[plan.removed_walls]]
+level = 2
+points = [[21.5, 14.1], [24.4, 14.1], [24.4, 23.3]]
 
-# Doorways in those walls. A1's door positions are not in the model, so these are assumed: into the bath from the hall.
+# The wall with the door between the bedroom hallway and the rear hall, from the owner; it is not in the model.
+[[plan.removed_walls]]
+level = 2
+points = [[14.6, 37.2], [18.6, 37.2]]
+
+# Doorways in those walls. A1's door positions are not in the model, so these are assumed: into the bath from the hall, and the
+# middle of the hallway.
 [[plan.removed_doors]]
 level = 2
 line_ft = [14.0, 43.9, 16.5, 43.9]
+[[plan.removed_doors]]
+level = 2
+line_ft = [15.35, 37.2, 17.85, 37.2]
+[[plan.removed_doors]]                # the front bedroom's closets: a hinged door, and bifolds along the north side
+level = 2
+line_ft = [11.7, 20.5, 11.7, 22.7]
+[[plan.removed_doors]]
+level = 2
+line_ft = [21.5, 14.5, 21.5, 22.8]
 
 [[room]]
 phase = "current"
@@ -112,7 +133,17 @@ id = "rear"
 use = "bedroom"
 zone = "other_ci"
 level = 1
-rects_ft = [[18.5, 37.5, 28.0, 49.77], [25.5, 34.6, 28.0, 37.5]]
+rects_ft = [[18.5, 37.5, 28.0, 49.77]]
+
+[[room]]
+phase = "current"
+id = "rear_closet"
+use = "closet"
+name = "Rear closet"
+level = 1
+rects_ft = [[25.5, 34.6, 28.0, 37.5]]
+areas = [{ name = "Closet", at_ft = [26.8, 36.0] }]
+heated = false
 
 [[room]]
 phase = "current"
@@ -153,7 +184,27 @@ id = "front_bed"
 use = "bedroom"
 zone = "bed1"
 level = 2
-rects_ft = [[6.4, 9.57, 22.4, 23.3]]
+rects_ft = [[7.3, 9.57, 21.5, 14.1], [7.3, 14.1, 21.5, 18.4], [11.7, 18.4, 21.5, 23.3]]   # A1
+
+[[room]]
+phase = "current"
+id = "front_closet_s"
+use = "closet"
+name = "Front closet, south"
+level = 2
+rects_ft = [[5.3, 18.4, 11.7, 23.3]]
+areas = [{ name = "Closet", at_ft = [8.5, 20.9] }]
+heated = false
+
+[[room]]
+phase = "current"
+id = "front_closet_n"
+use = "closet"
+name = "Front closet, north"
+level = 2
+rects_ft = [[21.5, 14.1, 24.4, 23.3]]
+areas = [{ name = "Closet", at_ft = [22.9, 18.7] }]
+heated = false
 
 [[room]]
 phase = "current"
@@ -181,10 +232,18 @@ areas = [{ name = "Bath", at_ft = [16.75, 46.8] }]
 
 [[room]]
 phase = "current"
+id = "hallway"
+name = "Hallway"
+level = 2
+rects_ft = [[14.6, 23.3, 18.6, 37.2]]
+heated = false
+
+[[room]]
+phase = "current"
 id = "hall2"
 name = "Hall"
 level = 2
-rects_ft = [[14.6, 23.3, 18.6, 37.2], [11.5, 37.2, 20.6, 43.9], [10.4, 41.0, 11.5, 43.3], [9.5, 43.3, 11.5, 43.9], [9.5, 43.9, 12.9, 49.77]]
+rects_ft = [[11.5, 37.2, 20.6, 43.9], [10.4, 41.0, 11.5, 43.3], [9.5, 43.3, 11.5, 43.9], [9.5, 43.9, 12.9, 49.77]]
 heated = false
 
 [[room]]
@@ -257,7 +316,17 @@ use = "bedroom"
 zone = "other_ci"
 emitters = "zone"
 level = 1
-rects_ft = [[18.5, 37.5, 28.0, 49.77], [25.5, 34.6, 28.0, 37.5]]
+rects_ft = [[18.5, 37.5, 28.0, 49.77]]
+
+[[room]]
+phase = "renovated"
+id = "rear_closet"
+use = "closet"
+name = "Rear closet"
+level = 1
+rects_ft = [[25.5, 34.6, 28.0, 37.5]]
+areas = [{ name = "Closet", at_ft = [26.8, 36.0] }]
+heated = false
 
 [[room]]
 phase = "renovated"
@@ -489,7 +558,7 @@ watts_to_btuh = 3.412
 
 [emitters.edr_per_section.tube]
 "3" = { "20" = 1.72, "23" = 2.0, "26" = 2.33, "30" = 3.0, "36" = 3.5, "38" = 3.5 }
-"4" = { "20" = 2.25, "23" = 2.5, "26" = 2.75, "32" = 3.5, "36" = 4.25 }
+"4" = { "20" = 2.25, "23" = 2.5, "26" = 2.75, "32" = 3.5, "36" = 4.25, "38" = 4.25 }
 "5" = { "20" = 2.67, "23" = 3.0, "26" = 3.5, "30" = 4.33, "32" = 4.33, "36" = 5.0, "38" = 6.0 }
 "6" = { "20" = 3.0, "23" = 3.5, "26" = 4.0, "32" = 5.0 }
 "7" = { "13" = 2.6, "16" = 3.5, "20" = 4.2, "26" = 4.75 }

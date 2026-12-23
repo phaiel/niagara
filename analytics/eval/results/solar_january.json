@@ -47,10 +47,11 @@
    "wood:front": 2.4,
    "wood:back": 2.4,
    "wood:right": 1.6,
-   "roof": 27.1
+   "roof:front": 10.4,
+   "roof:rear": 34.0
   },
-  "peak hour BTU/h": 15226,
-  "mean daytime BTU/h": 4767
+  "peak hour BTU/h": 16128,
+  "mean daytime BTU/h": 4957
  },
  "renovated": {
   "no shading": {
@@ -98,9 +99,10 @@
    "wood:right": 1.5,
    "wood:back": 0.6,
    "wood:left": 2.5,
-   "roof": 11.8
+   "roof:front": 12.3,
+   "roof:rear": 3.8
   },
-  "peak hour BTU/h": 15687,
-  "mean daytime BTU/h": 5193
+  "peak hour BTU/h": 15916,
+  "mean daytime BTU/h": 5240
  }
 }

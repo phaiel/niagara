@@ -26,8 +26,7 @@ windows = "double_clear"
 basement_insulation = "none"          # set to "spray_foam_2in" or "spray_foam_2in_rockwool_2x4" to model the work
 foundation_wall = "concrete_block_8in"
 basement_depth_ft = "model_stair"
-attic = "vented"                      # not inspected
-ceiling_insulation = "r10"            # not inspected
+vented_attic_insulation = "none"      # as it is; the others are what-ifs
 
 [films]                               # surface resistances (ASHRAE Handbook of Fundamentals, ch. 26)
 outside_r = 0.17                      # 15 mph winter wind
@@ -52,6 +51,7 @@ upward_r = 0.61                       # still air, heat flowing up: both faces o
 "Hollow concrete block" = { r = 1.11 }                 # 8″ normal-weight block, cores empty
 "Poured concrete" = { r_per_inch = 0.08 }
 "Foundation brick" = { r_per_inch = 0.20 }
+"Fiberglass batt" = { r_per_inch = 3.2 }
 "Roof boards" = { r_per_inch = 1.25 }
 "Asphalt shingles" = { r = 0.44 }
 
@@ -79,16 +79,11 @@ single_with_storm = { u = 0.50, shgc = 0.56 }
 double_clear = { u = 0.49, shgc = 0.56 }
 double_low_e = { u = 0.30, shgc = 0.35 }
 
-[unknowns.attic]                      # where the insulation is, and outdoor air through the attic per ft² of ceiling
-vented = { insulated = "ceiling", vent_cfm_per_ft2 = 0.1 }      # ASHRAE's natural-ventilation case
-unvented = { insulated = "ceiling", vent_cfm_per_ft2 = 0.0 }
-conditioned = { insulated = "roof", vent_cfm_per_ft2 = 0.0 }    # insulated at the rafters: a cathedral ceiling
-
-[unknowns.ceiling_insulation]         # R of what lies on the ceilings and behind the knee walls
+[unknowns.vented_attic_insulation]    # R added on the bare ceilings and knee walls under the vented attic
 none = 0.0
-r10 = 10.0
 r19 = 19.0
-r30 = 30.0
+r38 = 38.0
+r49 = 49.0
 
 [unknowns.basement_insulation]       # layers added on the inside of the foundation walls, grade strip included
 none = []
@@ -115,11 +110,32 @@ u = 0.40                              # 1¾″ solid wood, no storm door
 glazed_fraction = 0.75                # glass share of a rough opening; the rest is sash and frame
 incidence_b = 0.05                    # ASHRAE incidence-angle coefficient for the glass (pvlib.iam.ashrae)
 
-[ceiling]
-# The ceilings under the attic, and the knee walls where a second-floor room is narrower than the house. Areas come from
-# the room plan: a second-floor room's whole ceiling, and the part of a first-floor room with no room above it.
+[attic]
+# What is over the rooms, from the owner (2026-12-23). The bedrooms' back wall and the hallway door divide the house: the
+# roof in front of it is insulated, the attic behind it is open to outdoor air. Areas come from the room plan: a
+# second-floor room's whole ceiling, and the part of a first-floor room with no room above it.
 lining = [{ layer = "Drywall", inches = 0.5 }]
-insulation_r = { renovated = 30.0 }   # planned; a phase not listed takes [scenario] ceiling_insulation
+joist_fraction = 0.10                 # share of a roof or ceiling that is rafters or joists
+[[attic.space]]
+id = "front"
+name = "Foam-insulated roof"          # unvented; the eaves beside the bedrooms are under the foam too, so inside the house
+d_ft = [-5.0, 37.2]                   # feet back from the street face
+insulated = "roof"
+fill = { layer = "Closed-cell spray foam", inches = 5.0 }
+vent_cfm_per_ft2 = 0.0
+[[attic.space]]
+id = "rear"
+name = "Vented attic"
+d_ft = [37.2, 55.0]
+insulated = "ceiling"
+vent_cfm_per_ft2 = 0.1                # ASHRAE's natural-ventilation case
+planned_r = { renovated = 30.0 }      # assumed; a phase not listed takes [scenario] vented_attic_insulation
+[[attic.patch]]                       # insulation over part of a space's ceiling
+name = "Vented attic, batts"
+space = "rear"
+level = 1                             # on the ceilings of this floor
+rect_ft = [0.0, 37.2, 6.5, 43.3]      # the attic beside the stairs, over the laundry
+fill = { layer = "Fiberglass batt", inches = 12.0 }
 
 [roof]
 layers = [{ layer = "Roof boards", inches = 0.75 }, { layer = "Asphalt shingles", inches = 0.25 }]

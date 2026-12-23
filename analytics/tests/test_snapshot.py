@@ -47,7 +47,7 @@ class EnvelopeSnapshotTests(unittest.TestCase):
         self.assertEqual(els["masonry:left"]["depends"], [])
         self.assertEqual(els["window:left3"]["depends"], ["windows"])
         self.assertEqual(sorted(els["basement_below"]["depends"]), ["basement_depth_ft", "basement_insulation", "foundation_wall"])
-        self.assertEqual(sorted(els["roof"]["depends"]), ["attic", "ceiling_insulation"])
+        self.assertEqual([els["roof:front"]["depends"], els["knee_walls:rear"]["depends"]], [[], ["vented_attic_insulation"]])
         self.assertEqual(els["air_leakage"]["depends"], ["basement_depth_ft"])
         self.assertEqual(els["basement_floor"]["depends"], ["basement_depth_ft"])
 
@@ -106,7 +106,7 @@ class SolarAndRoomsTests(unittest.TestCase):
                 k = w["kwh"]
                 self.assertGreaterEqual(k["open_sky"] + 1e-6, k["self_shaded"], name)
                 self.assertGreaterEqual(k["self_shaded"] + 1e-6, k["with_neighbours"], name)
-            self.assertIn("roof", p["surfaces"])
+            self.assertLessEqual({"roof:front", "roof:rear"}, set(p["surfaces"]))
             glass = sum(w["kwh"]["with_neighbours"] for w in p["windows"].values() if w["boundary"] in ("outdoors", "basement"))
             solid = sum(x["kwh"]["with_neighbours"] for x in p["surfaces"].values())
             self.assertAlmostEqual(p["into_house_kwh"]["with_neighbours"], glass + solid, delta=0.1)

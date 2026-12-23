@@ -5,15 +5,17 @@ It was not produced from that commit itself, so expect differences if you merge 
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
 ## The whole house loses heat, and doors open and close
-- **The house total now has its ceilings, knee walls and air leakage.** They were missing. Today's house goes from 936 to 1,288 Btu/h·°F, the renovated one from 933 to 1,121. `docs/house-model.md` has the methods and sources.
+- **The house total now has its ceilings, knee walls and air leakage.** They were missing. Today's house goes from 936 to 1,501 Btu/h·°F, the renovated one from 933 to 1,127. `docs/house-model.md` has the methods and sources.
 - **First-floor ceilings under the roof count**, and so do the edges of second-floor rooms that face the attic.
-- **Attic and ceiling insulation are unknowns**, with a What if for each. A blower-door result goes in `[air_leakage] blower_door`.
+- **Two attics, as the owner describes them** (`[attic]` in `house_model.toml`): 5″ of spray foam between the rafters over the bedrooms and hallway; a vented attic with bare ceilings behind that wall; 12″ batts over part of the laundry only. Each room lists what is above it. Insulating the vented attic is a What if.
+- A blower-door result goes in `[air_leakage] blower_door`.
 - **Sun on brick, siding and shingles** joins the sun through the windows, on the Sun layer and in the learner's `house.solar` signal, where each wall's own mass holds it back.
 - **Doorways follow the measured law for air through a door**: heat grows with the 1.5 power of the difference. The old fixed rate was too low for a cold room beside a warm one.
 - **Doors open and close**, on the plan and in the room panel. Bedrooms and closets start closed, the rest open (`closed_uses` in `rooms_plan.toml`).
 - **Floors give what the water makes them give.** The 85° surface limit guides the design; it no longer caps the calculation.
 - **The coldest-day map is color only.** A finer color scale shows how heat spreads inside a room; walls are quiet under it.
-- Closet 3 is the attic and has left the model. Closet 2 is the fridge.
+- **Rooms from A1**: the front bedroom's two closets and its true width, the rear room's closet, and the wall and door between the bedroom hallway and the rear hall. Closet 3 is the attic and has left the model. Closet 2 is the fridge.
+- **Radiators**: the dining room's American Radiator Co. unit has a size (tube or column still to confirm), and the second-floor bath has a radiator (`emit_bath2`, size and thermostat to come). An emitter without a zone names its room in `meta.plan.room`.
 - All thermal assumptions are in `house_model.toml`. The envelope snapshot lists elements only; the page adds them up for any What if.
 
 ## Plan with layers, and the heat map

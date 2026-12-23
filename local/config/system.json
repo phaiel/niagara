@@ -234,11 +234,18 @@
               "wall": "back",
               "x_ft": 4.3,
               "d_ft": 34.1,
-              "length_ft": 3.0
+              "length_ft": 1.67,
+              "name": "American Radiator Co.",
+              "rating": {
+                "type": "cast_iron_tube",
+                "count": 4,
+                "height_in": 38,
+                "sections": 8
+              }
             }
           ],
           "provisional": true,
-          "basis": "Owner: dining room west wall; north wall of the living room, east corner; under the large front window. r1 from the Burnham data sheet (500 lb/h, 180 °F), exponent fitted to its 150-230 °F ratings; r2 from its published 1355 W at ΔT50 and 679 W at ΔT30. r3 size unknown."
+          "basis": "Owner: dining room west wall; north wall of the living room, east corner; under the large front window. r1 from the Burnham data sheet (500 lb/h, 180 °F), exponent fitted to its 150-230 °F ratings; r2 from its published 1355 W at ΔT50 and 679 W at ΔT30. r3 from the owner: American Radiator Co., original to the house, 8 sections of 4, 38 in tall; entered as tubes (about 7 in deep) until its depth is measured, since columns (about 11.5 in deep) would rate it 64 ft² instead of 34."
         }
       }
     },
@@ -563,6 +570,31 @@
             "product": "mortar_bed"
           },
           "provisional": true
+        }
+      }
+    },
+    {
+      "id": "emit_bath2",
+      "name": "Second-floor bath radiator",
+      "kind": "emitter",
+      "provisional": true,
+      "meta": {
+        "description": "1 short cast-iron radiator",
+        "count": 1,
+        "plan": {
+          "room": "bath2",
+          "units": [
+            {
+              "id": "r1",
+              "floor": 2,
+              "wall": "back",
+              "x_ft": 16.9,
+              "d_ft": 49.3,
+              "length_ft": 2.0
+            }
+          ],
+          "provisional": true,
+          "basis": "Owner: a short radiator. Its size, its place and the thermostat that runs it are still to come."
         }
       }
     }

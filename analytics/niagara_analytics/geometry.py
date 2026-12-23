@@ -99,8 +99,7 @@ class Scenario(Strict):
     basement_insulation: str
     foundation_wall: str
     basement_depth_ft: str
-    attic: str
-    ceiling_insulation: str
+    vented_attic_insulation: str
 
 
 class LayerUse(Strict):
@@ -141,24 +140,49 @@ class WindowOption(Strict):
     shgc: float = Field(gt=0, lt=1)
 
 
-class AtticOption(Strict):
-    insulated: Literal["ceiling", "roof"]
-    vent_cfm_per_ft2: float = Field(ge=0)
-
-
 class Unknowns(Strict):
     existing_cavity: dict[str, float]
     windows: dict[str, WindowOption]
     basement_insulation: dict[str, list[LayerUse]]
     foundation_wall: dict[str, list[LayerUse]]
     basement_depth_ft: dict[str, float]
-    attic: dict[str, AtticOption]
-    ceiling_insulation: dict[str, float]
+    vented_attic_insulation: dict[str, float]
 
 
-class Ceiling(Strict):
+class AtticSpace(Strict):
+    id: str
+    name: str
+    d_ft: tuple[float, float]
+    insulated: Literal["ceiling", "roof"]
+    vent_cfm_per_ft2: float = Field(ge=0)
+    fill: LayerUse | None = None
+    planned_r: dict[str, float] = {}
+
+
+class AtticPatch(Strict):
+    name: str
+    space: str
+    level: int
+    rect_ft: tuple[float, float, float, float]
+    fill: LayerUse
+
+
+class AtticConfig(Strict):
     lining: list[LayerUse]
-    insulation_r: dict[str, float]
+    joist_fraction: float = Field(ge=0, lt=1)
+    space: list[AtticSpace]
+    patch: list[AtticPatch]
+
+    @model_validator(mode="after")
+    def _spaces(self):
+        ends = [s.d_ft for s in self.space]
+        if any(a[1] != b[0] for a, b in zip(ends, ends[1:])) or any(a >= b for a, b in ends):
+            raise ValueError("attic spaces follow each other from the street back, without a gap")
+        roofs = {s.id: s.insulated for s in self.space}
+        for p in self.patch:
+            if roofs.get(p.space) != "ceiling":
+                raise ValueError(f"attic patch {p.name!r} is not over a space insulated at its ceiling")
+        return self
 
 
 class Roof(Strict):
@@ -251,7 +275,7 @@ class HouseModel(Strict):
     unknowns: Unknowns
     doors: Doors
     openings: OpeningSettings
-    ceiling: Ceiling
+    attic: AtticConfig
     roof: Roof
     absorptance: Absorptance
     air_leakage: AirLeakage
@@ -271,7 +295,7 @@ class HouseModel(Strict):
         for name, chosen in self.scenario.model_dump().items():
             if chosen not in getattr(self.unknowns, name):
                 raise ValueError(f"scenario.{name} {chosen!r} is not one of the options in [unknowns.{name}]")
-        stacks = [*self.basement.floor, *self.ceiling.lining, *self.roof.layers, *(u for v in self.unknowns.basement_insulation.values() for u in v),
+        stacks = [*self.basement.floor, *self.attic.lining, *(x.fill for x in (*self.attic.space, *self.attic.patch) if x.fill), *self.roof.layers, *(u for v in self.unknowns.basement_insulation.values() for u in v),
                   *(u for v in self.unknowns.foundation_wall.values() for u in v)]
         if missing := sorted({u.layer for u in stacks} - set(self.layers)):
             raise ValueError(f"layers with no R-value in [layers]: {missing}")
@@ -513,20 +537,27 @@ def basement_components(cfg: HouseModel, b: Building, choice: dict) -> list[Comp
 
 # ------------------------------------------------------------------------------------- attic, roof and air
 @dataclasses.dataclass(frozen=True)
+class Cover:
+    """One kind of surface between the rooms and an attic space."""
+    name: str
+    u: float                  # room to attic, films included
+    ft2: float
+
+
+@dataclasses.dataclass(frozen=True)
 class Attic:
-    """Heat paths between the rooms, the attic and outdoors, in Btu/h·°F, with the ceilings and knee walls together."""
-    ceiling_ft2: float
-    knee_ft2: float
-    roof_ft2: float           # the slopes over the brick shell, overhangs left out
-    ceiling_u: float          # room to attic, films included
-    knee_u: float
+    """One space over the rooms, with its heat paths in Btu/h·°F."""
+    id: str
+    name: str
+    covers: list[Cover]
+    roof_ft2: float           # its slopes over the house, overhangs left out
     roof_u: float             # attic (or, insulated at the roof, room) to outdoors, films included
-    vent: float               # carried off by outdoor air moving through the attic
-    at_roof: bool             # insulated at the roof: the attic is inside the house
+    vent: float               # carried off by outdoor air moving through it
+    at_roof: bool             # insulated at the roof: it is inside the house
 
     @property
     def rooms(self) -> float:
-        return self.ceiling_u * self.ceiling_ft2 + self.knee_u * self.knee_ft2
+        return sum(c.u * c.ft2 for c in self.covers)
 
     @property
     def roof(self) -> float:
@@ -544,21 +575,37 @@ class Attic:
         return 1.0 if self.at_roof else self.rooms / (self.rooms + self.roof + self.vent)
 
 
-def attic(cfg: HouseModel, phase: str, config_path=DEFAULT_PATH, **options) -> Attic:
+def _between_joists(cfg: HouseModel, other_r: float, fill: LayerUse | None) -> float:
+    """U-value of a roof or ceiling with insulation between its rafters or joists, by parallel paths."""
+    if fill is None:
+        return 1 / other_r
+    f = cfg.attic.joist_fraction
+    return f / (other_r + cfg.framing.stud_r_per_inch * fill.inches) + (1 - f) / (other_r + cfg.layers[fill.layer].r_per_inch * fill.inches)
+
+
+def attics(cfg: HouseModel, phase: str, config_path=DEFAULT_PATH, **options) -> list[Attic]:
+    """The spaces over the rooms, from the street back."""
     from . import rooms_plan
     b, choice, films = building(cfg, phase, config_path), chosen(cfg, **options), cfg.films
     space = rooms_plan.enclosure(cfg, phase, config_path)
-    option = cfg.unknowns.attic[choice["attic"]]
     stack = lambda uses: layers_r(cfg, [(u.layer, u.inches) for u in uses], choice)
-    insulation = cfg.ceiling.insulation_r.get(phase, cfg.unknowns.ceiling_insulation[choice["ceiling_insulation"]])
-    at_roof = option.insulated == "roof"
-    lining = stack(cfg.ceiling.lining) + insulation
-    width, length = b.roof["shell_m"]
-    return Attic(ceiling_ft2=sum(space.ceilings.values()), knee_ft2=sum(k.area_ft2 for k in space.knee_walls),
-                 roof_ft2=width * length / M2_PER_FT2 * b.roof["slope"],
-                 ceiling_u=1 / (2 * films.upward_r + lining), knee_u=1 / (2 * films.inside_r + lining),
-                 roof_u=1 / (films.upward_r + stack(cfg.roof.layers) + (lining if at_roof else 0.0) + films.outside_r),
-                 vent=option.vent_cfm_per_ft2 * sum(space.ceilings.values()) * AIR_BTUH_PER_CFM_F, at_roof=at_roof)
+    lining, deck = stack(cfg.attic.lining), stack(cfg.roof.layers)
+    out = []
+    for a in cfg.attic.space:
+        added = 0.0 if a.insulated == "roof" else a.planned_r.get(phase, cfg.unknowns.vented_attic_insulation[choice["vented_attic_insulation"]])
+        fills = {a.name: a.fill if a.insulated == "ceiling" else None} | {p.name: p.fill for p in cfg.attic.patch if p.space == a.id}
+        covers = []
+        for name, fill in fills.items():
+            extra = 0.0 if fill else added
+            ft2 = sum(c.area_ft2 for c in space.ceilings if c.cover == name)
+            covers.append(Cover(f"ceilings: {name}", _between_joists(cfg, 2 * films.upward_r + lining + extra, fill), ft2))
+        knee = sum(k.area_ft2 for k in space.knee_walls if k.cover == a.name)
+        covers.append(Cover(f"knee walls: {a.name}", _between_joists(cfg, 2 * films.inside_r + lining + added, fills[a.name]), knee))
+        at_roof, over = a.insulated == "roof", films.upward_r + deck + films.outside_r
+        out.append(Attic(a.id, a.name, [c for c in covers if c.ft2], space.footprint_ft2[a.id] * b.roof["slope"],
+                         _between_joists(cfg, over + lining, a.fill) if at_roof else 1 / over,
+                         a.vent_cfm_per_ft2 * sum(c.ft2 for c in covers[:-1]) * AIR_BTUH_PER_CFM_F, at_roof))
+    return out
 
 
 def design_air(cfg: HouseModel, phase: str, volume_ft3: float) -> dict:
@@ -586,14 +633,15 @@ def house_volume(cfg: HouseModel, phase: str, config_path=DEFAULT_PATH, **option
 
 def house_components(cfg: HouseModel, phase: str, config_path=DEFAULT_PATH, **options) -> list[Component]:
     """Ceilings and knee walls under the attic, and the air leaking through the house."""
-    a = attic(cfg, phase, config_path, **options)
-    if a.at_roof:                                       # one path, through the roof, spread over the ceilings below it
-        top = [Component("ceilings", OUTDOORS, a.roof, a.ceiling_ft2, a.roof / a.ceiling_ft2),
-               Component("knee walls", OUTDOORS, 0.0, a.knee_ft2, 0.0)]
-    else:
-        ceiling_u, knee_u = a.ceiling_u * a.winter_share, a.knee_u * a.winter_share
-        top = [Component("ceilings", OUTDOORS, ceiling_u * a.ceiling_ft2, a.ceiling_ft2, ceiling_u),
-               Component("knee walls", OUTDOORS, knee_u * a.knee_ft2, a.knee_ft2, knee_u)]
+    top = []
+    for a in attics(cfg, phase, config_path, **options):
+        below = sum(c.ft2 for c in a.covers if c.name.startswith("ceilings"))
+        for c in a.covers:
+            if a.at_roof:                               # one path, through the roof, spread over the ceilings below it
+                u = a.roof / below if c.name.startswith("ceilings") else 0.0
+            else:
+                u = c.u * a.winter_share
+            top.append(Component(c.name, OUTDOORS, u * c.ft2, c.ft2, u))
     volume = house_volume(cfg, phase, config_path, **options)
     return [*top, Component("air leakage", OUTDOORS, design_air(cfg, phase, volume)["ach"] * volume * AIR_BTU_PER_FT3_F, volume_ft3=volume)]
 
@@ -830,7 +878,7 @@ def _sun(cfg: HouseModel, weather: pd.DataFrame):
 
 def opaque_gains(cfg: HouseModel, weather: pd.DataFrame, phase: str | None = None, config_path=DEFAULT_PATH,
                  table: ShadingTable | None = None) -> pd.DataFrame:
-    """Heat that sun on the walls and roof sends into the house (Btu/h, a column per element: masonry:left … roof), by
+    """Heat that sun on the walls and roof sends into the house (Btu/h, a column per element: masonry:left … roof:rear), by
     ASHRAE's sol-air temperature: UA · αE/h_o through a wall, with h_o the outside film of the U-value. Through the roof
     the sky's share comes off first, and the attic passes on only part (Attic.sun_share). Steady: what a wall holds back
     for later is delayed()."""
@@ -839,7 +887,7 @@ def opaque_gains(cfg: HouseModel, weather: pd.DataFrame, phase: str | None = Non
     table = table or shading_table(cfg, phase, config_path)
     zenith, azimuth = _sun(cfg, weather)
     surfaces, film = faces(cfg, phase, config_path), cfg.films.outside_r
-    top = attic(cfg, phase, config_path)
+    spaces = attics(cfg, phase, config_path)
     roof_ft2 = sum(f.area_ft2 for f in surfaces.values() if f.kind == "roof")
     walls: dict[str, float] = {}
     for c in components(cfg, phase, config_path):
@@ -858,10 +906,11 @@ def opaque_gains(cfg: HouseModel, weather: pd.DataFrame, phase: str | None = Non
         warmer = getattr(cfg.absorptance, f.kind) * sun * film
         if f.kind == "roof":
             share = f.area_ft2 / roof_ft2 * (1 - cfg.roof.panel_share[phase])
-            heat = np.maximum(0.0, warmer - cfg.roof.long_wave_f) * top.roof * share * top.sun_share
-        else:
-            heat = warmer * walls.get(f.key, 0.0)
-        out[f.key] = out.get(f.key, 0.0) + heat
+            for a in spaces:                            # every space has both slopes, so each plane shines on all of them
+                key = f"roof:{a.id}"
+                out[key] = out.get(key, 0.0) + np.maximum(0.0, warmer - cfg.roof.long_wave_f) * a.roof * share * a.sun_share
+            continue
+        out[f.key] = out.get(f.key, 0.0) + warmer * walls.get(f.key, 0.0)
     return pd.DataFrame(out, index=weather.index)
 
 

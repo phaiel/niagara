@@ -19,7 +19,7 @@ The site is stored at two decimals (41.47, -81.82), about 1 km, which changes th
 
 ## Envelope: current and renovated
 
-The model's schedules cover the above-grade walls, windows and doors. The export stops at grade, so the basement is added from the brick shell's footprint (see Basement below). Ceiling areas come from the room plan, and air leakage is an assumption until a blower-door test (see Ceilings, attic and air). The numbers below are heat-loss coefficients (UA, Btu/h·°F) under the base case: an empty cavity in the current wood walls, double-pane clear windows, an uninsulated 8″ block foundation, a vented attic and R-10 on the ceilings. Every R-value and U-value is an assumption in `house_model.toml`.
+The model's schedules cover the above-grade walls, windows and doors. The export stops at grade, so the basement is added from the brick shell's footprint (see Basement below). Ceiling areas come from the room plan, and air leakage is an assumption until a blower-door test (see Ceilings, attic and air). The numbers below are heat-loss coefficients (UA, Btu/h·°F) under the base case: an empty cavity in the current wood walls, double-pane clear windows, an uninsulated 8″ block foundation, and the attics as the owner describes them. Every R-value and U-value is an assumption in `house_model.toml`.
 
 The brick walls are two 3⅝″ wythes with a furring space and drywall, R-3.7 including air films (U 0.268). The current wood walls come to R-4.2 if the cavity is empty and R-11.1 with R-11 batts. The renovated wood wall, with ZIP-R R-6 and stone wool, comes to R-19.0. These are parallel-path values over 25% framing.
 
@@ -33,52 +33,56 @@ The unheated sunroom is counted with the ISO 13789 adjustment factor. Heat leavi
 | doors | 13 | 21 | 8 |
 | through the unheated sunroom | 31 | 0 | -31 |
 | sunroom floor | 0 | 6 | 6 |
-| ceilings | 95 | 41 | -54 |
-| knee walls | 30 | 8 | -22 |
-| air leakage | 227 | 152 | -74 |
+| ceilings | 220 | 50 | -170 |
+| knee walls | 117 | 4 | -113 |
+| air leakage | 228 | 152 | -75 |
 | basement walls above grade | 196 | 196 | 0 |
 | basement walls below grade | 91 | 91 | 0 |
 | basement floor | 101 | 101 | 0 |
 | basement windows | 15 | 15 | 0 |
-| **Total** | **1,288** | **1,121** | **-167** |
+| **Total** | **1,501** | **1,127** | **-374** |
 
-Wall UA falls from 359 to 314 (-13%). Most of the rest of the saving is the planned ceiling insulation and the tighter shell. The sunroom moves the other way: it joins the heated envelope, and its 69 ft² of glass loses heat directly where today it sits behind the buffer. The uninsulated brick is 24% of the current total and 25% of the renovated one, and the renovation leaves it as it is.
+Wall UA falls from 359 to 314 (-13%). Most of the rest of the saving is insulation assumed under the vented attic and the tighter shell. The sunroom moves the other way: it joins the heated envelope, and its 69 ft² of glass loses heat directly where today it sits behind the buffer. The uninsulated brick is 20% of the current total and 25% of the renovated one, and the renovation leaves it as it is.
 
 Some unknowns move today's total more than the renovation does:
 
 | Case | Current | Renovated | Change |
 |---|---:|---:|---:|
-| base | 1,288 | 1,121 | -13% |
-| attic: conditioned | 1,273 | 1,114 | -12% |
-| attic: unvented | 1,268 | 1,118 | -12% |
-| basement_depth_ft: seven_foot_ceiling | 1,323 | 1,148 | -13% |
-| basement_insulation: spray_foam_2in | 1,046 | 880 | -16% |
-| basement_insulation: spray_foam_2in_rockwool_2x4 | 1,027 | 860 | -16% |
-| ceiling_insulation: none | 2,022 | 1,121 | -45% |
-| ceiling_insulation: r19 | 1,234 | 1,121 | -9% |
-| ceiling_insulation: r30 | 1,209 | 1,121 | -7% |
-| existing_cavity: partial_fill | 1,262 | 1,121 | -11% |
-| existing_cavity: r11_batt | 1,255 | 1,121 | -11% |
-| existing_cavity: r13_dense_pack | 1,253 | 1,121 | -11% |
-| foundation_wall: brick_12in | 1,186 | 1,019 | -14% |
-| foundation_wall: poured_concrete_8in | 1,363 | 1,196 | -12% |
-| windows: double_low_e | 1,229 | 1,047 | -15% |
-| windows: single | 1,412 | 1,278 | -10% |
-| windows: single_with_storm | 1,291 | 1,125 | -13% |
+| base | 1,501 | 1,127 | -25% |
+| basement_depth_ft: seven_foot_ceiling | 1,537 | 1,154 | -25% |
+| basement_insulation: spray_foam_2in | 1,260 | 885 | -30% |
+| basement_insulation: spray_foam_2in_rockwool_2x4 | 1,240 | 866 | -30% |
+| existing_cavity: partial_fill | 1,475 | 1,127 | -24% |
+| existing_cavity: r11_batt | 1,468 | 1,127 | -23% |
+| existing_cavity: r13_dense_pack | 1,466 | 1,127 | -23% |
+| foundation_wall: brick_12in | 1,399 | 1,025 | -27% |
+| foundation_wall: poured_concrete_8in | 1,576 | 1,202 | -24% |
+| vented_attic_insulation: r19 | 1,225 | 1,127 | -8% |
+| vented_attic_insulation: r38 | 1,213 | 1,127 | -7% |
+| vented_attic_insulation: r49 | 1,210 | 1,127 | -7% |
+| windows: double_low_e | 1,442 | 1,052 | -27% |
+| windows: single | 1,626 | 1,284 | -21% |
+| windows: single_with_storm | 1,504 | 1,131 | -25% |
 
-The ceiling matters most. With nothing on it, today's house would lose 2,022 instead of 1,288. Single-pane windows without storms add more than a hundred to both phases.
+R-38 over the bare ceilings and knee walls under the vented attic would take today's house from 1,501 to 1,213, more than any basement insulation. Single-pane windows without storms add more than a hundred to both phases.
 
 ## Ceilings, attic and air
 
 Until 23 December 2026 these were missing from the house total, which read 936 for the current house.
 
-**Areas.** A second-floor room counts its whole ceiling. A first-floor room counts the part with no second-floor room above it. That comes to 1,106 ft² today. Where a second-floor room is narrower than the house, its side is a knee wall with attic behind it: 357 ft². That takes the full ceiling height, so it is an upper bound where the ceiling slopes.
+**Areas.** A second-floor room counts its whole ceiling. A first-floor room counts the part with no second-floor room above it. Where a second-floor room is narrower than the house, its side is a knee wall. Knee walls take the full ceiling height, so they are an upper bound where the ceiling slopes.
 
-**U-values.** ASHRAE's still-air films on both faces (0.61 for a ceiling, 0.68 for a knee wall), drywall, and the assumed insulation: U 0.086 for the ceilings and 0.085 for the knee walls. Nobody has inspected them.
+**Two attics.** The owner's description (23 December 2026) divides the house at the bedrooms' back wall, 37 ft back from the street:
 
-**Attic.** Vented, the attic is at the outdoor temperature on the design day. Closed up, the roof is a second resistance, over its own 1,385 ft². Insulated at the roof, the attic is inside the house and the roof is the only path.
+| | Ceilings, ft² | Knee walls, ft² | How it loses heat | Btu/h·°F |
+|---|---:|---:|---|---:|
+| In front: 5″ of closed-cell foam between the rafters, unvented | 763 | 183 | Through 943 ft² of roof at U 0.037 | 35 |
+| Behind: vented, no insulation | 308 | 212 | Ceilings at U 0.60 and knee walls at U 0.55, to outdoor air | 301 |
+| Behind, over part of the laundry: 12″ fiberglass batts | 35 | | Ceiling at U 0.028, to outdoor air | 1.0 |
 
-**Air leakage.** Without a blower-door test the rate is assumed: 0.6 air changes an hour today and 0.35 after the renovation, over 20,996 ft³ with the basement. Manual J's winter table for 2,001 to 3,000 ft² gives 0.11 for a tight house, 0.32 for an average one, 0.49 for semi-loose and 0.66 for loose. A test result goes in `[air_leakage] blower_door`, and ASHRAE's basic model turns it into a design-day rate:
+The foam roof's knee walls lose nothing, because the eaves beside the bedrooms are taken as under the foam. U-values are ASHRAE's still-air films, drywall, and insulation between joists that take 10% of the area. A vented attic is at the outdoor temperature on the design day.
+
+**Air leakage.** Without a blower-door test the rate is assumed: 0.6 air changes an hour today and 0.35 after the renovation, over 21,084 ft³ with the basement. Manual J's winter table for 2,001 to 3,000 ft² gives 0.11 for a tight house, 0.32 for an average one, 0.49 for semi-loose and 0.66 for loose. A test result goes in `[air_leakage] blower_door`, and ASHRAE's basic model turns it into a design-day rate:
 
 - The flow at 4 Pa is CFM50 × (4/50)^0.65, and A_L is the leakage area that passes it.
 - Q = A_L / 1000 × √(C_s ΔT + C_w V²), with C_s 0.000290 for two stories and C_w 0.000137 for shelter class 4.
@@ -94,11 +98,11 @@ Below grade, heat goes through the soil. The model uses the heated-basement meth
 
 | Insulation | Walls above grade | Walls below grade | Floor | Basement | House (current) |
 |---|---:|---:|---:|---:|---:|
-| None (as built) | 196 | 91 | 101 | 403 | 1,288 |
-| 2″ closed-cell foam | 26 | 19 | 101 | 162 | 1,046 |
-| 2″ foam + Rockwool in a 2×4 wall | 14 | 11 | 101 | 142 | 1,027 |
+| None (as built) | 196 | 91 | 101 | 403 | 1,501 |
+| 2″ closed-cell foam | 26 | 19 | 101 | 162 | 1,260 |
+| 2″ foam + Rockwool in a 2×4 wall | 14 | 11 | 101 | 142 | 1,240 |
 
-As built, the basement is 403 of the current house's 1,288, and the 3 ft strip above grade carries 49% of it. That strip is 8″ of hollow block between the basement air and outdoor air, at U 0.51, against 0.27 for the brick above. Two inches of closed-cell foam cut the basement walls from 287 to 45, 84% less, and the house total by 19%. Adding Rockwool in a 2×4 wall takes the walls to 26, another 19. With either, the uninsulated slab at 101 becomes the largest part of what's left.
+As built, the basement is 403 of the current house's 1,501, and the 3 ft strip above grade carries 49% of it. That strip is 8″ of hollow block between the basement air and outdoor air, at U 0.51, against 0.27 for the brick above. Two inches of closed-cell foam cut the basement walls from 287 to 45, 84% less, and the house total by 16%. Adding Rockwool in a 2×4 wall takes the walls to 26, another 19. With either, the uninsulated slab at 101 becomes the largest part of what's left.
 
 The below-grade walls and the floor together come to 192 as built. Because the ground responds over months, the learner, which works hour by hour, will see that part as a slowly changing load rather than one that follows the outdoor temperature.
 
@@ -121,7 +125,7 @@ The house's own eaves, porch roof and dormers cut the unshaded figure by 10%, an
 
 The 138° reading would have given nearly the same total (437 against 451 kWh without neighbours) but put it on the wrong walls. The front would get 141 kWh instead of 82, and the south wall 188 instead of 247. The learner takes solar per zone, so that error would have landed in the wrong rooms' heat-loss estimates.
 
-Sun on the brick, siding and shingles adds 117 kWh. It is ASHRAE's sol-air temperature, with the outside film the U-values use:
+Sun on the brick, siding and shingles adds 134 kWh. It is ASHRAE's sol-air temperature, with the outside film the U-values use:
 
 | Surface | kWh |
 |---|---:|
@@ -133,11 +137,12 @@ Sun on the brick, siding and shingles adds 117 kWh. It is ASHRAE's sol-air tempe
 | Siding, front | 2 |
 | Siding, back | 2 |
 | Siding, right | 2 |
-| Roof | 27 |
+| Roof, front | 10 |
+| Roof, rear | 34 |
 
-A vented attic lets only 14% of the roof's heat into the rooms. That share is the attic's heat balance, which agrees within a tenth with ASHRAE's table of ventilated attics; the table covers summer only. Brick is slow to pass heat on, so the hourly signal spreads each wall's sun over the following day by solving the wall's own layers.
+Through the vented attic, 56% of the roof's heat reaches the rooms, because the ceilings are bare. That share is the attic's heat balance, which agrees within a tenth with ASHRAE's table of ventilated attics; the table covers summer only. Brick is slow to pass heat on, so the hourly signal spreads each wall's sun over the following day by solving the wall's own layers.
 
-The largest hour, glass and solid together, delivered 15,226 BTU/h, and the average daylight hour 4,767 BTU/h. In the renovated house the sunroom's glass counts toward the heated rooms, and January's total through glass rises to 430 kWh.
+The largest hour, glass and solid together, delivered 16,128 BTU/h, and the average daylight hour 4,957 BTU/h. In the renovated house the sunroom's glass counts toward the heated rooms, and January's total through glass rises to 430 kWh.
 
 ## How it reaches the learner
 
@@ -150,7 +155,7 @@ When the renovation is done, set `[phase] installed = "renovated"`. The solar si
 - **Zone map.** Which windows belong to which thermostat zone (`[zones]`).
 - **Windows.** The glazing: single, single with storms, double clear or double low-e.
 - **Wood-wall cavity.** What fills the 3½″ cavity in the current wood walls.
-- **Attic and ceilings.** Whether the attic is vented, and what insulation is there.
+- **Attics.** That the foam runs down to the eaves beside the bedrooms, that the knee walls behind the hallway door are bare, and R-30 there after the renovation.
 - **Air leakage.** No blower-door test yet.
 - **Surface colors.** The share of sunlight taken in: 0.63 for red brick and 0.85 for medium shingles from ASHRAE's tables, and 0.6 for siding of unknown color.
 - **Basement.** The foundation's material and the floor's depth below grade. The basement is assumed heated.

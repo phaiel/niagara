@@ -8,7 +8,7 @@ evalCode(`model=structuredClone(seed);defaultModel=structuredClone(seed);rebuild
 // envelope totals from the snapshot, and the what-if assumptions moving them
 const total=(ph,extra='')=>evalCode(`Math.round(houseCase('${ph}',{...houseChoice${extra}}).total)`);
 for(const ph of ['current','renovated'])assert.equal(total(ph),evalCode(`Math.round(hEnv().phases['${ph}'].total)`),ph+': the page adds up to the analytics');
-assert.equal(total('current'),1288);assert.ok(total('current',",basement_insulation:'spray_foam_2in'")<total('current')-200);assert.ok(total('current',",ceiling_insulation:'none'")>total('current')+500,'bare ceilings');assert.equal(total('renovated',",ceiling_insulation:'none'"),total('renovated'),'the planned ceilings are insulated');
+assert.equal(total('current'),1501);assert.ok(total('current',",basement_insulation:'spray_foam_2in'")<total('current')-200);assert.ok(total('current',",vented_attic_insulation:'r38'")<total('current')-250,'insulating the vented attic');assert.equal(total('renovated',",vented_attic_insulation:'r38'"),total('renovated'),'the planned ceilings are insulated already');
 console.log('PASS: envelope totals from the snapshot, and what-if assumptions move them');
 
 // the meter's heat goes to the rooms with proven valves and adds back up to the meter; closed valves get none
@@ -24,7 +24,7 @@ console.log('PASS: meter split adds up to each meter, heat loss and water at des
 const owner=JSON.parse(evalCode(`JSON.stringify(Object.fromEntries(phaseRooms('current').flatMap(r=>(roomEnvelope(r,'current')?.parts||[]).filter(p=>p.key.startsWith('window:')).map(p=>[p.key.slice(7),r.id]))))`));
 assert.deepEqual([owner.left3,owner['Porch rear window'],owner.left4,owner['Back center'],owner['Front gable triple window'],owner['Left dormer triple'],owner['Right dormer 2']],['living','living','laundry','bath1','front_bed','left_bed','right_bed']);
 // a room's load adds its share of the air by volume and the ceiling under the attic; test-heatflow adds the rooms up
-const ld=JSON.parse(evalCode(`{const r=roomById('left_bed','current'),x=roomLoad(r,'current'),v=k=>pickValue(houseElements(k,'current')[0]);JSON.stringify({x,ach:hEnv().phases.current.air.ach,cu:v('roof').ua/v('roof').area_ft2,leak:v('air_leakage'),h:lib().loads.ceiling_height_ft['2']})}`));
+const ld=JSON.parse(evalCode(`{const r=roomById('left_bed','current'),x=roomLoad(r,'current'),v=k=>pickValue(houseElements(k,'current')[0]);JSON.stringify({x,ach:hEnv().phases.current.air.ach,cu:coverUA('ceilings: Foam-insulated roof',1,'current'),leak:v('air_leakage'),h:lib().loads.ceiling_height_ft['2']})}`));
 assert.ok(Math.abs(ld.x.air-0.018*ld.ach*ld.x.area*ld.h)<1e-2);assert.ok(Math.abs(ld.x.ceiling-ld.cu*ld.x.area)<1e-2);assert.ok(Math.abs(ld.x.ua-ld.x.walls-ld.x.air-ld.x.ceiling)<1e-9);
 console.log('PASS: windows go to the rooms behind them, loads add air and ceiling');
 
@@ -44,7 +44,7 @@ console.log('PASS: radiator ratings at their rating points, the power law agains
 // the design check: after the renovation the TV room and entry have no heat, the planned Warmboard rooms are covered,
 // radiator rooms need sizes; the front bedroom's radiator is spare; nothing simulated feeds the check
 let ck=JSON.parse(evalCode(`JSON.stringify(Object.fromEntries(phaseChecks('renovated').checks.map(c=>[c.room.id,c.status])))`));
-assert.equal(ck.tv,'none');assert.equal(ck.entry,'none');for(const r of ['primary_bed','wic','primary_bath'])assert.ok(['ok','tight'].includes(ck[r]),r+' '+ck[r]);assert.equal(ck.laundry,'short');assert.equal(ck.living,'unrated');
+assert.equal(ck.tv,'none');assert.equal(ck.entry,'none');for(const r of ['primary_bed','wic','primary_bath'])assert.ok(['ok','tight'].includes(ck[r]),r+' '+ck[r]);assert.equal(ck.laundry,'short');assert.equal(ck.living,'short');
 assert.deepEqual(JSON.parse(evalCode(`JSON.stringify(radiatorsByRoom('renovated').spare.map(x=>x.key))`)),['emit_bed1#r1']);
 assert.equal(evalCode(`roomCheck(roomById('living','current'),'current').source`),'modeled','the simulated learner never sizes the real house');
 // sizes entered for the living room's radiators: their outputs add up, and the lowest supply found really meets the load

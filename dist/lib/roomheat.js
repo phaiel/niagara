@@ -27,7 +27,6 @@ function envelopeParts(phase, choice = houseChoice) {
     out.push({room, level, side, plane, u0: u, u1: u + 1, key, area, ua: area * v.u, boundary, part: 'walls'});
   }
   // Where the attic, not an outer wall, is behind a top-floor room.
-  const knee = pickValue(houseElements('knee_walls', phase)[0], choice);
   for (const r of ph.rooms)
     for (const w of r.knee_walls)
       out.push({
@@ -37,9 +36,9 @@ function envelopeParts(phase, choice = houseChoice) {
         plane: w.plane_ft,
         u0: w.u0_ft,
         u1: w.u1_ft,
-        key: 'knee_walls',
+        key: coverElement('knee walls: ' + w.cover, phase).key,
         area: w.area_ft2,
-        ua: (w.area_ft2 * knee.ua) / knee.area_ft2,
+        ua: coverUA('knee walls: ' + w.cover, w.area_ft2, phase, choice),
         boundary: 'outdoors',
         part: 'knee',
       });

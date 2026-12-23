@@ -56,10 +56,12 @@ def main():
     sh = lambda k: s_now[k]["total"]
     az = G.facade_azimuths(cfg)
 
-    top, air = G.attic(cfg, "current"), G.design_air(cfg, "current", G.house_volume(cfg, "current"))
+    (front, rear), air = G.attics(cfg, "current"), G.design_air(cfg, "current", G.house_volume(cfg, "current"))
     air_after, tested = cfg.air_leakage.assumed_ach["renovated"], lambda q: G.load(air_leakage={"blower_door": {"current": {"cfm50": q, "date": ""}}})
     per_cfm50 = G.design_air(tested(1000.0), "current", G.house_volume(cfg, "current"))["ach"] / 1000
-    bare = G.breakdown(cfg, "current", ceiling_insulation="none")["total"]
+    insulated = G.breakdown(cfg, "current", vented_attic_insulation="r38")["total"]
+    ft2 = lambda a, kind: sum(c.ft2 for c in a.covers if c.name.startswith(kind))
+    batts = next(c for c in rear.covers if "batts" in c.name)
     solid = s_now["walls and roof"]
     material = {"masonry": "Brick", "wood": "Siding", "roof": "Roof"}
     solid_rows = "\n".join(f"| {material[k.split(':')[0]]}{', ' + k.split(':')[1] if ':' in k else ''} | {f0(v)} |" for k, v in solid.items())
@@ -94,7 +96,7 @@ The site is stored at two decimals ({cfg.site.latitude_deg}, {cfg.site.longitude
 
 ## Envelope: current and renovated
 
-The model's schedules cover the above-grade walls, windows and doors. The export stops at grade, so the basement is added from the brick shell's footprint (see Basement below). Ceiling areas come from the room plan, and air leakage is an assumption until a blower-door test (see Ceilings, attic and air). The numbers below are heat-loss coefficients (UA, Btu/h·°F) under the base case: an empty cavity in the current wood walls, double-pane clear windows, an uninsulated 8″ block foundation, a vented attic and R-10 on the ceilings. Every R-value and U-value is an assumption in `house_model.toml`.
+The model's schedules cover the above-grade walls, windows and doors. The export stops at grade, so the basement is added from the brick shell's footprint (see Basement below). Ceiling areas come from the room plan, and air leakage is an assumption until a blower-door test (see Ceilings, attic and air). The numbers below are heat-loss coefficients (UA, Btu/h·°F) under the base case: an empty cavity in the current wood walls, double-pane clear windows, an uninsulated 8″ block foundation, and the attics as the owner describes them. Every R-value and U-value is an assumption in `house_model.toml`.
 
 The brick walls are two 3⅝″ wythes with a furring space and drywall, R-{1 / u['Masonry']:.1f} including air films (U {u['Masonry']:.3f}). The current wood walls come to R-{1 / u['Wood']:.1f} if the cavity is empty and R-{1 / u_r11:.1f} with R-11 batts. The renovated wood wall, with ZIP-R R-6 and stone wool, comes to R-{1 / u_new:.1f}. These are parallel-path values over 25% framing.
 
@@ -105,7 +107,7 @@ The unheated sunroom is counted with the ISO 13789 adjustment factor. Heat leavi
 {rows}
 | **Total** | **{f0(now['total'])}** | **{f0(after['total'])}** | **{f0(after['total'] - now['total'])}** |
 
-Wall UA falls from {f0(walls_now)} to {f0(walls_after)} ({(walls_after / walls_now - 1) * 100:+.0f}%). Most of the rest of the saving is the planned ceiling insulation and the tighter shell. The sunroom moves the other way: it joins the heated envelope, and its {f0(sunroom_glass)} ft² of glass loses heat directly where today it sits behind the buffer. The uninsulated brick is {now['Masonry wall'] / now['total'] * 100:.0f}% of the current total and {after['Masonry wall'] / after['total'] * 100:.0f}% of the renovated one, and the renovation leaves it as it is.
+Wall UA falls from {f0(walls_now)} to {f0(walls_after)} ({(walls_after / walls_now - 1) * 100:+.0f}%). Most of the rest of the saving is insulation assumed under the vented attic and the tighter shell. The sunroom moves the other way: it joins the heated envelope, and its {f0(sunroom_glass)} ft² of glass loses heat directly where today it sits behind the buffer. The uninsulated brick is {now['Masonry wall'] / now['total'] * 100:.0f}% of the current total and {after['Masonry wall'] / after['total'] * 100:.0f}% of the renovated one, and the renovation leaves it as it is.
 
 Some unknowns move today's total more than the renovation does:
 
@@ -113,17 +115,23 @@ Some unknowns move today's total more than the renovation does:
 |---|---:|---:|---:|
 {scen}
 
-The ceiling matters most. With nothing on it, today's house would lose {f0(bare)} instead of {f0(now['total'])}. Single-pane windows without storms add more than a hundred to both phases.
+R-38 over the bare ceilings and knee walls under the vented attic would take today's house from {f0(now['total'])} to {f0(insulated)}, more than any basement insulation. Single-pane windows without storms add more than a hundred to both phases.
 
 ## Ceilings, attic and air
 
 Until 23 December 2026 these were missing from the house total, which read 936 for the current house.
 
-**Areas.** A second-floor room counts its whole ceiling. A first-floor room counts the part with no second-floor room above it. That comes to {f0(top.ceiling_ft2)} ft² today. Where a second-floor room is narrower than the house, its side is a knee wall with attic behind it: {f0(top.knee_ft2)} ft². That takes the full ceiling height, so it is an upper bound where the ceiling slopes.
+**Areas.** A second-floor room counts its whole ceiling. A first-floor room counts the part with no second-floor room above it. Where a second-floor room is narrower than the house, its side is a knee wall. Knee walls take the full ceiling height, so they are an upper bound where the ceiling slopes.
 
-**U-values.** ASHRAE's still-air films on both faces (0.61 for a ceiling, 0.68 for a knee wall), drywall, and the assumed insulation: U {top.ceiling_u:.3f} for the ceilings and {top.knee_u:.3f} for the knee walls. Nobody has inspected them.
+**Two attics.** The owner's description (23 December 2026) divides the house at the bedrooms' back wall, {cfg.attic.space[0].d_ft[1]:.0f} ft back from the street:
 
-**Attic.** Vented, the attic is at the outdoor temperature on the design day. Closed up, the roof is a second resistance, over its own {f0(top.roof_ft2)} ft². Insulated at the roof, the attic is inside the house and the roof is the only path.
+| | Ceilings, ft² | Knee walls, ft² | How it loses heat | Btu/h·°F |
+|---|---:|---:|---|---:|
+| In front: 5″ of closed-cell foam between the rafters, unvented | {f0(ft2(front, 'ceilings'))} | {f0(ft2(front, 'knee'))} | Through {f0(front.roof_ft2)} ft² of roof at U {front.roof_u:.3f} | {f0(front.roof)} |
+| Behind: vented, no insulation | {f0(ft2(rear, 'ceilings') - batts.ft2)} | {f0(ft2(rear, 'knee'))} | Ceilings at U {rear.covers[0].u:.2f} and knee walls at U {rear.covers[-1].u:.2f}, to outdoor air | {f0(rear.rooms - batts.u * batts.ft2)} |
+| Behind, over part of the laundry: 12″ fiberglass batts | {f0(batts.ft2)} | | Ceiling at U {batts.u:.3f}, to outdoor air | {batts.u * batts.ft2:.1f} |
+
+The foam roof's knee walls lose nothing, because the eaves beside the bedrooms are taken as under the foam. U-values are ASHRAE's still-air films, drywall, and insulation between joists that take {cfg.attic.joist_fraction * 100:.0f}% of the area. A vented attic is at the outdoor temperature on the design day.
 
 **Air leakage.** Without a blower-door test the rate is assumed: {air['ach']} air changes an hour today and {air_after} after the renovation, over {f0(G.house_volume(cfg, 'current'))} ft³ with the basement. Manual J's winter table for 2,001 to 3,000 ft² gives 0.11 for a tight house, 0.32 for an average one, 0.49 for semi-loose and 0.66 for loose. A test result goes in `[air_leakage] blower_door`, and ASHRAE's basic model turns it into a design-day rate:
 
@@ -169,7 +177,7 @@ Sun on the brick, siding and shingles adds {f0(sum(solid.values()))} kWh. It is 
 |---|---:|
 {solid_rows}
 
-A vented attic lets only {top.sun_share * 100:.0f}% of the roof's heat into the rooms. That share is the attic's heat balance, which agrees within a tenth with ASHRAE's table of ventilated attics; the table covers summer only. Brick is slow to pass heat on, so the hourly signal spreads each wall's sun over the following day by solving the wall's own layers.
+Through the vented attic, {rear.sun_share * 100:.0f}% of the roof's heat reaches the rooms, because the ceilings are bare. That share is the attic's heat balance, which agrees within a tenth with ASHRAE's table of ventilated attics; the table covers summer only. Brick is slow to pass heat on, so the hourly signal spreads each wall's sun over the following day by solving the wall's own layers.
 
 The largest hour, glass and solid together, delivered {f0(s_now['peak hour BTU/h'])} BTU/h, and the average daylight hour {f0(s_now['mean daytime BTU/h'])} BTU/h. In the renovated house the sunroom's glass counts toward the heated rooms, and January's total through glass rises to {f0(s_after['house and neighbours']['total'])} kWh.
 
@@ -184,7 +192,7 @@ When the renovation is done, set `[phase] installed = "renovated"`. The solar si
 - **Zone map.** Which windows belong to which thermostat zone (`[zones]`).
 - **Windows.** The glazing: single, single with storms, double clear or double low-e.
 - **Wood-wall cavity.** What fills the 3½″ cavity in the current wood walls.
-- **Attic and ceilings.** Whether the attic is vented, and what insulation is there.
+- **Attics.** That the foam runs down to the eaves beside the bedrooms, that the knee walls behind the hallway door are bare, and R-30 there after the renovation.
 - **Air leakage.** No blower-door test yet.
 - **Surface colors.** The share of sunlight taken in: {cfg.absorptance.masonry} for red brick and {cfg.absorptance.roof} for medium shingles from ASHRAE's tables, and {cfg.absorptance.wood} for siding of unknown color.
 - **Basement.** The foundation's material and the floor's depth below grade. The basement is assumed heated.

@@ -365,13 +365,20 @@ def _doorways(level: str, room_at, faces, rooms: list[Room], marks: str, solid, 
             at = (x0 if axis == "right" else d0) + (across + 1) * cell
             base = d0 if axis == "right" else x0
             point = (lambda u: (at, u)) if axis == "right" else (lambda u: (u, at))
-            line = _clear_width([point(base + (start - 1) * cell), point(base + (end + 1) * cell)], point(base + (start + end) / 2 * cell), solid)
+            lo, hi = _shared_edge(sides, axis)
+            line = _clear_width([point(max(lo, base + (start - 1) * cell)), point(min(hi, base + (end + 1) * cell))], point(base + (start + end) / 2 * cell), solid)
             width = min(line.length, (end - start + 1) * cell)      # past the last open face only by the part of a cell the wall leaves
             if (end - start) * cell < MIN_OPENING_FT or set(ids) in walled:
                 continue
             out.append(dict(rooms=ids, closed=any(r.use in rules.closed_uses for r in sides), level=int(level), axis=axis, across=across, start=start, count=end - start,
                             width_ft=round(width, PLAN_DECIMALS), line_ft=_flat(line.coords)))
     return out
+
+
+def _shared_edge(sides: list[Room], axis: str) -> tuple[float, float]:
+    """How far two rooms run side by side, so a doorway does not reach past either into an outer wall."""
+    ends = [(d0, d1) if axis == "right" else (x0, x1) for x0, d0, x1, d1 in (outline(r).bounds for r in sides)]
+    return max(a for a, _ in ends), min(b for _, b in ends)
 
 
 def _clear_width(ends, middle, solid):
@@ -392,9 +399,18 @@ def _plan_point(o, along_m: float) -> tuple[float, float]:
 
 # --------------------------------------------------------------------------------------------- under the attic
 @dataclasses.dataclass(frozen=True)
+class Ceiling:
+    """The part of a room's ceiling under one kind of attic cover, by its name in [attic]."""
+    room: str
+    cover: str
+    area_ft2: float
+
+
+@dataclasses.dataclass(frozen=True)
 class KneeWall:
     """A stretch of a second-floor room's edge with attic behind it instead of an outer wall."""
     room: str
+    cover: str
     level: int
     side: str
     plane_ft: float
@@ -405,7 +421,8 @@ class KneeWall:
 
 @dataclasses.dataclass(frozen=True)
 class Enclosure:
-    ceilings: dict[str, float]      # room → ft² with attic or roof above it
+    ceilings: list[Ceiling]
+    footprint_ft2: dict[str, float] # attic space → ft² of house under its roof
     knee_walls: list[KneeWall]
     open_floors: dict[str, float]   # room → ft² of floor over the porch void, in a heated sunroom
     volume_ft3: float               # air in the heated house's rooms
@@ -418,7 +435,7 @@ def enclosure(hm: G.HouseModel, phase: str, config_path=G.DEFAULT_PATH, plan_pat
     """What of the rooms faces the attic: the whole ceiling of a room on the top floor and, below it, the part with no room
     above; and the edges of top-floor rooms that no outer wall stands behind. The attic itself and an unheated sunroom,
     which has its own roof, are not counted."""
-    from shapely.geometry import LineString, box
+    from shapely.geometry import LineString, Point, box
     from shapely.ops import unary_union
     b, text = G.building(hm, phase, config_path), pathlib.Path(plan_path).read_text()
     key = (id(b), text)
@@ -429,7 +446,18 @@ def enclosure(hm: G.HouseModel, phase: str, config_path=G.DEFAULT_PATH, plan_pat
     rooms = [r for r in plan.room if r.phase == phase and not r.attic and (sun.heated[phase] or not porch.contains(outline(r).centroid))]
     height, top = plan.loads.ceiling_height_ft, max(LEVELS)
     above = {level: unary_union([outline(r) for r in rooms if r.level > level]) for level in LEVELS}
-    ceilings = {r.id: float(outline(r).difference(above[r.level]).area) for r in rooms}
+    spaces = {a.id: box(x0, a.d_ft[0], x1, a.d_ft[1]) for x0, _, x1, _ in [unary_union([outline(r) for r in plan.room]).buffer(WALL_REACH_FT).bounds] for a in hm.attic.space}
+    ceilings = []
+    for r in rooms:
+        left = outline(r).difference(above[r.level])
+        for p in (p for p in hm.attic.patch if p.level == r.level):
+            ceilings.append(Ceiling(r.id, p.name, float(left.intersection(box(*p.rect_ft)).area)))
+            left = left.difference(box(*p.rect_ft))
+        ceilings += [Ceiling(r.id, a.name, float(left.intersection(spaces[a.id]).area)) for a in hm.attic.space]
+    ceilings = [c for c in ceilings if c.area_ft2 > MIN_AREA_FT2]
+    (cx, cz), (width, length) = b.roof["centre_xz"], b.roof["shell_m"]
+    shell = box(*(v / G.M_PER_FT for v in (cx - width / 2, -cz - length / 2, cx + width / 2, -cz + length / 2)))
+    house = unary_union([shell, porch]) if sun.heated[phase] else shell
     drawing = plan_drawing(hm, plan, phase, config_path)[str(top)]
     windows = [LineString([_plan_point(o, 0.0), _plan_point(o, o.width_m)]) for o in b.openings if o.sill_ft >= b.second_floor_ft]
     walls = unary_union([_filled(drawing["walls"]), *windows]).buffer(WALL_REACH_FT)
@@ -445,9 +473,12 @@ def enclosure(hm: G.HouseModel, phase: str, config_path=G.DEFAULT_PATH, plan_pat
                         continue
                     gx0, gd0, gx1, gd1 = g.bounds
                     lo, hi = (gx0, gx1) if across else (gd0, gd1)
-                    knee.append(KneeWall(r.id, r.level, side, line[0][1 if across else 0], lo, hi, (hi - lo) * height[str(r.level)]))
+                    mid, out = (lo + hi) / 2, line[0][1 if across else 0] + (WALL_REACH_FT / 2) * (1 if side in ("back", "right") else -1)
+                    behind = Point((mid, out) if across else (out, mid))
+                    cover = next(a.name for a in hm.attic.space if spaces[a.id].buffer(WALL_REACH_FT, join_style="mitre").contains(behind) and a.d_ft[0] <= behind.y < a.d_ft[1])
+                    knee.append(KneeWall(r.id, cover, r.level, side, line[0][1 if across else 0], lo, hi, (hi - lo) * height[str(r.level)]))
     volume = sum(float(outline(r).area) * height[str(r.level)] for r in rooms)
-    _ENCLOSURES[key] = Enclosure({k: v for k, v in ceilings.items() if v > MIN_AREA_FT2}, knee,
+    _ENCLOSURES[key] = Enclosure(ceilings, {k: float(house.intersection(v).area) for k, v in spaces.items()}, knee,
                                  {r.id: float(outline(r).area) for r in rooms if porch.contains(outline(r).centroid) and r.level == min(LEVELS)}, volume)
     return _ENCLOSURES[key]
 
@@ -584,7 +615,7 @@ def rooms_for(plan: RoomsPlan, phase: str, space: Enclosure) -> list[dict]:
     knee = lambda r: [{k: round(v, PLAN_DECIMALS) if isinstance(v, float) else v for k, v in dataclasses.asdict(w).items() if k not in ("room", "level")}
                       for w in space.knee_walls if w.room == r.id]
     return [r.model_dump(exclude_none=True, exclude_defaults=False) | dict(
-                outline_ft=_flat(outline(r).exterior.coords), ceiling_ft2=round(space.ceilings.get(r.id, 0.0), PLAN_DECIMALS), knee_walls=knee(r),
+                outline_ft=_flat(outline(r).exterior.coords), ceilings=[dict(cover=c.cover, area_ft2=round(c.area_ft2, PLAN_DECIMALS)) for c in space.ceilings if c.room == r.id], knee_walls=knee(r),
                 open_floor_ft2=round(space.open_floors.get(r.id, 0.0), PLAN_DECIMALS))
             for r in plan.room if r.phase == phase]
 

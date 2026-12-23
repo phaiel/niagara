@@ -69,24 +69,17 @@ svg.fp {
   stroke: transparent;
   stroke-width: 1.6;
 }
-.fp-leaf,
-.fp-swing {
+.fp-leaf {
   fill: none;
-  stroke: var(--text-2);
-  stroke-width: 0.12;
-}
-.fp-swing {
-  stroke-width: 0.06;
-  opacity: 0.6;
+  stroke: transparent;
+  stroke-width: 0.36;
 }
 .fp-doorway.closed .fp-leaf {
   stroke: var(--ink);
-  stroke-width: 0.36;
 }
 .fp-doorway:hover .fp-leaf,
 .fp-doorway:focus-visible .fp-leaf {
   stroke: var(--accent);
-  stroke-width: 0.36;
 }
 .fp-sensor circle {
   fill: var(--paper);

@@ -149,7 +149,15 @@ const HeatFlow = (() => {
         sides[0].push(at(String(o.level), i, j));
         sides[1].push(o.axis === 'right' ? at(String(o.level), i + 1, j) : at(String(o.level), i, j + 1));
       }
-      return {id: o.rooms.join('~'), rooms: o.rooms, width: o.width_ft, sides, line_ft: o.line_ft, level: o.level};
+      return {
+        id: o.rooms.join('~'),
+        rooms: o.rooms,
+        width: o.width_ft,
+        sides,
+        line_ft: o.line_ft,
+        level: o.level,
+        closes: o.closed,
+      };
     });
     rooms.forEach((r, i) => {
       if (!r.stairs) return;

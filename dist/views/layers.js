@@ -100,31 +100,25 @@ function temperatureScale(C) {
 }
 
 // ---- doors ----
-const MAX_DOOR_FT = 5; // a wider opening has no door to close
-const doorsOf = phase => (heatNetwork(phase)?.doorways || []).filter(o => o.line_ft && o.width <= MAX_DOOR_FT);
+const MAX_DOOR_FT = 5; // a wider opening has no door, except a closet's
+const doorsOf = phase =>
+  (heatNetwork(phase)?.doorways || []).filter(o => o.line_ft && (o.closes || o.width <= MAX_DOOR_FT));
 const doorName = (o, phase, from) =>
   o.rooms
     .filter(id => id !== from)
     .map(id => roomName(roomById(id, phase)))
     .join(' · ');
-// Drawn as on an architect's plan: a leaf swung out with its arc when open, a bar across the opening when closed.
+// A closed door is a bar across its opening; an open one is the gap itself, marked only under the pointer.
 function doorMarks(level, C) {
   return doorsOf(C.phase)
     .filter(o => String(o.level) === level)
     .map(o => {
-      const [x0, d0, x1, d1] = o.line_ft,
+      const [x0, d0, x1, d1] = o.line_ft.map(v => +v.toFixed(2)),
         closed = closedIn(C.phase).includes(o.id),
-        y0 = PLAN.top - d0,
-        y1 = PLAN.top - d1,
-        w = Math.hypot(x1 - x0, y1 - y0),
-        // The leaf stands square to the opening, on its second room's side.
-        [lx, ly] = [x0 + (y1 - y0), y0 - (x1 - x0)],
         name = `Door · ${doorName(o, C.phase)} · ${stateWord('door', !closed)}`,
-        n = v => esc(v.toFixed(2));
-      const leaf = closed
-        ? `<path class="fp-leaf" d="M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}"/>`
-        : `<path class="fp-swing" d="M${n(lx)} ${n(ly)}A${n(w)} ${n(w)} 0 0 1 ${n(x1)} ${n(y1)}"/><path class="fp-leaf" d="M${n(x0)} ${n(y0)}L${n(lx)} ${n(ly)}"/>`;
-      return `<g class="fp-doorway${closed ? ' closed' : ''}" data-door="${esc(o.id)}" tabindex="0" role="button" aria-label="${esc(name)}"><title>${esc(name)}</title><path class="fp-doorhit" d="M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}"/>${leaf}</g>`;
+        line = cls =>
+          `<path class="${esc(cls)}" d="M${esc(x0)} ${esc(PLAN.top - d0)}L${esc(x1)} ${esc(PLAN.top - d1)}"/>`;
+      return `<g class="fp-doorway${closed ? ' closed' : ''}" data-door="${esc(o.id)}" tabindex="0" role="button" aria-label="${esc(name)}"><title>${esc(name)}</title>${line('fp-doorhit')}${line('fp-leaf')}</g>`;
     })
     .join('');
 }
@@ -239,13 +233,23 @@ const kwhOf = list => list.reduce((a, x) => a + x.sun.kwh.with_neighbours, 0);
 // Sun through the solid surfaces: each wall by its area, and the roof's by how much of the room faces the attic.
 function roomSolidSun(room, phase) {
   const s = solarSurfaces(phase),
-    underAttic = r => r.ceiling_ft2 + r.knee_walls.reduce((a, w) => a + w.area_ft2, 0),
     walls = envelopeParts(phase).filter(p => p.room === room.id && p.part === 'walls' && p.boundary === 'outdoors');
   return {
     walls: walls.reduce((a, p) => a + (s[p.key] ? (s[p.key].kwh.with_neighbours / s[p.key].area_ft2) * p.area : 0), 0),
-    ceiling: s.roof
-      ? (s.roof.kwh.with_neighbours * underAttic(room)) / phaseRooms(phase).reduce((a, r) => a + underAttic(r), 0)
-      : 0,
+    // Each attic space passes its roof's sun to the ceilings and knee walls under it, in proportion to what they conduct.
+    ceiling: Object.keys(hEnv().phases[phase].roof).reduce((a, key) => {
+      const space = key.split(':')[1],
+        under = hEnv().phases[phase].elements.filter(e => [key, 'knee_walls:' + space].includes(e.key)),
+        names = under.map(e => e.name),
+        total = under.reduce((sum, e) => sum + pickValue(e).ua, 0),
+        mine = [
+          ...room.ceilings.map(c => ['ceilings: ' + c.cover, c.area_ft2]),
+          ...room.knee_walls.map(w => ['knee walls: ' + w.cover, w.area_ft2]),
+        ]
+          .filter(([name]) => names.includes(name))
+          .reduce((sum, [name, ft2]) => sum + coverUA(name, ft2, phase), 0);
+      return a + (total ? (s[key].kwh.with_neighbours * mine) / total : 0);
+    }, 0),
   };
 }
 function roomSun(room, phase) {
@@ -346,6 +350,13 @@ function sunSection(r, C) {
     .join('')}${rest.map(([name, kwh]) => row(esc(name), esc(fmt(kwh, 0)))).join('')}</section>`;
 }
 // How fast the room loses heat: from the model, and from the learner once it has watched the room.
+// What the room has over it: rooms, and each kind of roof or attic.
+function aboveSection(r) {
+  const under = r.room.ceilings.map(c => [c.cover, c.area_ft2]),
+    rooms = roomArea(r.room) - under.reduce((a, [, ft2]) => a + ft2, 0),
+    list = [['Second floor', rooms], ...under].filter(([, ft2]) => Math.round(ft2) > 0);
+  return `<section class="plan-sec"><h3>Above it <small>ft²</small></h3>${list.map(([name, ft2]) => row(esc(name), esc(fmt(ft2, 0)))).join('')}</section>`;
+}
 function rateSection(r, C) {
   const load = r.c.load,
     learned = C.phase === installedPhase() && r.room.zone ? learnedRoom(r.room.zone) : null;
@@ -455,7 +466,7 @@ function facadeSection(C) {
     sum = (side, kind) =>
       windows.filter(x => x.side === side).reduce((a, x) => a + x.kwh[kind], 0) +
       solid.filter(([key]) => key.split(':')[1] === side).reduce((a, [, x]) => a + x.kwh[kind], 0),
-    roof = ph.surfaces.roof.kwh,
+    roof = kind => solid.filter(([key]) => key.startsWith('roof:')).reduce((a, [, x]) => a + x.kwh[kind], 0),
     sides = Object.keys(facades)
       .map(k => ({
         f: facades[k],
@@ -463,7 +474,7 @@ function facadeSection(C) {
         self: sum(k, 'self_shaded'),
         real: sum(k, 'with_neighbours'),
       }))
-      .concat({f: {label: 'Roof'}, open: roof.open_sky, self: roof.self_shaded, real: roof.with_neighbours}),
+      .concat({f: {label: 'Roof'}, open: roof('open_sky'), self: roof('self_shaded'), real: roof('with_neighbours')}),
     max = Math.max(1, ...sides.map(x => x.open));
   const bar = (x, kind) => `<i class="${esc(kind)}" style="width:${esc((x[kind] / max) * 100)}%"></i>`;
   const line = x =>
@@ -491,11 +502,11 @@ const BOUNDARY_NAMES = {house_sunroom: 'Toward the sunroom', sunroom_outdoors: '
 function surfacePanel(key, C) {
   const els = houseElements(key, C.phase),
     w = solarSurfaces(C.phase)[key] || solarWindows(C.phase)[key.replace('window:', '')],
-    roof = key === 'roof' ? hEnv().phases[C.phase].roof : null,
+    roof = hEnv().phases[C.phase].roof[key],
     side = hHouse()?.facades[key.split(':')[1]];
   const element = el => {
     const v = pickValue(el);
-    return `<section class="plan-sec">${roof ? '<h3>Ceilings below it</h3>' : els.length > 1 ? `<h3>${esc(BOUNDARY_NAMES[el.boundary] || 'To outdoors')}</h3>` : ''}${v.area_ft2 != null ? row('Area', `${esc(fmt(v.area_ft2, 0))} ft²`) : ''}${v.u != null ? row('U-value', `${esc(fmt(v.u, 3))} <small>R-${esc(fmt(1 / v.u, 1))}</small>`) : ''}${row('UA', `${esc(fmt(v.ua, 1))} <small>Btu/h·°F</small>`)}${row('Coldest day', `${esc(planBtu(v.ua * designDelta()))} <small>Btu/h</small>`)}${el.depends.map(k => row(esc(HOUSE_UNKNOWNS[k]?.[0] || k), esc(unknownLabel(k, houseChoice[k])))).join('')}</section>`;
+    return `<section class="plan-sec">${roof ? `<h3>${esc(el.name.split(': ')[1])} · Ceilings</h3>` : els.length > 1 ? `<h3>${esc(BOUNDARY_NAMES[el.boundary] || 'To outdoors')}</h3>` : ''}${v.area_ft2 != null ? row('Area', `${esc(fmt(v.area_ft2, 0))} ft²`) : ''}${v.u != null ? row('U-value', `${esc(fmt(v.u, 3))} <small>R-${esc(fmt(1 / v.u, 1))}</small>`) : ''}${row('UA', `${esc(fmt(v.ua, 1))} <small>Btu/h·°F</small>`)}${row('Coldest day', `${esc(planBtu(v.ua * designDelta()))} <small>Btu/h</small>`)}${el.depends.map(k => row(esc(HOUSE_UNKNOWNS[k]?.[0] || k), esc(unknownLabel(k, houseChoice[k])))).join('')}</section>`;
   };
   const sun = w
     ? `<section class="plan-sec"><h3>Sun <small>January, kWh</small></h3>${row('With neighbors', esc(fmt(w.kwh.with_neighbours, 1)))}${row('House shading only', esc(fmt(w.kwh.self_shaded, 1)))}${row('Open sky', esc(fmt(w.kwh.open_sky, 1)))}${roof ? row('Roof area', `${esc(fmt(roof.area_ft2, 0))} ft²`) + row('Roof U-value', esc(fmt(roof.u, 2))) : ''}</section>`

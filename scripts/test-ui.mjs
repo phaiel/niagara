@@ -59,7 +59,7 @@ evalCode('const edge=model.connections.find(e=>e.id==="boiler.supply>separator.p
 evalCode('model=structuredClone(seed);rebuildStores();show.control=false;show.measurement=false');
 // in Recorded mode only the Viessmann poll exists: the boiler supply annotation falls back to the common supply
 evalCode(`mode='snapshot';render()`);assert.ok(root.innerHTML.includes('>109°<'),'recorded common supply on the boiler outlet');evalCode(`mode='demo'`);
-html=show('system',"systemTab='devices'");for(const t of ['Search devices','>Reading<','Vitodens 100-W','1-35 of 35 devices'])assert.ok(html.includes(t),'Devices shows '+t);assert.ok(!html.includes('<canvas'));
+html=show('system',"systemTab='devices'");for(const t of ['Search devices','>Reading<','Vitodens 100-W','1-36 of 36 devices'])assert.ok(html.includes(t),'Devices shows '+t);assert.ok(!html.includes('<canvas'));
 evalCode('query="vitodens";typeFilter="all";stateFilter="all"');assert.equal(evalCode('equipmentList().length'),1);evalCode('query=""');
 evalCode('systemTab="devices";selected="boiler";drawerTab="ports";render()');assert.ok(overlay.innerHTML.includes('Edit connection'));assert.ok(overlay.innerHTML.includes('Ports'));
 evalCode('drawerTab="signals";renderDrawer()');assert.ok(overlay.innerHTML.includes('Burner'));

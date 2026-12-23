@@ -69,17 +69,19 @@ class RoomsPlanTests(unittest.TestCase):
                 cells = sum(row.count(marks[i]) for row in grid["levels"][str(room.level)]["rooms"])
                 self.assertAlmostEqual(cells * grid["cell_ft"] ** 2, RP.outline(room).area, delta=RP.outline(room).length * grid["cell_ft"] / 2, msg=f"{phase} {room.id}")
         rooms = [r.id for r in self.plan.room if r.phase == "current"]
-        bed, hall = marks[rooms.index("left_bed")], marks[rooms.index("hall2")]
+        bed, hall = marks[rooms.index("left_bed")], marks[rooms.index("hallway")]
         level = house["phases"]["current"]["heat_grid"]["levels"]["2"]
         between = {level["right"][j][i] for j, row in enumerate(level["rooms"]) for i in range(len(row) - 1) if row[i] + row[i + 1] == bed + hall}
         self.assertEqual(between, {RP.PARTITION}, "a wall right across; the doorway in it is listed on its own")
         doors = {frozenset(o["rooms"]): o for o in house["phases"]["current"]["heat_grid"]["doorways"]}
-        door = doors[frozenset(("left_bed", "hall2"))]
+        door = doors[frozenset(("left_bed", "hallway"))]
         self.assertAlmostEqual(door["width_ft"], 2.7, delta=0.2)
         self.assertEqual(door["axis"], "right")
+        self.assertFalse(doors[frozenset(("hallway", "hall2"))]["closed"], "the hallway door stands open")
         shut = {tuple(sorted(k)) for k, o in doors.items() if o["closed"]}
-        self.assertEqual(shut, {("hall1", "rear"), ("hall2", "left_bed"), ("hall2", "right_bed"), ("front_bed", "hall2"),
-                                ("closet1", "living"), ("closet4", "left_bed")}, "bedrooms and closets; baths and the fridge stand open")
+        self.assertEqual(shut, {("hall1", "rear"), ("hallway", "left_bed"), ("hallway", "right_bed"), ("front_bed", "hallway"),
+                                ("closet1", "living"), ("closet4", "left_bed"), ("rear", "rear_closet"),
+                                ("front_bed", "front_closet_n"), ("front_bed", "front_closet_s")}, "bedrooms and closets; baths and the fridge stand open")
 
     def test_todays_plan_borrows_only_the_walls_the_renovation_keeps(self):
         today, renovated = self.drawings["current"], self.drawings["renovated"]

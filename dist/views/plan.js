@@ -56,8 +56,8 @@ function planCells(r,C){const cell=(k,v,note,cls='')=>'<div><span>'+esc(k)+'</sp
  return ''}
 function planRoomPanel(r,M,C){const renovation=M.phase!==installedPhase();
  return '<div class="plan-panel-head"><div><h2>'+esc(roomName(r.room))+'</h2><span>'+esc(FLOOR_NAMES[r.room.level]||'')+'</span></div><button class="icon-btn" data-action="plan-close" aria-label="Close">'+icon('close')+'</button></div>'+planAnswer(r,C)+
-  flowSection(r,C)+doorSection(r,C)+(r.room.heated===false?'':planEmitters(r,M)+planCoverSec(r))+sunSection(r,C)+rateSection(r,C)+(renovation&&r.room.heated!==false?planMoveHere(r,M):'')}
-function planEmitters(r,M){const c=r.c,Tin=hEnv().design.indoor_f,tr=roomById(r.id,installedPhase()),em=tr?.zone?zoneEmitter(tr.zone):null,editing=!!em&&emitterDraft?.emitter===em.id&&emitterDraft.room===r.id;
+  flowSection(r,C)+doorSection(r,C)+(r.room.heated===false?'':planEmitters(r,M)+planCoverSec(r))+aboveSection(r)+sunSection(r,C)+rateSection(r,C)+(renovation&&r.room.heated!==false?planMoveHere(r,M):'')}
+function planEmitters(r,M){const c=r.c,Tin=hEnv().design.indoor_f,tr=roomById(r.id,installedPhase()),em=roomEmitter(tr),editing=!!em&&emitterDraft?.emitter===em.id&&emitterDraft.room===r.id;
  const canEdit=!!em&&(M.phase===installedPhase()||r.room.emitters==='zone');let body='';
  if(editing&&emitterDraft.radiant){const p=emitterRadiant(em);body='<div class="plan-emit"><div class="plan-emit-head"><b>'+esc(p.label)+'</b></div><div class="rating-form">'+[['cover_r','Cover R',p.cover_r],['coverage','Heated share',p.coverage],['max_floor_f','Surface limit, °F',p.max_floor_f]].map(([f,l,v])=>'<label class="house-field"><span>'+esc(l)+'</span><input type="number" step="any" min="0" data-radiant="'+esc(f)+'" value="'+esc(v)+'"></label>').join('')+'</div></div>'}
  else if(editing){body=emitterDraft.units.map((u,i)=>{const key=em.id+'#'+(u.id||i),away=M.phase!==installedPhase()&&renoMoves[key]&&renoMoves[key]!==r.id?roomById(renoMoves[key],M.phase):null;

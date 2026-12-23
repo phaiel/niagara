@@ -88,7 +88,7 @@ def display_meshes(hm: G.HouseModel, phase: str, config_path=G.DEFAULT_PATH) -> 
     sun_left, sun_right, sun_depth = (v * G.M_PER_FT for v in (s.left_ft, s.right_ft, s.depth_ft))
     keyed: dict[str, list] = {}
     for prefix, kind in DISPLAY_NODES:
-        for mesh in b.node_meshes(prefix):
+        for mesh in _cut_roof(hm, b.node_meshes(prefix)) if kind == "roof" else b.node_meshes(prefix):
             tri, centres, normals = mesh.triangles, mesh.triangles_center, mesh.face_normals
             opening = _opening_at(b.openings, centres, normals, GLASS_DEPTH_M) if kind in ("glass", "door") else [None] * len(tri)
             for i in range(len(tri)):
@@ -107,10 +107,22 @@ def display_meshes(hm: G.HouseModel, phase: str, config_path=G.DEFAULT_PATH) -> 
                     key = f"{'window' if o.kind == 'window' else 'door'}:{o.name}" if o else "context"
                 elif kind == "foundation":
                     key = "basement_above" if c[2] < -sun_depth else "context"
+                elif kind == "roof":
+                    key = "roof:" + next((a.id for a in hm.attic.space if -c[2] / G.M_PER_FT < a.d_ft[1]), hm.attic.space[-1].id)
                 else:
                     key = kind
                 keyed.setdefault(key, []).append(tri[i])
     return {k: _cm(v) for k, v in keyed.items()}
+
+
+def _cut_roof(hm: G.HouseModel, meshes: list) -> list:
+    """The roof in pieces that each lie over one attic space."""
+    from trimesh.intersections import slice_mesh_plane
+    for line in (a.d_ft[1] for a in hm.attic.space[:-1]):
+        at = [0.0, 0.0, -line * G.M_PER_FT]
+        halves = [slice_mesh_plane(m, normal, at) for m in meshes for normal in ([0.0, 0.0, 1.0], [0.0, 0.0, -1.0])]
+        meshes = [m for m in halves if len(m.faces)]
+    return meshes
 
 
 def wall_strips(hm: G.HouseModel, phase: str, meshes: dict, config_path=G.DEFAULT_PATH) -> list[list]:
@@ -222,7 +234,8 @@ def house_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH, plan_path=RP.DE
 
 
 # ---------------------------------------------------------------------------------------------- envelope
-def element_key(c: G.Component) -> str:
+def element_key(c: G.Component, roofs: dict[str, str] | None = None) -> str:
+    """roofs: the name of each attic cover → the space it is under, for the piece of roof that shows it."""
     head, _, tail = c.name.partition(", ") if ", " in c.name else c.name.partition(": ")
     if head == "Masonry wall":
         return f"masonry:{c.side}"
@@ -232,8 +245,10 @@ def element_key(c: G.Component) -> str:
         return f"window:{tail}"
     if head == "door":
         return f"door:{tail}"
+    if head in ("ceilings", "knee walls"):
+        return f"{'roof' if head == 'ceilings' else 'knee_walls'}:{(roofs or {}).get(tail, tail)}"
     return {"basement walls above grade": "basement_above", "basement walls below grade": "basement_below",
-            "basement floor": "basement_floor", "ceilings": "roof"}.get(c.name, c.name.replace(" ", "_"))
+            "basement floor": "basement_floor"}.get(c.name, c.name.replace(" ", "_"))
 
 
 def group_of(c: G.Component) -> str:
@@ -247,7 +262,7 @@ def group_of(c: G.Component) -> str:
         return "basement_walls"
     if c.name == "basement floor":
         return "basement_floor"
-    if c.name in ("ceilings", "knee walls"):
+    if c.name.startswith(("ceilings", "knee walls")):
         return "ceilings"
     if c.name == "air leakage":
         return "air"
@@ -258,6 +273,7 @@ def envelope_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH) -> dict:
     unknowns = {name: list(getattr(hm.unknowns, name)) for name in hm.scenario.model_dump()}
     base = hm.scenario.model_dump()
     phases = {}
+    roofs = {a.name: a.id for a in hm.attic.space} | {p.name: p.space for p in hm.attic.patch}
     for phase in hm.phase.compare:
         parts = lambda **o: {c.name: c for c in G.components(hm, phase, config_path, **o)}
         base_parts = parts()
@@ -275,14 +291,13 @@ def envelope_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH) -> dict:
             for combo in itertools.product(*(unknowns[d] for d in depends[n])):
                 v = parts(**dict(zip(depends[n], combo)))[n]
                 values["|".join(combo)] = {k: _r(x) for k, x in dict(area_ft2=v.area_ft2, u=v.u, ua=v.ua, volume_ft3=v.volume_ft3).items() if x is not None or k in ("area_ft2", "u")}
-            elements.append(dict(key=element_key(c), name=n, group=group_of(c), boundary=c.boundary, depends=depends[n], values=values))
+            elements.append(dict(key=element_key(c, roofs), name=n, group=group_of(c), boundary=c.boundary, depends=depends[n], values=values))
         volume = G.house_volume(hm, phase, config_path)
-        top = G.attic(hm, phase, config_path)
         phases[phase] = dict(elements=elements, total=_r(G.heat_loss(list(base_parts.values()))["total"]), air={k: _r(v) if isinstance(v, float) else v for k, v in G.design_air(hm, phase, volume).items()},
-                             roof=dict(area_ft2=_r(top.roof_ft2), u=_r(top.roof_u)))
+                             roof={f"roof:{a.id}": dict(name=a.name, area_ft2=_r(a.roof_ft2), u=_r(a.roof_u)) for a in G.attics(hm, phase, config_path)})
     return dict(unknowns=unknowns, base=base, groups=GROUPS, phases=phases, installed=hm.phase.installed,
                 design=dict(indoor_f=hm.display.indoor_f, outdoor_f=hm.display.design_outdoor_f),
-                method=dict(walls="ASHRAE parallel path", ceilings="ASHRAE still-air films, attic by its option",
+                method=dict(walls="ASHRAE parallel path", ceilings="ASHRAE still-air films, each attic space as built",
                             air="blower door through ASHRAE's basic model, else assumed", sunroom="ISO 13789 adjustment factor b",
                             basement="ISO 13370 heated basement, steady state"))
 
@@ -304,7 +319,7 @@ def solar_snapshot(hm: G.HouseModel, weather: pd.DataFrame, config_path=G.DEFAUL
                   "with_neighbours": G.opaque_gains(hm, weather, phase, config_path, table=table)}
         felt = G.delayed(hm, opaque["with_neighbours"], phase, config_path)
         heated = G.house_solar(hm, cases["with_neighbours"], phase, config_path, felt)
-        area: dict[str, float] = {}
+        area = {f"roof:{a.id}": a.roof_ft2 for a in G.attics(hm, phase, config_path)}
         for f in G.faces(hm, phase, config_path).values():
             area[f.key] = area.get(f.key, 0.0) + f.area_ft2
         surfaces = {key: dict(area_ft2=_r(area[key]), kwh={k: _r(f[key].sum() * to_kwh) for k, f in opaque.items()}) for key in opaque["open_sky"]}

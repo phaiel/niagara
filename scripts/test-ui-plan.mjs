@@ -107,7 +107,7 @@ console.log(`PASS: ${checked} held temperatures balance with their neighbours; t
 const door = id =>
   html().match(new RegExp(`<g class="fp-doorway( closed)?" data-door="${id}"[^>]*aria-label="([^"]*)"`));
 assert.equal(door('living~laundry')[2], 'Door · Living, dining, kitchen · Laundry · Open');
-assert.equal(door('left_bed~hall2')[1], ' closed', 'bedrooms start closed');
+assert.equal(door('left_bed~hallway')[1], ' closed', 'bedrooms start closed');
 assert.ok(panel().includes('<h3>Doors</h3>') && panel().includes('data-door="living~laundry" aria-pressed="true"'));
 const was = settles(),
   press = (id, key) => {
@@ -142,16 +142,16 @@ assert.ok(
   'the house total',
 );
 const total = () => panel().match(/Whole house <small>[^<]*<\/small><\/h3><div class="plan-load"><b>([^<]*)/)[1];
-assert.equal(total(), '1,288');
+assert.equal(total(), '1,501');
 change({houseUnknown: 'basement_insulation'}, 'spray_foam_2in');
 assert.equal(total(), J(`fmt(houseCase('current').total,0)`), 'a what-if moves the envelope');
-assert.ok(total() < '1,1');
+assert.ok(total() < '1,3');
 change({houseUnknown: 'windows'}, 'double_low_e');
 assert.ok(parseInt(tile('left_bed').value.replace(',', '')) < loss.left_bed, 'and better windows move the rooms');
 await click('house-group:brick_walls');
 assert.ok(panel().includes('plan-group active" data-action="house-group:brick_walls"'));
 await click('house-reset');
-assert.equal(total(), '1,288');
+assert.equal(total(), '1,501');
 assert.ok(panel().includes('Simulated house'), 'learned rooms are labelled');
 reset(`planLayer='supply'`);
 assert.equal(tile('front_bed').value, btu(J(`heatSplit().bed1.btuh`)), "now: the meter's heat by room");
@@ -184,6 +184,8 @@ for (const t of [
   'Hudson Reed Regent',
   'Windows · S',
   'Learned',
+  'Above it',
+  'Foam-insulated roof',
 ])
   assert.ok(panel().includes(t), t);
 reset(`roomSel='hall2'`);

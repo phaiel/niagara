@@ -130,10 +130,14 @@ for (const phase of ['current', 'renovated']) {
   const rooms = J(`roomsInside('${phase}').map(r=>({id:r.id,...roomLoad(r,'${phase}')}))`),
     sum = f => rooms.reduce((a, r) => a + f(r), 0),
     value = key => J(`pickValue(houseElements('${key}','${phase}')[0])`),
-    parts = J(`envelopeParts('${phase}').map(p=>[p.key,p.ua])`).filter(p => p[0] !== 'knee_walls'),
+    parts = J(`envelopeParts('${phase}').map(p=>[p.key,p.ua])`).filter(p => !p[0].startsWith('knee_walls')),
     all = J(
       `hEnv().phases['${phase}'].elements.filter(e=>/^(masonry|wood|sunroom|window|door):/.test(e.key)).reduce((a,e)=>a+pickValue(e).ua,0)`,
     ),
+    under = kind =>
+      J(
+        `hEnv().phases['${phase}'].elements.filter(e=>e.name.startsWith('${kind}')).reduce((a,e)=>a+pickValue(e).ua,0)`,
+      ),
     walls = parts.reduce((a, p) => a + p[1], 0);
   assert.ok(
     walls <= all * 1.005 && walls >= 0.95 * all,
@@ -141,13 +145,13 @@ for (const phase of ['current', 'renovated']) {
   );
   near(
     sum(r => r.ceiling),
-    value('roof').ua,
+    under('ceilings'),
     0.05,
     phase + ': every ceiling under the attic',
   );
   near(
-    J(`envelopeParts('${phase}').filter(p=>p.key==='knee_walls').reduce((a,p)=>a+p.ua,0)`),
-    value('knee_walls').ua,
+    J(`envelopeParts('${phase}').filter(p=>p.key.startsWith('knee_walls')).reduce((a,p)=>a+p.ua,0)`),
+    under('knee walls'),
     0.05,
     phase + ': every knee wall',
   );
@@ -159,6 +163,14 @@ for (const phase of ['current', 'renovated']) {
     phase + ': the porch floor',
   );
 }
+{
+  const above = J(
+      `Object.fromEntries(roomsInside('current').map(r=>[r.id,Object.fromEntries(r.ceilings.map(c=>[c.cover,c.area_ft2]))]))`,
+    ),
+    perFt2 = id => J(`roomLoad(roomById('${id}'),'current').ceiling`) / J(`rectArea(roomById('${id}').rects_ft)`);
+  assert.ok(perFt2('bath2') > 10 * perFt2('front_bed'), 'a bare ceiling loses far more than a foam-insulated roof');
+  assert.ok(above.laundry['Vented attic, batts'] > 30 && !above.laundry['Vented attic'], 'the batts cover the laundry');
+}
 assert.equal(J(`roomLoad(roomById('hall1'),'current').ceiling`), 0, 'no ceiling loss under a heated floor');
 assert.ok(J(`roomLoad(roomById('living'),'current').ceiling`) > 0, 'but the living room reaches past the second floor');
 console.log('PASS: the rooms take the walls, windows, ceilings and air of the house above the basement');
@@ -167,22 +179,25 @@ console.log('PASS: the rooms take the walls, windows, ceilings and air of the ho
 reset();
 {
   const laundry = () => J("coldestDay('current',true).means.laundry"),
-    hall = () => J("coldestDay('current',true).means.hall2"),
+    hall = () => J("coldestDay('current',true).means.hallway"),
     set = (id, shut) => evalCode(`setDoor('current','${id}',${shut})`),
     [open, cold] = [laundry(), hall()];
   assert.deepEqual(J("closedIn('current')").sort(), [
-    'front_bed~hall2',
+    'front_bed~front_closet_n',
+    'front_bed~hallway',
+    'front_closet_s~front_bed',
     'hall1~rear',
-    'hall2~right_bed',
+    'hallway~right_bed',
     'left_bed~closet4',
-    'left_bed~hall2',
+    'left_bed~hallway',
     'living~closet1',
+    'rear_closet~rear',
   ]);
   set('living~laundry', true);
-  assert.ok(laundry() < open - 2, 'closing the dining room door costs the laundry several degrees');
+  assert.ok(laundry() < open - 0.5, 'closing the dining room door costs the laundry some heat');
   set('living~laundry', false);
   near(laundry(), open, 1e-6, 'and opening it brings them back');
-  set('left_bed~hall2', false);
+  set('left_bed~hallway', false);
   assert.ok(hall() > cold + 3, 'an open bedroom door warms the hall');
   assert.deepEqual(J("closedIn('renovated')").includes('left_bed~hall2'), true, 'the other house keeps its own doors');
 }
