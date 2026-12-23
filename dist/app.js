@@ -3,7 +3,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.quer
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=(n,extra='')=>'<svg class="icon '+esc(extra)+'" viewBox="0 0 24 24" aria-hidden="true">'+(icons[n]||icons.sensor)+'</svg>';
 const icons={
- logo:'<path d="M5 20V8.5a3.5 3.5 0 0 1 7 0v7a3.5 3.5 0 0 0 7 0V4"/>',sidebar:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/>',
+ logo:'<path fill="currentColor" stroke-width=".5" d="M8.35 21.27A7.6 7.6 0 0 1 4.4 14.6C4.4 11.82 6.22 10.13 8.35 8.21ZM13.6 22.03A7.6 7.6 0 0 1 10.2 21.98V6.49C11.48 5.23 12.72 3.75 13.6 1.8ZM15.45 21.37V5.91C17.22 8.4 19.6 10.95 19.6 14.6A7.6 7.6 0 0 1 15.45 21.37Z"/>',sidebar:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/>',
  overview:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  topology:'<rect x="2" y="9" width="5" height="6" rx="1"/><rect x="17" y="2" width="5" height="6" rx="1"/><rect x="17" y="16" width="5" height="6" rx="1"/><path d="M7 12h5V5h5M12 12v7h5"/>',
  equipment:'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h2M7 17h2M15 7h3M15 17h3"/>',

@@ -120,9 +120,10 @@ a:focus-visible {
   background: var(--fill-strong);
 }
 .side-house .icon {
-  width: 18px;
-  height: 18px;
-  stroke-width: 2.8;
+  width: 20px;
+  height: 20px;
+  margin: 0 -1px;
+  color: var(--heat);
 }
 .side-house select {
   font-weight: var(--w-strong);

@@ -32,7 +32,7 @@ ISA-101 leaves exact colors to each site. The hex values are ours.
 | Red | Fault, down |
 | Yellow | Sun |
 
-Controls have no hue, so a control can never be mistaken for a reading.
+Controls have no hue, so a control can never be mistaken for a reading. The logo is the one exception: it is always orange.
 
 ## State
 

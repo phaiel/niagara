@@ -9,7 +9,7 @@ your deployed branch. Every change is in `git log`; the original upload is the `
 - Pages are grouped in `NAV_GROUPS`: live (Home, System, History), design (Plan, Analytics), Settings. A planned house drops the live group.
 - At 1100 px and under, the pages are a tab bar at the bottom. That is now the one breakpoint between wide and narrow, for the shell and the floor plans.
 - It folds to icons with the button at the top or Ctrl/Cmd+B. The browser remembers the choice, and the house and data-source pickers stay under their icons.
-- New logo: one pipe folded into an N, also the browser tab icon (`dist/icon.svg`). The tab title is Niagara.
+- New logo: a drop that leans into a flame, sliced into the bars of a chart. It is also the browser tab icon (`dist/icon.svg`). The tab title is Niagara.
 - Every icon in the sidebar shares one left edge and every label another. New icons for Plan, Analytics and Settings.
 - The schematic fits the narrower page, with larger text.
 
