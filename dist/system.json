@@ -3274,7 +3274,7 @@
   ],
   "views": [
     {
-      "id": "overview",
+      "id": "system",
       "summary": [
         {
           "kind": "device",
@@ -3290,17 +3290,6 @@
             {
               "label": "Modulation",
               "signal": "boiler.modulation",
-              "display": "progress",
-              "precision": 1
-            },
-            {
-              "label": "Common supply",
-              "signal": "boiler.api_supply",
-              "precision": 1
-            },
-            {
-              "label": "Boiler return",
-              "signal": "boiler.return",
               "precision": 1
             },
             {
@@ -3313,60 +3302,79 @@
               "signal": "boiler.starts",
               "precision": 0,
               "unit": ""
+            },
+            {
+              "label": "Outside",
+              "signal": "weather.outdoor",
+              "precision": 0,
+              "unit": "°",
+              "asset_id": "weather"
             }
-          ],
-          "secondary": {
-            "asset_id": "weather",
-            "label": "Outdoor temperature",
-            "signal": "weather.outdoor"
-          }
-        },
-        {
-          "kind": "allocation",
-          "label": "Heat delivery",
-          "signal": "system.btu",
-          "collection": "circuits",
-          "role": "btu"
-        },
-        {
-          "kind": "demand",
-          "label": "Heat demand",
-          "collection": "zones",
-          "role": "call"
+          ]
         }
       ],
       "table": {
-        "label": "Distribution",
+        "label": "Circuits",
         "collection": "circuits",
         "columns": [
           {
-            "label": "Supply",
-            "role": "supply",
-            "precision": 1,
-            "color": "heat-color"
-          },
-          {
-            "label": "Return",
-            "role": "return",
-            "precision": 1,
-            "color": "return-color"
+            "label": "Heat",
+            "role": "btu",
+            "round": 10,
+            "unit": "Btu/h"
           },
           {
             "label": "ΔT",
             "role": "delta",
-            "precision": 1
+            "precision": 1,
+            "unit": "°"
           },
           {
-            "label": "Flow",
-            "role": "flow",
-            "precision": 2
-          },
-          {
-            "label": "Demand",
+            "label": "Calls",
             "role": "demand"
           }
         ]
       },
+      "faults": {
+        "boiler": {
+          "asset_id": "boiler",
+          "roles": [
+            "fault_code",
+            "error_code"
+          ],
+          "label": "Boiler fault"
+        },
+        "collector": {
+          "source_id": "viessmann",
+          "label": "Collector offline",
+          "unauthorized_label": "Collector not authorized"
+        },
+        "outdoor": {
+          "role": "outdoor_temperature",
+          "stale_after_seconds": 900,
+          "label": "Outdoor sensor stale"
+        },
+        "gateway": {
+          "asset_id": "rs485",
+          "source_id": "mqtt",
+          "stale_after_seconds": 300,
+          "label": "Gateway offline"
+        },
+        "meters": {
+          "kind": "flow_meter",
+          "role": "flow",
+          "label": "No reading"
+        }
+      },
+      "recent_events": 5
+    },
+    {
+      "id": "history",
+      "interval_profile": "burner",
+      "window_hours": 168,
+      "cycle_rows": 30,
+      "hours_signal": "boiler.hours",
+      "gas_signal": "boiler.gas_day",
       "grafana_panels": [
         {
           "panel_id": 1,
@@ -3383,15 +3391,7 @@
           "signal_ids": [
             "boiler.modulation"
           ]
-        }
-      ]
-    },
-    {
-      "id": "analytics",
-      "interval_profile": "burner",
-      "hours_signal": "boiler.hours",
-      "gas_signal": "boiler.gas_day",
-      "grafana_panels": [
+        },
         {
           "panel_id": 5,
           "title": "Burner sample duty",
@@ -3746,7 +3746,8 @@
           "x": 213,
           "y": 311,
           "signal": "boiler.supply",
-          "color": "supply"
+          "color": "supply",
+          "fallback": "boiler.api_supply"
         },
         {
           "x": 183,
