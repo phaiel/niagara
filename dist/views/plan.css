@@ -18,7 +18,8 @@
 .plan-panel{border-left:1px solid var(--hair);overflow-y:auto;min-height:0;background:var(--paper)}
 
 /* scenario bar */
-.plan-bar{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;min-height:44px}
+.plan-bar{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;min-height:44px}
+.plan-bar .seg button{padding:5px 8px}
 .plan-badge{border:1.5px dashed var(--plan-frame);border-radius:var(--r-sm);padding:3px 9px;font-weight:600;font-size:13px;color:var(--ink)}
 .plan-field{display:flex;flex-direction:column;justify-content:center;gap:1px;white-space:nowrap}
 .plan-field>span{font-size:11px;color:var(--quiet);line-height:13px}
@@ -29,9 +30,10 @@
 .plan-nudge{width:22px;height:24px;border-radius:var(--r-sm);display:grid;place-items:center;color:var(--text-2)}
 .plan-nudge:hover:not(:disabled){background:var(--chrome);color:var(--accent)}.plan-nudge .icon{width:14px;height:14px}
 .plan-supply-value{display:flex;align-items:center;font-weight:600;color:var(--ink);font-size:15px}
-.plan-supply-value input{width:2.7em;border:1px solid var(--hair-strong);border-radius:var(--r-sm);padding:1px 3px;text-align:right;font-weight:600;font-size:15px;color:var(--ink);background:var(--paper);-moz-appearance:textfield;appearance:textfield}
+.plan-supply-value input{width:2.5em;border:1px solid var(--hair-strong);border-radius:var(--r-sm);padding:1px 3px;text-align:right;font-weight:600;font-size:15px;color:var(--ink);background:var(--paper);-moz-appearance:textfield;appearance:textfield}
 .plan-supply-value input::-webkit-inner-spin-button,.plan-supply-value input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.plan-lowest{margin-left:auto}
+.plan-circuit{display:flex;align-items:center;gap:10px;padding-left:10px;border-left:1px solid var(--hair)}
+.plan-lowest>div{gap:6px}
 .plan-use{font-size:12px;font-weight:600;color:var(--accent);border:1px solid var(--hair-strong);border-radius:var(--r-sm);padding:1px 9px;min-height:22px}
 .plan-use:hover:not(:disabled){border-color:var(--accent);background:var(--tint)}
 .plan-room-link{padding:0;color:var(--accent);font-size:13px;text-align:left}.plan-room-link:hover{text-decoration:underline}

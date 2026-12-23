@@ -61,18 +61,22 @@ let opts;evalCode(`roomSel='living';{const f=FloorPlan.svg;FloorPlan.svg=(p,o)=>
 opts=J(`{phase:lastPlanOpts.p,dashed:lastPlanOpts.o.dashed,sel:lastPlanOpts.o.selectedId,tiles:lastPlanOpts.tiles}`);
 assert.equal(opts.phase,'renovated');assert.equal(opts.dashed,true,'the plan frame is dashed');assert.equal(opts.sel,'living');
 assert.deepEqual([opts.tiles.living.fill,opts.tiles.living.value,opts.tiles.living.label],['below1','65°','Short'],'one cool tile: living room, 65°');
-assert.deepEqual([opts.tiles.entry.fill,opts.tiles.entry.value,opts.tiles.entry.label],['none','','No heat'],'the entry reads No heat');
+assert.deepEqual([opts.tiles.entry.fill,opts.tiles.entry.value,opts.tiles.entry.label,opts.tiles.entry.outline],['none','','No heat','cool'],'the entry reads No heat, outlined cool');
+assert.deepEqual(Object.keys(opts.tiles).filter(id=>opts.tiles[id].outline),['entry'],'only No-heat tiles carry an outline');
 assert.ok(page().includes('.plan-stage [data-room="entry"]{stroke:var(--plan-noheat)'),'and is outlined');
 for(const id of ['tv','laundry','primary_bed'])assert.deepEqual([opts.tiles[id].fill,opts.tiles[id].value],['none','68°'],id+' covered, neutral');
 for(const id of ['dining','rear','left_bed','right_bed'])assert.deepEqual([opts.tiles[id].fill,opts.tiles[id].value,opts.tiles[id].label],['none','','No size'],id+' quiet');
 const living=main().match(/<button class="([^"]*)" style="left:([\d.]+)%" data-plan-room="living"/),line=main().match(/data-plan-line="radiators"[^>]*style="left:([\d.]+)%"/);
 assert.ok(living[1].includes('short')&&living[1].includes('setter'),'the living-room dot is short and sets the supply');assert.ok(+living[2]>+line[1],'just right of the 160° line');
 assert.ok(main().includes('plan-dot-label short setter" style="left:'+living[2]+'%">Living room</span>'),'labelled with its name');
-assert.ok(/Lowest that works<\/span><div><b>166°<\/b><button class="plan-room-link" data-plan-room="living">Living room<\/button>/.test(main()),'scenario bar: lowest that works and the room that sets it');
+const lowest=k=>main().match(new RegExp('<div class="plan-circuit" data-circuit="'+k+'">[\\s\\S]*?<input[^>]*value="(\\d+)"[\\s\\S]*?<span>Lowest</span><div><b>([^<]*)</b>(?:<button class="plan-room-link" data-plan-room="([^"]*)">([^<]*)</button>)?')).slice(1);
+assert.deepEqual(lowest('radiators'),['160','166°','living','Living room'],'scenario bar: Radiators 160° · Lowest 166° Living room');
+assert.deepEqual(lowest('radiant'),['120','110°','bath1','First-floor bath'],'Floors 120° · Lowest 110° First-floor bath');
+assert.equal((main().match(/data-action="plan-use"/g)||[]).length,1,'one Use for both circuits');
 assert.ok(/<b class="short">65°<\/b>[\s\S]*<b>166°<\/b><small>water<\/small>/.test(panel()),'panel header: holds 65°, needs 166° water');
 assert.ok(panel().includes('3-column 26″ × 10')&&panel().includes('Old rule'),'radiator rows with sizes and the old rule');
 assert.ok(/To cover it[\s\S]*\+7 ft² EDR[\s\S]*≈ 3-column 26″ × 2/.test(panel()),'what covers the living room');
-console.log('PASS: worked example: living room holds 65° and needs 166° water, TV room covered, entry No heat, living-room dot just right of the 160° line');
+console.log('PASS: worked example: living room holds 65° and needs 166° water, TV room covered, entry No heat outlined cool, living-room dot just right of the 160° line; each circuit\'s lowest that works beside its supply');
 
 // ---- moved radiators are dashed; the frame is dashed; No heat is outlined, not red ----
 const movedRad=page().match(/<rect class="([^"]*)"[^>]*data-room="tv"/);assert.ok(movedRad&&movedRad[1].includes('moved'),'the moved radiator is marked on the plan');
@@ -108,7 +112,7 @@ reset(SIZES);evalCode(`VIEWS.plan.route('renovation/living');render()`);
 assert.deepEqual(J('[planScenario,roomSel,routeRest]'),['renovation','living','renovation/living']);
 evalCode(`planSelect('tv')`);assert.equal(evalCode('routeRest'),'renovation/tv');
 evalCode(`VIEWS.plan.route('today');render()`);assert.deepEqual(J('[planScenario,roomSel,routeRest]'),['today',null,'today']);
-evalCode(`VIEWS.plan.route('renovation/sunroom');render()`);assert.equal(evalCode('routeRest'),'renovation','a room the scenario lacks stays out of the address');assert.ok(panel().includes('<h2>Circuits</h2>'));
+evalCode(`VIEWS.plan.route('renovation/sunroom');render()`);assert.equal(evalCode('routeRest'),'renovation','a room the scenario lacks stays out of the address');assert.ok(panel().includes('<h2>House</h2>'));
 evalCode(`roomSel='living';page='home';render();page='plan';VIEWS.plan.route('');render()`);assert.deepEqual(J('[roomSel,routeRest]'),['living','renovation/living'],'switching pages keeps the selection');
 evalCode(`VIEWS.plan.keydown({key:'Escape',target:{closest(){return null},matches(){return false}},preventDefault(){}})`);assert.equal(evalCode('roomSel'),null,'Escape returns to the house');
 console.log('PASS: route round trip #plan/renovation/living, shared selection, Escape');
@@ -151,12 +155,15 @@ evalCode(`roomSel='entry';render()`);assert.ok(panel().includes('Move a radiator
 VIEWS_change(`{dataset:{planMoveHere:'entry'},value:'emit_bed1#r1'}`);assert.equal(evalCode(`renoMoves['emit_bed1#r1']`),'entry','the spare front-bedroom radiator moves to the entry');assert.notEqual(J(`planModel().rooms.find(r=>r.id==='entry').state`),'none');
 VIEWS_change(`{dataset:{planMoveHere:'living'},value:'emit_living#r3'}`);assert.equal(evalCode(`renoMoves['emit_living#r3']`),undefined,'moving a radiator back to its own room clears the move');
 evalCode(`planScenario='today';roomSel='living';render()`);assert.ok(!panel().includes('Move a radiator here'),'moves only after the renovation');
-evalCode(`roomSel=null;planScenario='renovation';render()`);for(const t of ['<h2>Circuits</h2>','Lowest that works','Set by'])assert.ok(panel().includes(t),'house panel shows '+t);
+evalCode(`setMove('emit_bed1#r1','');setMove('emit_living#r3','tv');roomSel=null;planScenario='renovation';render()`);assert.ok(panel().includes('<h2>House</h2>')&&panel().includes('data-move="emit_bed1#r1"')&&panel().includes('Reset moves'),'house panel after the renovation: spare radiators and Reset moves');
+for(const t of ['Lowest','Set by','Rooms'])assert.ok(!panel().includes(t),'the house panel leaves '+t+' to the bar');
+const barValues=[...main().matchAll(/<span>Lowest<\/span><div><b>([^<]*)<\/b>/g)].map(m=>m[1]);assert.equal(barValues.length,2);for(const v of barValues)assert.ok(!visible(panel()).some(t=>t.includes(v)),v+' appears once on screen');
+evalCode(`planScenario='today';render()`);assert.deepEqual(visible(panel()),['House'],'nothing else in Today\'s house');
 function VIEWS_change(target){evalCode(`VIEWS.plan.change({target:${target}})`)}
-console.log('PASS: room panel load parts and assumptions, size editing and saving through the existing flow, What-if moves, house panel');
+console.log('PASS: room panel load parts and assumptions, size editing and saving through the existing flow, What-if moves; the house panel holds only what the bar does not');
 
 // ---- Envelope tab: the House page's 3D heat-loss and sun views and their what-if assumptions ----
-evalCode(`planTab='envelope';houseLayer='rooms';render()`);
+evalCode(`planScenario='renovation';planTab='envelope';houseLayer='rooms';render()`);
 assert.equal(evalCode('houseLayer'),'loss');assert.equal(evalCode('housePhase'),'renovated');for(const t of ['id="houseCanvas"','data-action="house-view:iso"','id="houseCompass"','data-house-unknown="basement_insulation"','Brick walls','Air changes','Model'])assert.ok(page().includes(t),'envelope shows '+t);
 evalCode(`houseLayer='sun';render()`);assert.ok(panel().includes('Sun by facade')&&panel().includes('Into heated rooms'));
 evalCode(`selected='el:basement_above';render()`);assert.ok(panel().includes('Basement wall · above grade')&&panel().includes('U-value'));assert.equal(evalCode('selected'),'el:basement_above');

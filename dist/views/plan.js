@@ -33,8 +33,7 @@ function planRoom(c){const Tin=hEnv().design.indoor_f,held=planHeld(c),state=c.s
  const shown=held==null?null:held>=Tin?Math.round(Tin):Math.min(Math.ceil(Tin)-1,Math.round(held));
  return {c,room:c.room,id:c.room.id,state,held,shown,need:c.minSupply==null?null:c.minSupply===Infinity?Infinity:Math.ceil(c.minSupply)}}
 function planModel(phase=planPhase()){const ck=phaseChecks(phase),rooms=ck.checks.map(planRoom),heated=rooms.filter(r=>r.state!=='unheated'),by=s=>heated.filter(r=>r.state===s);
- const need=circuitNeeds(ck.checks),boiler=PLAN_CIRCUITS.map(k=>need[k]&&{k,...need[k]}).filter(Boolean).reduce((a,b)=>!a||b.minSupply>a.minSupply?b:a,null);
- return {phase,rooms,spare:ck.spare,heated,counts:{holds:by('holds'),short:by('short'),none:by('none'),unrated:by('unrated')},need,boiler}}
+ return {phase,rooms,spare:ck.spare,heated,counts:{holds:by('holds'),short:by('short'),none:by('none'),unrated:by('unrated')},need:circuitNeeds(ck.checks)}}
 // Supplies move in config steps within the config range; Use rounds the lowest that works up to the next step.
 function planSnap(v){const [lo,hi]=planRange(),s=planView().supply_step_f;return Math.min(hi,Math.max(lo,Math.round(v/s)*s))}
 function planUseValue(min){const [lo,hi]=planRange(),s=planView().supply_step_f;return Math.min(hi,Math.max(lo,Math.ceil(min/s)*s))}
@@ -54,16 +53,18 @@ function planTitle(r){const n=roomName(r.room);return r.state==='holds'||r.state
 function planTile(r){const Tin=hEnv().design.indoor_f,title=planTitle(r);
  if(r.state==='holds')return {fill:'none',value:r.shown+'°',label:'',title};
  if(r.state==='short')return {fill:Tin-r.held>=planView().short_strong_f?'below2':'below1',value:r.shown+'°',mark:'−'+(Math.round(Tin)-r.shown)+'°',label:'Short',title};
- if(r.state==='none'||r.state==='unrated')return {fill:'none',value:'',label:PLAN_STATES[r.state],title};
+ if(r.state==='none')return {fill:'none',value:'',label:PLAN_STATES.none,outline:'cool',title};
+ if(r.state==='unrated')return {fill:'none',value:'',label:PLAN_STATES.unrated,title};
  return {fill:'none',value:'',label:'',title}}
 function planCard(r){return '<b>'+esc(roomName(r.room))+'</b>'+(r.state==='holds'||r.state==='short'?'<span>Holds <em class="'+r.state+'">'+r.shown+'°</em></span><span>Needs '+planNeedText(r.need)+' water</span>':r.state==='unheated'?'':'<span>'+PLAN_STATES[r.state]+'</span>')}
 
-function planBar(M){const d=hEnv().design,sup=supplies(),[lo,hi]=planRange(),step=planView().supply_step_f,b=M.boiler;
+function planBar(M){const d=hEnv().design,sup=supplies(),[lo,hi]=planRange(),step=planView().supply_step_f;
  const field=(label,value,cls='')=>'<div class="plan-field '+cls+'"><span>'+label+'</span><div>'+value+'</div></div>';
- const ctl=k=>field(CIRCUIT_NAMES[k],'<button class="plan-nudge" data-action="plan-nudge:'+k+'" data-dir="-1" aria-label="'+CIRCUIT_NAMES[k]+' lower" '+(sup[k]<=lo?'disabled':'')+'>'+icon('minus')+'</button><label class="plan-supply-value"><input type="number" id="planSupply-'+k+'" data-plan-supply="'+k+'" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+sup[k]+'" aria-label="'+CIRCUIT_NAMES[k]+' supply, °F">°</label><button class="plan-nudge" data-action="plan-nudge:'+k+'" data-dir="1" aria-label="'+CIRCUIT_NAMES[k]+' higher" '+(sup[k]>=hi?'disabled':'')+'>'+icon('plus')+'</button>','plan-supply');
+ const circuit=k=>{const n=M.need[k];return '<div class="plan-circuit" data-circuit="'+k+'">'+
+  field(CIRCUIT_NAMES[k],'<button class="plan-nudge" data-action="plan-nudge:'+k+'" data-dir="-1" aria-label="'+CIRCUIT_NAMES[k]+' lower" '+(sup[k]<=lo?'disabled':'')+'>'+icon('minus')+'</button><label class="plan-supply-value"><input type="number" id="planSupply-'+k+'" data-plan-supply="'+k+'" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+sup[k]+'" aria-label="'+CIRCUIT_NAMES[k]+' supply, °F">°</label><button class="plan-nudge" data-action="plan-nudge:'+k+'" data-dir="1" aria-label="'+CIRCUIT_NAMES[k]+' higher" '+(sup[k]>=hi?'disabled':'')+'>'+icon('plus')+'</button>','plan-supply')+
+  field('Lowest','<b>'+(n?planNeedText(n.minSupply===Infinity?Infinity:Math.ceil(n.minSupply)):'–')+'</b>'+(n?'<button class="plan-room-link" data-plan-room="'+esc(n.room.id)+'">'+esc(roomName(n.room))+'</button>':''),'plan-lowest')+'</div>'};
  const use=PLAN_CIRCUITS.some(k=>M.need[k]&&M.need[k].minSupply!==Infinity);
- const lowest=field('Lowest that works','<b>'+(b?planNeedText(b.minSupply===Infinity?Infinity:Math.ceil(b.minSupply)):'–')+'</b>'+(b?'<button class="plan-room-link" data-plan-room="'+esc(b.room.id)+'">'+esc(roomName(b.room))+'</button>':'')+'<button class="plan-use" data-action="plan-use" '+(use?'':'disabled')+'>Use</button>','plan-lowest');
- return '<div class="plan-bar"><span class="plan-badge">Planning</span>'+field('Out','<b>'+fmt(d.outdoor_f,0)+' °F</b>')+field('In','<b>'+fmt(d.indoor_f,0)+'°</b>')+segment(PLAN_SCENARIOS,planScenario,'plan-scenario')+PLAN_CIRCUITS.map(ctl).join('')+lowest+'</div>'}
+ return '<div class="plan-bar"><span class="plan-badge">Planning</span>'+field('Out','<b>'+fmt(d.outdoor_f,0)+' °F</b>')+field('In','<b>'+fmt(d.indoor_f,0)+'°</b>')+segment(PLAN_SCENARIOS,planScenario,'plan-scenario')+PLAN_CIRCUITS.map(circuit).join('')+'<button class="plan-use" data-action="plan-use" '+(use?'':'disabled')+'>Use</button></div>'}
 function planStatus(M){const C=M.counts,Tin=fmt(hEnv().design.indoor_f,0);
  const f=(k,label,value)=>{const list=C[k];return '<button class="plan-stat '+k+(list.length?'':' zero')+'" data-action="plan-step:'+k+'" '+(list.length?'':'disabled')+'><span>'+label+'</span><b>'+value+'</b>'+(list.length?'<span class="plan-stat-names" role="tooltip">'+list.map(r=>'<i>'+esc(roomName(r.room))+'</i>').join('')+'</span>':'')+'</button>'};
  return '<div class="plan-status">'+f('holds','Rooms holding '+Tin+'°',C.holds.length+' / '+M.heated.length)+f('short','Short',C.short.length)+f('none','No heat',C.none.length)+f('unrated','No size',C.unrated.length)+segment(PLAN_TABS,planTab,'plan-tab')+'</div>'}
@@ -122,11 +123,12 @@ function planMoveHere(r,M){const others=M.rooms.filter(o=>o.id!==r.id).flatMap(o
  const moves=Object.keys(renoMoves).length;
  return '<section class="plan-sec"><h3>Move a radiator here <small class="plan-whatif">What-if</small></h3>'+(others.length?'<label class="house-field"><select data-plan-move-here="'+esc(r.id)+'" aria-label="Move a radiator here"><option value="">Radiator</option>'+others.map(o=>'<option value="'+esc(o.x.key)+'">'+esc(o.label)+'</option>').join('')+'</select></label>':'<div class="plan-empty">None</div>')+
   (moves?'<div class="plan-actions"><button class="btn" data-action="house-moves-reset">Reset moves <small>'+moves+'</small></button></div>':'')+'</section>'}
-function planHousePanel(M){const sec=k=>{const n=M.need[k],rs=M.rooms.filter(r=>r.c.circuit===k&&(r.c.radiant||r.c.rads.length)),unr=rs.filter(r=>r.state==='unrated').length;
-  return '<section class="plan-sec"><h3>'+CIRCUIT_NAMES[k]+'</h3>'+planRow('Lowest that works',n?planNeedText(n.minSupply===Infinity?Infinity:Math.ceil(n.minSupply)):'–')+(n?planRow('Set by','<button class="plan-room-link" data-plan-room="'+esc(n.room.id)+'">'+esc(roomName(n.room))+'</button>'):'')+planRow('Rooms',rs.length)+(unr?planRow('No size',unr):'')+'</section>'};
- const spare=M.phase!==installedPhase()&&M.spare.length?'<section class="plan-sec"><h3>Spare <small class="plan-whatif">What-if</small></h3>'+M.spare.map(x=>'<label class="house-field"><span>'+esc(zone(x.zone.id)?.name||x.zone.id)+' · '+(x.index+1)+'</span><select data-move="'+esc(x.key)+'"><option value="">Not used</option>'+phaseRooms(M.phase).filter(r=>r.heated!==false).map(r=>'<option value="'+esc(r.id)+'">'+esc(roomName(r))+'</option>').join('')+'</select></label>').join('')+'</section>':'';
- const moves=M.phase!==installedPhase()&&Object.keys(renoMoves).length?'<section class="plan-sec"><div class="plan-actions"><button class="btn" data-action="house-moves-reset">Reset moves <small>'+Object.keys(renoMoves).length+'</small></button></div></section>':'';
- return '<div class="plan-panel-head"><div><h2>Circuits</h2><span>'+esc(PLAN_SCENARIOS.find(s=>s[0]===planScenario)[1])+'</span></div></div>'+PLAN_CIRCUITS.map(sec).join('')+spare+moves}
+// Nothing selected: the house. The bar already carries each circuit's lowest that works, so the panel keeps only the
+// renovation's spare radiators and the What-if moves.
+function planHousePanel(M){const reno=M.phase!==installedPhase(),moves=Object.keys(renoMoves).length;
+ const spare=reno&&M.spare.length?'<section class="plan-sec"><h3>Spare <small class="plan-whatif">What-if</small></h3>'+M.spare.map(x=>'<label class="house-field"><span>'+esc(zone(x.zone.id)?.name||x.zone.id)+' · '+(x.index+1)+'</span><select data-move="'+esc(x.key)+'"><option value="">Not used</option>'+phaseRooms(M.phase).filter(r=>r.heated!==false).map(r=>'<option value="'+esc(r.id)+'">'+esc(roomName(r))+'</option>').join('')+'</select></label>').join('')+'</section>':'';
+ const reset=reno&&moves?'<section class="plan-sec"><div class="plan-actions"><button class="btn" data-action="house-moves-reset">Reset moves <small>'+moves+'</small></button></div></section>':'';
+ return '<div class="plan-panel-head"><div><h2>House</h2></div></div>'+spare+reset}
 
 // ---- Envelope tab: the House page's 3D heat-loss and sun views, with the what-if assumptions and sun by facade ----
 function planEnvStage(){return '<div class="plan-stage plan-env"><div id="houseCanvas" class="house-canvas" aria-label="3D model of the house"></div><div class="plan-env-bar">'+segment([['loss','Heat loss'],['sun','Sun']],houseLayer,'plan-env')+'</div>'+
