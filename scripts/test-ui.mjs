@@ -3,7 +3,7 @@ const content=readFileSync('dist/app.js','utf8').replace(/init\(\)\.catch\(e=>\{
 const root={innerHTML:''},overlay={innerHTML:''},klass={add(){},remove(){}};
 const toasts=[];const document={activeElement:null,querySelector(s){return s==='#app'?root:s==='#overlay'?overlay:s==='.app'?{classList:klass}:null},querySelectorAll(){return[]},addEventListener(){},getElementById(){return null},createElement(){return {remove(){},set innerHTML(v){toasts.push(v)}}},body:{append(){}}};
 const ctx=vm.createContext({document,window:{addEventListener(){}},location:{hash:'',origin:'https://example.com',search:''},localStorage:{getItem(){return null},setItem(){},removeItem(){}},URL,URLSearchParams,structuredClone,requestAnimationFrame(){},setTimeout(){},console});
-vm.runInContext(content,ctx);
+vm.runInContext(content,ctx);for(const f of [...readFileSync('dist/index.html','utf8').matchAll(/<script src="\.\/(views\/[^"]+\.js)"/g)].map(m=>'dist/'+m[1]))vm.runInContext(readFileSync(f,'utf8'),ctx,{filename:f});
 ctx.seed=JSON.parse(readFileSync('dist/system.json','utf8'));
 vm.runInContext('model=structuredClone(seed); defaultModel=structuredClone(seed)',ctx);
 function evalCode(s){return vm.runInContext(s,ctx)}
