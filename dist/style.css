@@ -98,12 +98,21 @@ a:focus-visible {
   text-overflow: ellipsis;
   background: transparent var(--chevron) no-repeat right 0 center;
 }
+/* The house and the button that folds the sidebar. */
+.side-top {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  margin-bottom: var(--s3);
+}
 .side-house {
+  position: relative;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--side-gap);
   height: 36px;
-  margin-bottom: var(--s3);
   padding: 0 var(--side-inset);
   border-radius: var(--r-md);
 }
@@ -113,7 +122,7 @@ a:focus-visible {
 .side-house .icon {
   width: 18px;
   height: 18px;
-  stroke-width: 2;
+  stroke-width: 2.8;
 }
 .side-house select {
   font-weight: var(--w-strong);
@@ -177,19 +186,32 @@ a:focus-visible {
 .side-source {
   display: flex;
   align-items: center;
-  gap: var(--side-gap);
+  gap: var(--s1);
   margin-top: var(--s2);
-  padding: var(--s2) 0 0 var(--side-inset);
+  padding-top: var(--s2);
   border-top: 1px solid var(--hair);
 }
-.side-source > .light,
-.side-source > .status-icon {
+.side-source > label {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--row);
+  display: flex;
+  align-items: center;
+  gap: var(--side-gap);
+  padding: 0 var(--side-inset);
+  border-radius: var(--r-md);
+}
+.side-source > label:hover {
+  background: var(--fill-strong);
+}
+.side-source .light {
   margin: 0 5px;
 }
-.side-source > .status-icon {
+.side-source .status-icon {
   margin: 0 2px;
 }
-.side-source > div {
+.side-mode {
   flex: 1;
   min-width: 0;
 }
@@ -1609,6 +1631,54 @@ button.row:hover {
 }
 
 /* ---- Smaller screens: the drawer overlays, then columns stack ---- */
+/* Folded: icons only, on the same centre line as when open. Each picker covers its icon, so a click still opens it. */
+@media (min-width: 1101px) {
+  .app {
+    transition: grid-template-columns 0.16s var(--ease);
+  }
+  .side-collapsed {
+    --side: 54px;
+  }
+  .side-collapsed .side-top,
+  .side-collapsed .side-source {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .side-collapsed .side-source {
+    flex-direction: column-reverse;
+  }
+  .side-collapsed .side-source > label,
+  .side-collapsed .side-house {
+    flex: none;
+  }
+  .side-collapsed .sidebar .icon-btn {
+    width: 100%;
+    height: var(--row);
+  }
+  .side-collapsed .sidebar select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+  .side-collapsed :is(.side-house, .side-source > label):focus-within {
+    box-shadow: var(--focus);
+  }
+  .side-collapsed :is(.nav-text, .source-state) {
+    display: none;
+  }
+  .side-collapsed .nav {
+    position: relative;
+  }
+  .side-collapsed .nav-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 16px;
+    padding: 2px 4px;
+  }
+}
 /* Narrow: the house and the data source on top, the pages in a tab bar at the bottom. */
 @media (max-width: 1100px) {
   .app,
@@ -1619,12 +1689,16 @@ button.row:hover {
   .sidebar {
     display: contents;
   }
-  .side-house {
+  .side-top {
     grid-area: 1 / 1;
     align-self: center;
     justify-self: start;
+    min-width: 0;
     max-width: 100%;
     margin: 0 0 0 var(--s2);
+  }
+  .side-toggle {
+    display: none;
   }
   .side-house select,
   .side-source select {
@@ -1638,8 +1712,8 @@ button.row:hover {
     padding: 0 var(--s2) 0 0;
     border: 0;
   }
-  .side-source > .light,
-  .side-source > .status-icon {
+  .side-source .light,
+  .side-source .status-icon {
     margin: 0;
   }
   .source-state {

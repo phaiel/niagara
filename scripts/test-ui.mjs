@@ -27,6 +27,10 @@ for(const m of ['demo','snapshot','local']){evalCode(`mode=${JSON.stringify(m)};
 evalCode(`houseId='niagara-renovation';mode='demo'`);for(const p of ['home','system','history']){const html=show(p);assert.equal(evalCode('page'),'plan',p+' on a planned house');assert.deepEqual(railOf(html),[['plan','Plan'],['analytics','Analytics'],['settings','Settings']])}
 {const html=show('plan');assert.match(html,/<select id="houseSelect"[^>]*>.*<option value="niagara-renovation" selected>Niagara renovation<\/option>/,'the sidebar names the selected house');assert.equal(evalCode('curHouse().phase'),'renovated')}
 evalCode(`houseId='niagara'`);assert.equal(evalCode('curHouse().live'),true);
+assert.ok(!show('home').includes('side-collapsed'),'the sidebar starts open');
+evalCode('toggleSidebar()');assert.equal(evalCode(`localStorage.getItem('niagara-sidebar')`),'collapsed');
+{const html=show('home');assert.match(html,/class="app side-collapsed"/,'a new render keeps it folded');assert.match(html,/side-toggle"[^>]*aria-label="Expand sidebar" aria-expanded="false"/);for(const id of ['houseSelect','modeSelect'])assert.ok(html.includes('id="'+id+'"'),id+' is still there when folded')}
+evalCode('toggleSidebar()');assert.equal(evalCode(`localStorage.getItem('niagara-sidebar')`),'open');
 console.log('PASS: rail of six labelled destinations in every data mode, Home by default, old House and Rooms hashes land on Plan and Home; a planned house shows Analytics, Plan and Settings');
 
 // 2. Old hashes redirect to where their content went, with the matching System sub-view; unknown pages go Home.

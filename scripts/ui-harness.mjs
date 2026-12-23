@@ -7,9 +7,9 @@ export const appScripts=()=>[...readFileSync('dist/index.html','utf8').matchAll(
 // The signal an asset reports in a role, for tests that must not name signal IDs.
 export const SIGNAL_FOR='var signalFor=(assetId,role)=>model.signals.find(s=>s.asset_id===assetId&&s.meta?.role===role)?.id??null';
 export function loadApp(){
- const root={innerHTML:''},overlay={innerHTML:''},klass={add(){},remove(){}},toasts=[];
+ const root={innerHTML:''},overlay={innerHTML:''},klass={add(){},remove(){},toggle(){}},toasts=[];
  const document={activeElement:null,querySelector(s){return s==='#app'?root:s==='#overlay'?overlay:s==='.app'?{classList:klass}:null},querySelectorAll(){return[]},addEventListener(){},getElementById(){return null},createElement(){return {remove(){},set innerHTML(v){toasts.push(v)}}},body:{append(){}}};
- const store={};const ctx=vm.createContext({document,window:{addEventListener(){}},location:{hash:'',origin:'https://example.com',search:''},localStorage:{getItem(k){return k in store?store[k]:null},setItem(k,v){store[k]=String(v)},removeItem(k){delete store[k]}},URL,URLSearchParams,structuredClone,requestAnimationFrame(){},setTimeout(){},console});
+ const store={};const ctx=vm.createContext({document,window:{addEventListener(){},dispatchEvent(){}},Event,location:{hash:'',origin:'https://example.com',search:''},localStorage:{getItem(k){return k in store?store[k]:null},setItem(k,v){store[k]=String(v)},removeItem(k){delete store[k]}},URL,URLSearchParams,structuredClone,requestAnimationFrame(){},setTimeout(){},console});
  for(const {filename,code} of appScripts())vm.runInContext(code,ctx,{filename});
  const evalCode=s=>vm.runInContext(s,ctx);evalCode(SIGNAL_FOR);
  const seed=JSON.parse(readFileSync('dist/system.json','utf8'));ctx.seed=seed;evalCode('model=structuredClone(seed); defaultModel=structuredClone(seed); rebuildStores()');
