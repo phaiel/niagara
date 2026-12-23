@@ -22,7 +22,7 @@
    Layout grammar, controls and density follow the UniFi OS catalog (icon rail, filter sidebar with
    counts, dense hairline tables, right drawer with icon tabs, flat surfaces, floating canvas tools).
    Colour stays Niagara: teal accent, warm supply, blue return. Tokens below; components reference them. */
-:root{--header:52px;--rail:56px;--inspector:380px;--chrome:#f1f4f5;--hair:#e4e8eb;--hair-strong:#d3dade;--text-2:#6f7c85;--r-sm:4px;--r-md:6px;--r-lg:8px;--r-modal:16px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--ease:cubic-bezier(.4,0,.2,1);--focus:0 0 0 2px var(--accent);font-variant-numeric:tabular-nums slashed-zero}
+:root{--header:52px;--rail:72px;--inspector:400px;--fault:#c4453a;--fault-tint:#fbeceb;--heat:#b4643a;--heat-tint:#f6e4d9;--chrome:#f1f4f5;--hair:#e4e8eb;--hair-strong:#d3dade;--text-2:#6f7c85;--r-sm:4px;--r-md:6px;--r-lg:8px;--r-modal:16px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--ease:cubic-bezier(.4,0,.2,1);--focus:0 0 0 2px var(--accent);font-variant-numeric:tabular-nums slashed-zero}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-sm)}
 
@@ -37,15 +37,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 .mode-control{border:0;background:var(--paper);border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--hair)}
 .header-icon{border-radius:var(--r-sm)}.header-icon:hover{background:var(--paper)}
 
-/* Icon rail: icons only, active icon in the accent, names in tooltips. */
-.sidebar{background:var(--chrome);padding:var(--s3) 8px;align-items:center}
+/* Rail: five destinations, each icon with its label under it; the active one in the accent. A fault count sits on System. */
+.sidebar{background:var(--chrome);padding:var(--s3) 6px;align-items:center}
 .rail-main,.rail-bottom{align-items:center;gap:var(--s1)}
-.nav{width:40px;min-height:40px;height:40px;border-radius:var(--r-md);gap:0;color:#7d8a93}
+.nav{width:60px;min-height:54px;height:auto;padding:7px 0 6px;border-radius:var(--r-md);gap:4px;color:#6f7c85;position:relative}
 .nav>.icon{width:21px;height:21px;stroke-width:1.5}
 .nav:hover{background:var(--paper);color:var(--accent)}
-.nav.active{background:transparent;color:var(--accent);font-weight:400}
+.nav.active{background:var(--paper);color:var(--accent);font-weight:600;box-shadow:inset 0 0 0 1px var(--hair)}
 .nav.active:before{display:none}
-.nav-text{display:none}
+.nav-text{display:block;font-size:11px;line-height:1.1;letter-spacing:.1px}
+.rail-badge{position:absolute;top:3px;left:calc(50% + 5px);display:flex;align-items:center;gap:1px;background:var(--fault);color:#fff;border-radius:999px;font-size:10.5px;font-weight:700;line-height:1;padding:2px 5px 2px 3px;box-shadow:0 0 0 2px var(--chrome)}
+.rail-badge .icon{width:11px;height:11px;stroke-width:2.4}
 
 /* Surfaces: flat, hairline, 8px radius, no shadow. */
 .surface{border-color:var(--hair);border-radius:var(--r-lg);box-shadow:none}
@@ -120,7 +122,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 .toast{background:#1f2d34;border-radius:var(--r-md)}
 
 /* Responsive: the drawer overlays first, then the filter sidebar collapses, then the rail hides. */
-@media(max-width:720px){:root{--rail:48px}.site-switch{padding:0 var(--s2)}.site-switch b{display:none}.app-tab{padding:0 var(--s3)}.wordmark-quiet{display:none}.nav{width:36px;height:36px;min-height:36px}}
+@media(max-width:720px){:root{--rail:56px}.site-switch{padding:0 var(--s2)}.site-switch b{display:none}.app-tab{padding:0 var(--s3)}.wordmark-quiet{display:none}.nav{width:48px;min-height:46px}.nav-text{font-size:10px}}
 
 /* ===== House: the envelope model in 3D, what-if controls, sun by facade and learned rooms ==================
    UniFi's Wi-Fi map grammar: one canvas with floating legend and view tools, a properties column on the right,
@@ -321,3 +323,81 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 .house-legend .legend-keys i.loop{height:10px;border:1px solid #b7c1c8;background:repeating-linear-gradient(45deg,#8a9aa5 0 1px,#fff 1px 4px)}
 
 .house-emitters .table td{height:auto;padding-top:9px;padding-bottom:9px}.house-emitters .table td small{font-size:12px}
+
+/* ===== Shell redesign: System, History and Settings =================================================================
+   Colour roles from docs/design-reasoning.md: greys for structure and normal states, one red for faults (always with an
+   icon and a label), muted terracotta for heat flowing, the accent for selection. */
+.dot.ink{background:#4b5a63}
+.inline-state.on{color:var(--ink)}
+.fault-text{display:inline-flex;align-items:center;gap:6px;color:var(--fault);font-weight:600;min-width:0}
+.fault-text .icon{width:15px;height:15px;stroke-width:2}
+.fault-text small{color:var(--text-2);font-weight:400;font-size:12px;margin-left:2px;white-space:nowrap}
+.fault-icon{color:var(--fault)}
+.page-bar{display:flex;align-items:center;gap:var(--s4);min-height:48px;padding:0 var(--s4);border-bottom:1px solid var(--hair);background:var(--paper)}
+.page-bar h1{font-size:18px;font-weight:700;margin:0;letter-spacing:-.2px}
+.tabs{display:flex;gap:var(--s1);align-self:stretch}
+.tabs button{padding:0 var(--s3);font-size:14px;color:var(--text-2);position:relative}
+.tabs button:hover{color:var(--accent)}
+.tabs button.active{color:var(--ink);font-weight:600}
+.tabs button.active:after{content:'';position:absolute;left:var(--s2);right:var(--s2);bottom:-1px;height:2px;background:var(--accent);border-radius:2px 2px 0 0}
+/* System: the schematic is the figure; boiler, circuits and layers sit to its left in reading order. */
+.content.page-system{height:100%}
+.system-page{display:flex;flex-direction:column;height:100%;min-height:0}
+.system-body{flex:1;min-height:0}
+.system-body>.workspace-split{height:100%}
+.system-map{display:grid;grid-template-columns:296px minmax(0,1fr);height:100%;min-height:0}
+.system-side{overflow:auto;border-right:1px solid var(--hair);background:var(--paper);padding:var(--s3);display:flex;flex-direction:column;gap:var(--s3)}
+.system-card{border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--paper);min-width:0}
+.system-card>h3{margin:0;padding:var(--s3) var(--s3) var(--s2);font-size:13px;font-weight:700;color:var(--ink)}
+.system-card .device-title{padding:var(--s3);gap:10px}
+.system-card .device-title h2{font-size:15px;margin:0 0 1px}
+.system-card .system-data{padding:0 var(--s3) var(--s2)}
+.system-card .line-item{padding:6px 0;font-size:13px;width:100%;text-align:left}
+.system-card button.line-item:hover>span{color:var(--accent)}
+.system-card .line-item>strong{color:var(--ink);font-weight:500}
+.circuit-table{width:100%}
+.table.circuit-table th,.table.circuit-table td{padding-left:6px;padding-right:6px}
+.line-item>.fault-text{color:var(--fault)}
+.circuit-table th{position:static;background:var(--paper);font-size:12px;padding:2px 6px 6px;text-align:right;font-weight:600;color:var(--text-2)}
+.circuit-table th small{font-weight:400;font-size:11px}
+.circuit-table td{text-align:right;color:var(--ink);padding:7px 6px;height:auto;font-size:13px}
+.circuit-table th:first-child,.circuit-table td:first-child{padding-left:var(--s3)}.circuit-table th:last-child,.circuit-table td:last-child{padding-right:var(--s3)}
+.circuit-table th:first-child,.circuit-table td:first-child{text-align:left}
+.circuit-table td b{font-weight:500}
+.fault-card{border-color:#ecc3bf;background:var(--fault-tint)}
+.fault-card>h3{color:var(--fault)}
+.fault-row{display:flex;width:100%;padding:6px var(--s3);text-align:left;font-size:13px}
+.fault-row:last-child{padding-bottom:var(--s3)}
+.fault-row:hover{background:#f7dedb}
+.map-layers{padding-bottom:var(--s2)}
+.map-layers .filter-option{padding:0 var(--s3);min-height:30px;font-size:13px}
+.map-layers .link-button{display:flex;align-items:center;gap:6px;margin:6px var(--s3) 4px}
+.map-key{display:flex;gap:var(--s4);flex-wrap:wrap;padding:6px var(--s3) 4px;font-size:12px;color:var(--text-2)}
+.map-key span{display:flex;align-items:center;gap:6px}
+.key-sensor{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--warm);font-style:normal;font-size:8px;font-weight:700;color:#677e89;display:grid;place-items:center}
+.edge-mark.none{background:none}
+.system-map .map-viewport{padding:var(--s2) var(--s3) var(--s6)}
+.map-heat{fill:var(--heat)}
+.map-call{fill:#3d4b54}
+.map-valve.proven{fill:var(--heat-tint);stroke:var(--heat)}
+.diagram-node.hot .map-glyph{stroke:var(--heat)}
+.diagram-node.hot .map-floor{fill:var(--heat-tint);stroke:var(--heat)}
+.diagram-node.fault .map-device,.diagram-node.fault .map-boiler,.diagram-node.fault .map-sep,.diagram-node.fault .map-control-device{stroke:var(--fault);stroke-width:2}
+.map-fault circle{fill:var(--fault)}
+.map-fault path{stroke:#fff;stroke-width:2;stroke-linecap:round;fill:none}
+.branch-grid button.proven{background:var(--heat-tint);border-color:#e3bfa8;color:var(--heat)}
+/* History: burner cycles, then Grafana panels when configured. */
+.content.page-history{height:auto;min-height:100%;background:var(--chrome)}
+.history-page{display:flex;flex-direction:column;gap:var(--s4);padding:0 0 var(--s4)}
+.history-page>.surface,.history-page>.grafana-toolbar,.history-page>.grafana-panels{margin:0 var(--s4)}
+.history-page .trend-metrics{border:0;border-top:1px solid var(--hair);border-radius:0;margin:0}
+.history-page .trend-metrics+.table-wrap,.history-page .trend-metrics+.empty{border-top:1px solid var(--hair)}
+.grafana-toolbar h3{margin:0}
+/* Settings: data sources, then Grafana and the model export. */
+.source-nav .section-rule{margin:var(--s2) 4px}
+.source-nav-item .fault-icon{width:15px;height:15px}
+.copy-field input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+.copy-field:focus-within{border-color:var(--accent)}
+.source-error{color:var(--fault);background:var(--fault-tint);border-color:#ecc3bf}
+.inventory-toolbar .fault-text{font-size:13px}
+@media(max-width:1000px){.system-map{grid-template-columns:1fr;grid-template-rows:auto minmax(440px,1fr);height:auto;min-height:100%}.content.page-system{height:auto;min-height:100%}.system-side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--hair)}.system-side>.system-card{flex:0 0 272px}.tabs button{padding:0 var(--s2)}}
