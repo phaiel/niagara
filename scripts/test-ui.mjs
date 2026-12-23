@@ -7,25 +7,25 @@ const LIVE0='live={backend:"hosted-sqlite",collector:{connected:false,polls:0,sa
 const texts=html=>[...html.matchAll(/>([^<]+)</g)].map(m=>m[1]).concat([...html.matchAll(/\b(?:title|aria-label|placeholder)="([^"]*)"/g)].map(m=>m[1])).map(t=>t.replace(/&#39;/g,"'").replace(/&[a-z]+;/g,' ').trim()).filter(Boolean);
 function noSentences(html,where){for(const t of texts(html)){assert.ok(!/\.$/.test(t),where+' ends a sentence: '+t);assert.ok(!/[a-z]\. +[A-Z]/.test(t),where+' has a sentence break: '+t)}
  for(const old of ['Not connected','Grafana · stored observations','Layer visibility','Selection focus','not as-built verified','leave blank','Check the redirect URI','Validated','Observed burner intervals','Lifetime average','Burns under','Open in Grafana','Hydronics overview','System map','House model ·'])assert.ok(!html.includes(old),where+' still says '+old)}
-const railOf=html=>[...html.matchAll(/data-nav="([a-z]+)"[^>]*>(?:(?!<\/button>).)*?<span class="nav-text">([^<]+)<\/span>/g)].filter(m=>!m[0].includes('app-tab')).map(m=>[m[1],m[2]]);
+const railOf=html=>[...html.matchAll(/data-nav="([a-z]+)"[^>]*>(?:(?!<\/button>).)*?<span class="nav-text">([^<]+)<\/span>/g)].map(m=>[m[1],m[2]]);
 // Home and Plan read the house snapshot; the tests hand it over as loaded so no fetch starts.
 const show=(p,extra='')=>{evalCode(`page=${JSON.stringify(p)};routeRest='';selected=null;houseFor=mode;routePage();${extra};render()`);return root.innerHTML};
 
 {
-// 1. The rail: six labelled destinations in every data mode; Home is the default and the app tab goes there; the old
+// 1. The rail: six labelled destinations in every data mode; Home is the default; the old
 //    House and Rooms hashes land on Plan and Home.
 assert.equal(loadApp().evalCode('page'),'home','Home is the default route');
 evalCode(`${LIVE0};houseData={...houseSnaps};houseFor='demo';housePhase='current';houseChoice={...houseSnaps.envelope.data.base}`);
 for(const m of ['demo','snapshot','local']){evalCode(`mode=${JSON.stringify(m)};houseFor=mode`);
  for(const p of ['home','system','analytics','history','plan','settings']){const html=show(p);assert.ok(html.includes('class="content page-'+p),m+' '+p);
-  assert.deepEqual(railOf(html),[['home','Home'],['system','System'],['analytics','Analytics'],['history','History'],['plan','Plan'],['settings','Settings']],m+' '+p+' rail');
+  assert.deepEqual(railOf(html),[['home','Home'],['system','System'],['history','History'],['plan','Plan'],['analytics','Analytics'],['settings','Settings']],m+' '+p+' rail');
   assert.ok(html.includes('data-nav="'+p+'" title="'),p+' is on the rail');assert.match(html,new RegExp('class="nav active" data-nav="'+p+'"'),p+' is the active rail item');
-  assert.ok(html.includes('class="app-tab" data-nav="home"'));assert.ok(html.includes('id="modeSelect"'),'the data-mode select stays in the header');
+  assert.equal((html.match(/class="nav-group"/g)||[]).length,3,'live pages, design pages and settings are separate groups');assert.ok(html.includes('id="modeSelect"'),'the data-mode select sits in the sidebar');
   for(const gone of ['overview','topology','equipment','rooms','house','events','integrations'])assert.ok(!html.includes('data-nav="'+gone+'"'),m+' '+p+' rail has no '+gone)}
  for(const [p,to] of [['house','plan'],['rooms','home']]){assert.ok(show(p).includes('class="content page-'+to),m+' '+p+' lands on '+to);assert.equal(evalCode('page'),to)}}
 // a planned house (the renovation) has no live equipment: its rail is Analytics, Plan and Settings, and live pages land on Plan
-evalCode(`houseId='niagara-renovation';mode='demo'`);for(const p of ['home','system','history']){const html=show(p);assert.equal(evalCode('page'),'plan',p+' on a planned house');assert.deepEqual(railOf(html),[['analytics','Analytics'],['plan','Plan'],['settings','Settings']])}
-{const html=show('plan');assert.match(html,/<select id="houseSelect"[^>]*>.*<option value="niagara-renovation" selected>2166 Niagara · renovation<\/option>/,'the topbar names the selected house');assert.equal(evalCode('curHouse().phase'),'renovated')}
+evalCode(`houseId='niagara-renovation';mode='demo'`);for(const p of ['home','system','history']){const html=show(p);assert.equal(evalCode('page'),'plan',p+' on a planned house');assert.deepEqual(railOf(html),[['plan','Plan'],['analytics','Analytics'],['settings','Settings']])}
+{const html=show('plan');assert.match(html,/<select id="houseSelect"[^>]*>.*<option value="niagara-renovation" selected>Niagara renovation<\/option>/,'the sidebar names the selected house');assert.equal(evalCode('curHouse().phase'),'renovated')}
 evalCode(`houseId='niagara'`);assert.equal(evalCode('curHouse().live'),true);
 console.log('PASS: rail of six labelled destinations in every data mode, Home by default, old House and Rooms hashes land on Plan and Home; a planned house shows Analytics, Plan and Settings');
 
@@ -71,10 +71,10 @@ const iso=s=>`new Date(Date.now()-${s}*1000).toISOString()`;
 assert.equal(readFileSync('dist/system.json','utf8'),readFileSync('local/config/system.json','utf8'),'both system.json copies are identical');
 {const F=seed.views.find(v=>v.id==='system').faults;for(const k of ['outdoor','gateway'])assert.ok(Number.isFinite(F[k].stale_after_seconds)&&F[k].stale_after_seconds>0,k+' threshold in config');assert.ok(F.boiler.roles.length&&F.meters.kind&&F.collector.label)}
 evalCode(`model=structuredClone(seed);rebuildStores();mode='demo';${LIVE0}`);assert.deepEqual(faults(),[],'the simulation has no faults');
-assert.ok(!show('system').includes('rail-badge'),'no badge without faults');
+assert.ok(!show('system').includes('nav-badge'),'no badge without faults');
 evalCode(`model.signals.push({id:'boiler.fault_code',label:'Fault code',asset_id:'boiler',zone_id:null,data_type:'string',unit:'',source_id:'viessmann',binding:{},meta:{role:'fault_code'}});mock['boiler.fault_code']='F.4'`);
 assert.deepEqual(faults(),[{id:'fault:boiler.fault_code',device:'boiler',status:'fault',label:'Boiler fault F.4',since:null}]);
-html=show('system');assert.match(html,/class="rail-badge fault">1<\/span>/,'System carries a fault count');assert.ok(html.includes('aria-label="System · 1 fault"'));assert.ok(html.includes('title="System · Boiler fault F.4"'));
+html=show('system');assert.match(html,/class="nav-badge fault">1<\/span>/,'System carries a fault count');assert.ok(html.includes('aria-label="System · 1 fault"'));assert.ok(html.includes('title="System · Boiler fault F.4"'));
 assert.ok(html.includes('>Faults<')&&html.includes('Boiler fault F.4'),'the fault is listed beside the schematic');assert.match(html,/class="diagram-node\s+fault\s*"[^>]*data-select="boiler"/,'the boiler is outlined on the schematic');assert.ok(html.includes('class="map-fault fault"'));
 for(const p of ['home','history','settings'])assert.ok(show(p).includes('aria-label="System · 1 fault"'),'badge on '+p);
 evalCode(`page='system';systemTab='devices';selected='boiler';drawerTab='overview';render()`);assert.ok(overlay.innerHTML.includes('>Faults<')&&overlay.innerHTML.includes('Boiler fault F.4')&&!overlay.innerHTML.includes('Fault code'),'device detail opens on its fault');

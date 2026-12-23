@@ -10349,6 +10349,9 @@ components:
               type: object
               description: Manifolds item.
               additionalProperties: true
+          x0:
+            type: integer
+            description: X0.
           comfort_band_f:
             type: number
             description: Comfort band f.

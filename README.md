@@ -105,7 +105,7 @@ The system map now defaults to conceptual primary/secondary circuits with paired
 
 The design and its reasoning are in `docs/design-reasoning.md` (copied from the master Claude Doc). Screens show labels, values, units and icons only, with no sentences, and colour marks only what is off target or faulted.
 
-The topbar picks the house. Each house is its own model with its own rooms: today's house, and the renovation as a planned house (`houses` view in `system.json`, each item naming a phase of the house snapshot). A planned house has no live equipment, so it shows Analytics, Plan and Settings only.
+The sidebar picks the house at the top and the data source at the bottom. In between, the live pages (Home, System, History) and the design pages (Plan, Analytics) are separate groups. On a narrow window the pages move to a tab bar at the bottom. Each house is its own model with its own rooms: today's house, and the renovation as a planned house (`houses` view in `system.json`, each item naming a phase of the house snapshot). A planned house has no live equipment, so it shows Plan, Analytics and Settings only.
 
 | Rail | Answers | Holds |
 | --- | --- | --- |

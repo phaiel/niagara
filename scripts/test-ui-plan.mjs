@@ -105,7 +105,7 @@ evalCode(`houseId='niagara';render()`);assert.equal(evalCode('routeRest'),'sunro
 evalCode(`roomSel='living';page='home';render();page='plan';VIEWS.plan.route('');render()`);assert.deepEqual(J('[roomSel,routeRest]'),['living','living'],'switching pages keeps the selection');
 evalCode(`VIEWS.plan.keydown({key:'Escape',target:{closest(){return null},matches(){return false}},preventDefault(){}})`);assert.deepEqual(J('[roomSel,routeRest]'),[null,''],'Escape returns to the house');
 evalCode(`houseId='niagara-renovation';page='home';routeRest='';render()`);assert.equal(evalCode('page'),'plan','a planned house has no Home: it opens on Plan');
-assert.deepEqual([...root.innerHTML.match(/<aside class="sidebar">[\s\S]*?<\/aside>/)[0].matchAll(/data-nav="([^"]+)"/g)].map(m=>m[1]),['analytics','plan','settings'],'its rail: Analytics, Plan, Settings');
+assert.deepEqual([...root.innerHTML.match(/<aside class="sidebar">[\s\S]*?<\/aside>/)[0].matchAll(/data-nav="([^"]+)"/g)].map(m=>m[1]),['plan','analytics','settings'],'its pages: Plan, Analytics, Settings');
 console.log('PASS: route round trip #plan/living, shared selection with Home, Escape; a planned house opens on Plan');
 
 // ---- the other tunables: bisection steps and tolerance, the stronger tint, the section size To cover it suggests ----

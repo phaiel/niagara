@@ -4,6 +4,13 @@ This package was rebuilt from the v0.1 source zip, using the summary of commit `
 It was not produced from that commit itself, so expect differences if you merge it with
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
+## Sidebar
+- The icon rail and the top bar are one sidebar: the house at the top, pages as rows of icon and label, the data source and refresh at the bottom. Pages gain the 48 px the top bar took.
+- Pages are grouped in `NAV_GROUPS`: live (Home, System, History), design (Plan, Analytics), Settings. A planned house drops the live group.
+- At 1100 px and under, the pages are a tab bar at the bottom. That is now the one breakpoint between wide and narrow, for the shell and the floor plans.
+- Every icon in the sidebar shares one left edge and every label another. New icons for Plan, Analytics and Settings.
+- The schematic fits the narrower page, with larger text.
+
 ## A display standard
 - **One way to state things**: `docs/display-standard.md` sets the meaning of each color, the words and light for each state, the status words for a reading and the rounding of each quantity. `dist/lib/display.js` holds it as tables, every page uses them, and `lint-display` fails a page that does not. Settings › Key shows it.
 - **Status light**: filled green for on, a ring for off. "Firing", "Standby", "Heating to", "Proven", "Reading", "Passive" and "Unbound" are gone.
