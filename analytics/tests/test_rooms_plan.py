@@ -9,7 +9,8 @@ from niagara_analytics import geometry as G, rooms_plan as RP, snapshot as S
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SYSTEM = json.loads((ROOT / "local" / "config" / "system.json").read_text())
-APP = (ROOT / "dist" / "app.js").read_text()
+# The page: app.js and the view scripts index.html loads after it (Plan mode reads the design.view settings).
+APP = "\n".join((ROOT / "dist" / f).read_text() for f in ["app.js"] + re.findall(r'<script src="\./(views/[^"]+\.js)"', (ROOT / "dist" / "index.html").read_text()))
 
 
 class RoomsPlanTests(unittest.TestCase):
@@ -65,6 +66,20 @@ class RoomsPlanTests(unittest.TestCase):
         data["room"][0]["radiant"] = "no_such_floor"
         with self.assertRaises(ValueError):
             RP.RoomsPlan.model_validate(data)
+
+    def test_config_rejects_bad_plan_view_settings(self):
+        data = self.plan.model_dump()
+        for path, value in ((("view", "held_steps"), 0), (("view", "strip_tick_f"), -10), (("view", "supply_step_f"), 0),
+                            (("view", "held_tolerance_f"), 0), (("view", "short_strong_f"), 0),
+                            (("view", "cover_with", "height_in"), "99"), (("view", "cover_with", "type"), "panel"),
+                            (("supply_range_f",), (190, 90)), (("default_supply_f", "radiators"), 200)):
+            bad = json.loads(json.dumps(data))
+            node = bad["design"]
+            for k in path[:-1]:
+                node = node[k]
+            node[path[-1]] = value
+            with self.assertRaises(ValueError, msg=str(path)):
+                RP.RoomsPlan.model_validate(bad)
 
     def test_the_page_reads_every_setting_in_the_library(self):
         lib = RP.library(self.plan)

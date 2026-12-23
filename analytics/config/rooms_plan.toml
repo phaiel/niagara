@@ -343,3 +343,12 @@ max_floor_f = 87                      # bathrooms tolerate a warmer floor
 default_supply_f = { radiators = 160, radiant = 120 }
 supply_range_f = [90, 190]
 margin_tight = 0.1                    # within 10% of the load counts as tight
+
+# Plan mode (dist/views/plan.js): the design-day page's controls, the water temperature strip and the held temperature.
+[design.view]
+supply_step_f = 1                     # supply controls, the strip's drag and Use move in steps of this
+strip_tick_f = 10                     # tick spacing on the strip's axis
+held_steps = 40                       # bisection steps for the temperature a short room holds at the design outdoor temperature
+held_tolerance_f = 0.01               # ... or fewer, once the bracket is this narrow
+short_strong_f = 3                    # a room holding this far below the indoor design temperature gets the stronger cool tint
+cover_with = { type = "cast_iron_column", count = "3", height_in = "26" }   # the section size "To cover it" suggests
