@@ -2724,7 +2724,7 @@
     },
     {
       "id": "boiler.active",
-      "label": "Burner firing",
+      "label": "Burner",
       "asset_id": "boiler",
       "zone_id": null,
       "data_type": "boolean",
@@ -3282,32 +3282,23 @@
           "metrics": [
             {
               "label": "Burner",
-              "signal": "boiler.active",
-              "display": "state",
-              "on": "Firing",
-              "off": "Standby"
+              "signal": "boiler.active"
             },
             {
               "label": "Modulation",
-              "signal": "boiler.modulation",
-              "precision": 1
+              "signal": "boiler.modulation"
             },
             {
               "label": "Operating hours",
-              "signal": "boiler.hours",
-              "precision": 0
+              "signal": "boiler.hours"
             },
             {
               "label": "Burner starts",
-              "signal": "boiler.starts",
-              "precision": 0,
-              "unit": ""
+              "signal": "boiler.starts"
             },
             {
               "label": "Outside",
               "signal": "weather.outdoor",
-              "precision": 0,
-              "unit": "°",
               "asset_id": "weather"
             }
           ]
@@ -3319,15 +3310,11 @@
         "columns": [
           {
             "label": "Heat",
-            "role": "btu",
-            "round": 10,
-            "unit": "Btu/h"
+            "role": "btu"
           },
           {
             "label": "ΔT",
-            "role": "delta",
-            "precision": 1,
-            "unit": "°"
+            "role": "delta"
           },
           {
             "label": "Calls",
@@ -3431,19 +3418,19 @@
       "expanded_height": 900,
       "sections": [
         {
-          "x": 32,
+          "x": 62,
           "y": 45,
-          "label": "PRIMARY"
+          "label": "Primary"
         },
         {
           "x": 455,
           "y": 45,
-          "label": "CAST IRON"
+          "label": "Cast iron"
         },
         {
           "x": 455,
           "y": 410,
-          "label": "UNDERFLOOR"
+          "label": "Underfloor"
         }
       ],
       "dividers": [
@@ -3669,7 +3656,7 @@
           "asset_id": "dirtmag",
           "symbol": "filter",
           "x": 257,
-          "y": 434,
+          "y": 433,
           "label": "DirtMag"
         },
         {
@@ -3787,7 +3774,6 @@
           "return_y": 300,
           "x0": 655,
           "x1": 1194,
-          "label": "Direct circuit",
           "emitter": "radiator",
           "controller": "zvc"
         },
@@ -3797,7 +3783,6 @@
           "return_y": 640,
           "x0": 655,
           "x1": 1194,
-          "label": "Mixed circuit",
           "emitter": "radiant",
           "controller": "zvcslave"
         }

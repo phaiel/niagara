@@ -83,7 +83,7 @@ for(const k of el.depends)assert.equal(row(J(`HOUSE_UNKNOWNS[${JSON.stringify(k)
 change({houseUnknown:'basement_insulation'},'spray_foam_2in');assert.equal(row('UA'),J(`fmt(pickValue(houseElements('basement_above','current')[0]).ua,1)`));assert.notEqual(row('UA'),J(`fmt(${el.v.ua},1)`),'the what-if changes the surface\'s UA');
 assert.equal(evalCode(`VIEWS.analytics.keydown({key:'Escape'})`),true);assert.equal(evalCode('selected'),null,'Escape returns to the house');
 reset(`selected='el:window:'+${JSON.stringify(win)}`);const w=J(`solarWindows('current')[${JSON.stringify(win)}]`);
-assert.ok(panel().includes('<h3>Sun · January <small>kWh</small></h3>'));assert.equal(row('With neighbours'),J(`fmt(${w.kwh.with_neighbours},1)`));assert.ok(row('UA'),'a window has a UA too');
+assert.ok(panel().includes('<h3>Sun · January <small>kWh</small></h3>'));assert.equal(row('With neighbors'),J(`fmt(${w.kwh.with_neighbours},1)`));assert.ok(row('UA'),'a window has a UA too');
 click('an-el-close');assert.equal(evalCode('selected'),null);
 console.log('PASS: a selected surface shows its area, U, UA and heat at design, follows the what-if, and a window shows its January sun');
 

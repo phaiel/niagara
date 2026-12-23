@@ -35,14 +35,14 @@ They differ on purpose in one place: only the hosted worker reports a source as 
 
 - **Markup:** every value joined into markup goes through `esc()`. `lint-html` follows values through variables and functions; `--fix` adds the call. Functions that return markup may be passed around; build attributes where the tag is written.
 - **Snapshots:** a view lists what it needs in `snapshots` and calls `needHouse()`. Only `dist/lib/snapshots.js` fetches them.
-- **Dead code:** `lint-dead` fails on a top-level name nothing uses. A helper only tests need belongs in `scripts/ui-harness.mjs`.
+- **Dead code:** `lint-dead` fails on a top-level name nothing uses, and on a name nothing declares. A helper only tests need belongs in `scripts/ui-harness.mjs`.
 - **On screen:** labels, values, units and icons. Missing configuration is listed in Settings, not on Home or Plan.
 
 ## Look
 
 `dist/theme.css` is the only place for a raw colour, type size or weight. `lint-css` fails on one anywhere else, on text under 11 px, on an undefined variable and on a rule for a class no page produces.
 
-- **Colour:** `--heat`, `--cool`, `--warn` and `--fault` belong to the house's readings. `--accent` marks what is selected or can be pressed, and never a reading. Everything else is a neutral.
+- **Stating things:** a state, status, quantity or missing value comes from `dist/lib/display.js`, following `docs/display-standard.md`. `lint-display` checks. Each color has one meaning, listed there.
 - **Type:** six sizes and three weights. A new size needs a reason to join the scale.
 - **Density:** a list row is `--row`, a control is `--control-h`. Both change in one place.
 

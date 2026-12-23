@@ -4,15 +4,15 @@
 // The physics is the House page's design check (roomCheck, radiatorOutput, radiantFlux, roomLoad, circuitNeeds); this
 // view adds the temperature each room holds, the water temperature strip, the schedule and the layout. Its tunables are
 // [design.view] in analytics/config/rooms_plan.toml, read through lib().design.view.
-const PLAN_STATES={holds:'Holds',short:'Short',none:'No heat',unrated:'–'};
+const PLAN_STATES={holds:'Holds',short:'Short',none:'No heat',unrated:NONE};
 const PLAN_UI={gapPx:6};   // px between a room and its hover card
 let planPanelScroll=0,planLast=null;
 
 const planPhase=()=>curHouse().phase;
 const planView=()=>lib().design.view;
 const planRange=()=>lib().design.supply_range_f;
-const planBtu=v=>v==null?'–':fmt(Math.round(v/10)*10,0);
-const planNeedText=n=>n==null?'–':n===Infinity?'> '+fmt(planRange()[1],0)+'°':n+'°';
+const planBtu=v=>amount(v,'BTU/h',null,true);
+const planNeedText=n=>n==null?NONE:n===Infinity?'> '+degrees(planRange()[1]):degrees(n);
 
 // ---- the numbers ----
 // Output of a room's emitters, Btu/h, at the design supply (the check's mean water) with the room at roomF.
@@ -41,7 +41,7 @@ function planCover(r){const c=r.c;if(!['short','none'].includes(r.state)||c.need
 function planSize(rating){const t=lib().emitters.types[rating?.type],ref=radiatorRef(rating);if(!t||!ref)return null;const r=rating;
  if(t.basis==='edr_table')return r.count+(t.table==='column'?'-column ':'-tube ')+r.height_in+'″ × '+r.sections;
  if(t.basis==='edr')return t.label+' · '+fmt(+r.edr,1)+' ft²';if(t.basis==='rated_w_dt50')return t.label+' · '+fmt(+r.watts_dt50,0)+' W';
- if(t.basis==='per_ft_180')return t.label+' · '+fmt(+r.length_ft,1)+' ft';return t.label+' · '+fmt(+r.btuh,0)+' Btu/h'}
+ if(t.basis==='per_ft_180')return t.label+' · '+fmt(+r.length_ft,1)+' ft';return t.label+' · '+amount(+r.btuh,'BTU/h')}
 function planTitle(r){const n=roomName(r.room);return r.state==='holds'||r.state==='short'?n+' · Holds '+r.shown+'° · Needs '+planNeedText(r.need):r.state==='unheated'||r.state==='unrated'?n:n+' · '+PLAN_STATES[r.state]}
 function planTile(r){const Tin=hEnv().design.indoor_f,title=planTitle(r);
  if(r.state==='holds')return {fill:'none',value:r.shown+'°',label:'',title};
@@ -51,11 +51,10 @@ function planTile(r){const Tin=hEnv().design.indoor_f,title=planTitle(r);
  return {fill:'none',value:'',label:'',title}}
 function planCard(r){return '<b>'+esc(roomName(r.room))+'</b>'+(r.state==='holds'||r.state==='short'?'<span>Holds <em class="'+esc(r.state)+'">'+esc(r.shown)+'°</em></span><span>Needs '+esc(planNeedText(r.need))+' water</span>':r.state==='unheated'||r.state==='unrated'?'':'<span>'+PLAN_STATES[r.state]+'</span>')}
 
-function planBar(M){return '<div class="plan-bar"><h1>Coldest day <small>'+esc(fmt(hEnv().design.outdoor_f,0))+' °F outside</small></h1></div>'}
+function planBar(M){return '<div class="plan-bar"><h1>Coldest day <small>'+esc(degrees(hEnv().design.outdoor_f))+' outside</small></h1></div>'}
 function planStage(M){const tiles=Object.fromEntries(M.rooms.map(r=>[r.id,planTile(r)])),sel=roomSel&&tiles[roomSel]?roomSel:null;
  return '<div class="plan-stage" data-phase="'+esc(M.phase)+'">'+FloorPlan.svg(M.phase,{tile:r=>tiles[r.id]||{fill:'none',value:'',label:''},radiators:'cold',selectedId:sel,dashed:true,stack:FloorPlan.narrow()})+'</div>'}
 // ---- the side panel ----
-const planRow=(label,value,cls='')=>'<div class="plan-row '+esc(cls)+'"><span>'+label+'</span><b>'+value+'</b></div>';
 function planRoomPanel(r,M){const c=r.c,L=lib(),dT=designDelta(),renovation=M.phase!==installedPhase();
  const head='<div class="plan-panel-head"><div><h2>'+esc(roomName(r.room))+'</h2><span>'+esc(FLOOR_NAMES[r.room.level]||'')+'</span></div><button class="icon-btn" data-action="plan-close" aria-label="Close">'+icon('close')+'</button></div>'+
   '<div class="plan-answer"><div><span>Holds</span><b class="'+esc(r.state)+'">'+(r.shown!=null?esc(r.shown)+'°':esc(r.state==='unheated'?'Unheated':PLAN_STATES[r.state]))+'</b></div><div><span>Needs</span><b>'+esc(planNeedText(r.need))+'</b>'+(r.need!=null?'<small>water</small>':'')+'</div></div>';
@@ -63,7 +62,7 @@ function planRoomPanel(r,M){const c=r.c,L=lib(),dT=designDelta(),renovation=M.ph
  const parts=c.load&&!c.learned?[['walls','Walls and windows',c.load.walls*dT],['air','Air leakage',c.load.air*dT],['ceiling','Ceiling',c.load.ceiling*dT]].filter(p=>p[2]>0):[];
  const P=L.loads[M.phase],ach=fmt(P.air_changes_per_hour,2)+' ACH',ceilR=c.load?.ceiling?'R-'+fmt(1/P.ceiling_u,0)+' ceiling':null;
  const load='<section class="plan-sec"><h3>Design load</h3><div class="plan-load"><b>'+esc(planBtu(c.need))+'</b><small>Btu/h</small><span class="plan-basis">'+esc(ROOM_SOURCES[c.source]||'')+'</span></div>'+(c.ua!=null?'<div class="plan-load-ua">'+esc(fmt(c.ua,0))+' Btu/h·°F</div>':'')+
-  (parts.length?'<div class="plan-stack" role="img" aria-label="Design load by part">'+parts.map(p=>'<i class="'+esc(p[0])+'" style="flex:'+p[2].toFixed(1)+'"></i>').join('')+'</div>'+parts.map(p=>'<div class="plan-row part"><span><i class="plan-swatch '+esc(p[0])+'"></i>'+esc(p[1])+'</span><b>'+esc(planBtu(p[2]))+'</b></div>').join(''):'')+
+  (parts.length?'<div class="plan-stack" role="img" aria-label="Design load by part">'+parts.map(p=>'<i class="'+esc(p[0])+'" style="flex:'+p[2].toFixed(1)+'"></i>').join('')+'</div>'+parts.map(p=>row('<i class="swatch '+esc(p[0])+'"></i>'+esc(p[1]),esc(planBtu(p[2])))).join(''):'')+
   (c.learned?'':'<div class="plan-assume"><a class="plan-chip" href="#analytics">'+esc(ach)+'</a>'+(ceilR?'<a class="plan-chip" href="#analytics">'+esc(ceilR)+'</a>':'')+'</div>')+'</section>';
  return head+load+planEmitters(r,M)+planCoverSec(r)+(renovation&&r.room.heated!==false?planMoveHere(r,M):'')}
 function planEmitters(r,M){const c=r.c,Tin=hEnv().design.indoor_f,tr=roomById(r.id,installedPhase()),em=tr?.zone?zoneEmitter(tr.zone):null,editing=!!em&&emitterDraft?.emitter===em.id&&emitterDraft.room===r.id;
@@ -72,10 +71,10 @@ function planEmitters(r,M){const c=r.c,Tin=hEnv().design.indoor_f,tr=roomById(r.
  else if(editing){body=emitterDraft.units.map((u,i)=>{const key=em.id+'#'+(u.id||i),away=M.phase!==installedPhase()&&renoMoves[key]&&renoMoves[key]!==r.id?roomById(renoMoves[key],M.phase):null;
    return '<div class="plan-emit editing"><div class="plan-emit-head"><b>Radiator '+(i+1)+'</b>'+(away?'<small class="plan-whatif">'+esc(roomName(away))+' · What-if</small>':'')+'<span class="plan-emit-tools"><button class="icon-btn" data-action="unit-place:'+i+'" title="Place" aria-label="Place radiator '+(i+1)+' on the plan">'+icon('fit')+'</button><button class="icon-btn" data-action="unit-remove:'+i+'" title="Remove" aria-label="Remove radiator '+(i+1)+'">'+icon('close')+'</button></span></div>'+ratingForm(u,i)+'</div>'}).join('')+
    '<button class="btn plan-add'+(placing===true?' active':'')+'" data-action="unit-add">'+icon('plus')+(placing===true?'Placing':'Add radiator')+'</button>'}
- else if(c.radiant){const p=c.radiant.p;body='<div class="plan-emit"><div class="plan-emit-head"><b>'+esc(p.label)+'</b>'+(c.radiant.planned?'<small class="quiet">Planned</small>':'')+'</div>'+planRow('Heated area',esc(fmt(c.area*p.coverage,0))+' ft²')+planRow('Output',esc(planBtu(c.have))+' <small>Btu/h</small>')+(c.floorF!=null?planRow('Floor surface',esc(fmt(c.floorF,0))+'° <small>limit '+esc(fmt(p.max_floor_f,0))+'°</small>'):'')+'</div>'}
+ else if(c.radiant){const p=c.radiant.p;body='<div class="plan-emit"><div class="plan-emit-head"><b>'+esc(p.label)+'</b>'+(c.radiant.planned?'<small class="quiet">Planned</small>':'')+'</div>'+row('Heated area',esc(fmt(c.area*p.coverage,0))+' ft²')+row('Output',esc(planBtu(c.have))+' <small>Btu/h</small>')+(c.floorF!=null?row('Floor surface',esc(degrees(c.floorF))+' <small>limit '+esc(degrees(p.max_floor_f))+'</small>'):'')+'</div>'}
  else body=c.rads.map((x,i)=>{const size=planSize(x.unit.rating),out=c.outs[i],old=oldRuleOutput(x.unit.rating,c.mean,Tin),from=x.moved?(x.home?roomName(x.home):zone(x.zone.id)?.name||''):'';
    return '<div class="plan-emit'+(x.moved?' moved':'')+'"><div class="plan-emit-head"><b>Radiator '+(esc(x.index+1))+'</b>'+(x.moved?'<small class="plan-whatif">'+esc(from)+' · What-if</small><button class="icon-btn" data-action="plan-unmove" data-key="'+esc(x.key)+'" title="Return" aria-label="Return radiator to '+esc(from)+'">'+icon('close')+'</button>':'<small class="quiet">'+esc(kindLabel(SIDE_NAME[x.unit.wall]||''))+' wall</small>')+'</div>'+
-    planRow(size?esc(size):'–',out==null?'–':esc(planBtu(out))+' <small>Btu/h</small>')+(old!=null?planRow('Old rule',esc(planBtu(old)),'old'):'')+'</div>'}).join('')||'<div class="plan-empty">None</div>';
+    row(size?esc(size):NONE,out==null?NONE:esc(planBtu(out))+' <small>Btu/h</small>')+(old!=null?row('Old rule',esc(planBtu(old)),'old'):'')+'</div>'}).join('')||'<div class="plan-empty">None</div>';
  const token=editing&&mode==='local'&&live?.backend==='timescaledb'?'<label class="house-field"><span>Local admin token</span><input type="password" id="roomToken" autocomplete="off"></label>':'';
  const tools=editing?'<div class="plan-actions">'+token+'<button class="btn" data-action="emit-cancel">Discard</button><button class="btn primary" data-action="emit-save">'+icon('check')+'Save sizes</button></div>':canEdit&&!emitterDraft?'<div class="plan-actions"><button class="btn" data-action="emit-edit:'+esc(r.id)+'">'+icon('edit')+(emitterRadiant(em)?'Edit floor':'Edit sizes')+'</button></div>':'';
  return '<section class="plan-sec"><h3>'+(c.radiant||editing&&emitterDraft.radiant?'Floor':'Radiators')+'</h3>'+body+tools+'</section>'}
@@ -92,7 +91,7 @@ function planHousePanel(M){const reno=M.phase!==installedPhase(),moves=Object.ke
  return '<div class="plan-panel-head"><div><h2>House</h2></div></div>'+planLoads(M)+spare+reset}
 function planLoads(M){const rooms=M.heated.filter(r=>r.c.need>0).sort((a,b)=>b.c.need-a.c.need);if(!rooms.length)return '';
  return '<section class="plan-sec"><h3>Rooms</h3><div class="plan-load"><b>'+esc(planBtu(rooms.reduce((sum,r)=>sum+r.c.need,0)))+'</b><small>Btu/h</small></div>'+
-  rooms.map(r=>'<button class="plan-row" data-plan-room="'+esc(r.id)+'"><span>'+esc(roomName(r.room))+'</span><b>'+esc(planBtu(r.c.need))+'</b></button>').join('')+'</section>'}
+  rooms.map(r=>'<button class="row" data-plan-room="'+esc(r.id)+'"><span>'+esc(roomName(r.room))+'</span><b>'+esc(planBtu(r.c.need))+'</b></button>').join('')+'</section>'}
 
 // ---- page ----
 function planSelect(id){roomSel=id||null;planPanelScroll=0;if(selected?.startsWith('el:'))selected=null;render()}

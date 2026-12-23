@@ -1,59 +1,51 @@
 /* Every colour, size and spacing step in the app. Nothing outside this file names a raw one; scripts/lint-css.mjs
-   checks. To restyle the app, change values here.
-
-   Greys carry structure and normal states. Colour is kept for the house: heat, cold, and what has failed. */
+   checks. To restyle the app, change values here. What each colour means is the COLOURS table in dist/lib/display.js,
+   and every colour here belongs to one of its rows. */
 :root {
-  /* Text */
-  --ink: #151a17;
-  --text-2: #586059;
-  --text-3: #6f7770;
-  --on-dark: #ffffff;
-
-  /* Surfaces, back to front, and the lines between them */
-  --canvas: #f3f4f1;
+  /* Gray: normal, at rest, structure. Surfaces go back to front; lines sit between them. */
+  --text-2: #5b5e68;
+  --text-3: #72757f;
+  --canvas: #f3f3f5;
   --paper: #ffffff;
-  --fill: #f4f5f2;
-  --fill-strong: #e6e8e2;
-  --hair: #e5e7e1;
-  --hair-strong: #cfd2ca;
-  --scrim: rgb(21 26 23 / 0.4);
+  --fill: #f4f4f6;
+  --fill-strong: #e6e6ea;
+  --hair: #e6e6ea;
+  --hair-strong: #c9cad1;
+  --wall: #35373f;
+  --partition: #a7a9b2;
+  --glass: #c9cad1;
+  --fixture: #d3d4da;
+  --radiator: #9a9ca6;
+  --wire: #72757f;
 
-  /* Accent: what is selected or can be pressed. Clear of the orange, blue and red the house uses. */
-  --accent: #0b7a5e;
-  --accent-strong: #075f49;
-  --accent-tint: #e0f2ec;
+  /* Black: readings, and what is selected or can be pressed. No hue, so a control never looks like a reading. */
+  --ink: #17181c;
+  --on-dark: #ffffff;
+  --accent: #17181c;
+  --accent-strong: #000000;
+  --accent-tint: #e4e4e9;
+  --scrim: rgb(23 24 28 / 0.4);
 
-  /* The house: heat flowing, colder than wanted, warmer than wanted */
+  /* Green: on */
+  --on: #1e9e5a;
+
+  /* Orange: heat. Blue: cold. */
   --heat: #ee5a24;
   --heat-strong: #b93c0c;
   --heat-tint: #fdebe3;
+  --heat-tint-2: #fbd0be;
   --cool: #2b86e3;
   --cool-strong: #1862b3;
   --cool-tint: #deedfc;
   --cool-tint-2: #b4d5f7;
-  --warm-tint: #fdeed3;
-  --warm-tint-2: #f9d596;
 
-  /* State */
-  --ok: #17915a;
-  --ok-tint: #e0f4ea;
+  /* Amber: stale. Red: fault, down. */
   --warn: #a86400;
   --warn-tint: #fdf3dc;
   --fault: #cf2638;
   --fault-tint: #fdecee;
 
-  /* Wiring on the schematic */
-  --control: #8d6bd6;
-  --measure: #1b9a8c;
-
-  /* The drawing: walls, partitions, glass, fixtures, radiators at rest */
-  --wall: #333b36;
-  --partition: #a5aca6;
-  --glass: #7cc0f5;
-  --fixture: #cfd2ca;
-  --radiator: #959c96;
-
-  /* Sun on a facade: open sky, shaded by the house, with neighbours */
+  /* Yellow: sun on a facade: open sky, shaded by the house, with neighbours */
   --sun-1: #fdf0c8;
   --sun-2: #f9d25c;
   --sun-3: #e09a00;
@@ -81,13 +73,16 @@
   --r-md: 7px;
   --r-lg: 10px;
   --r-full: 999px;
+  /* Every panel and card insets its content by --pad; every label-and-value line is --line tall. */
+  --pad: 16px;
+  --line: 28px;
   --row: 32px;
   --control-h: 28px;
   --header: 48px;
   --rail: 64px;
   --panel: 340px;
-  --shadow-1: 0 1px 2px rgb(21 26 23 / 0.06);
-  --shadow-2: 0 6px 24px rgb(21 26 23 / 0.12), 0 1px 3px rgb(21 26 23 / 0.08);
+  --shadow-1: 0 1px 2px rgb(23 24 28 / 0.06);
+  --shadow-2: 0 6px 24px rgb(23 24 28 / 0.12), 0 1px 3px rgb(23 24 28 / 0.08);
   --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
   --ease: cubic-bezier(0.3, 0, 0.1, 1);
 }

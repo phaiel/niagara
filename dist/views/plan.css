@@ -38,7 +38,7 @@
   align-items: center;
   gap: 10px;
   min-height: 40px;
-  padding: 0 var(--s2) 6px;
+  padding: 0 0 6px calc(var(--pad) + 1px);
 }
 .plan-bar small {
   margin-left: 6px;
@@ -171,48 +171,6 @@
 .plan-sec-head h3 {
   margin: 0;
 }
-.plan-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  min-height: 26px;
-}
-.plan-row > span {
-  color: var(--text-2);
-  min-width: 0;
-}
-.plan-row > b {
-  font-weight: var(--w-medium);
-  text-align: right;
-  white-space: nowrap;
-}
-.plan-row small {
-  color: var(--text-2);
-  font-weight: var(--w-normal);
-  font-size: var(--t-sm);
-}
-.plan-row.old {
-  min-height: 20px;
-  font-size: var(--t-sm);
-}
-.plan-row.old > b {
-  color: var(--text-2);
-  font-weight: var(--w-normal);
-}
-button.plan-row {
-  width: calc(100% + 12px);
-  margin: 0 -6px;
-  padding: 0 6px;
-  border-radius: var(--r-sm);
-  text-align: left;
-}
-button.plan-row > span {
-  color: var(--ink);
-}
-button.plan-row:hover {
-  background: var(--fill);
-}
 .plan-load {
   display: flex;
   align-items: baseline;
@@ -248,24 +206,16 @@ button.plan-row:hover {
   display: block;
   min-width: 2px;
 }
-.plan-swatch {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  margin-right: 7px;
-  vertical-align: -1px;
-}
 .plan-stack .walls,
-.plan-swatch.walls {
+.swatch.walls {
   background: var(--plan-part-1);
 }
 .plan-stack .air,
-.plan-swatch.air {
+.swatch.air {
   background: var(--plan-part-2);
 }
 .plan-stack .ceiling,
-.plan-swatch.ceiling {
+.swatch.ceiling {
   background: var(--plan-part-3);
 }
 .plan-assume {

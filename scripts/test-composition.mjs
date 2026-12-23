@@ -34,7 +34,7 @@ const json = (body, headers = {}) => new Response(JSON.stringify(body), {headers
        for(const v of model.views)JSON.stringify(v).includes('boiler.active')&&Object.assign(v,JSON.parse(JSON.stringify(v).replaceAll('boiler.active','vitodens.burner_state')));rebuildStores()`);
   assert.equal(run(`signalFor('boiler','burner_state')`), 'vitodens.burner_state');
   run(`mode='demo';page='overview';selected=null;render()`);
-  assert.ok(root.innerHTML.includes('Firing'), 'simulated burner state follows the renamed signal');
+  assert.ok(root.innerHTML.includes('aria-label="On, 109°"'), 'simulated burner state follows the renamed signal');
   run(`mode='snapshot';render()`);
   assert.equal(run(`val('vitodens.burner_state')`), true, 'recorded store is keyed by role');
   assert.equal(run(`quality('vitodens.burner_state')`), 'recorded');

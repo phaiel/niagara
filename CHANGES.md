@@ -4,6 +4,16 @@ This package was rebuilt from the v0.1 source zip, using the summary of commit `
 It was not produced from that commit itself, so expect differences if you merge it with
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
+## A display standard
+- **One way to state things**: `docs/display-standard.md` sets the meaning of each color, the words and light for each state, the status words for a reading and the rounding of each quantity. `dist/lib/display.js` holds it as tables, every page uses them, and `lint-display` fails a page that does not. Settings › Key shows it.
+- **Status light**: filled green for on, a ring for off. "Firing", "Standby", "Heating to", "Proven", "Reading", "Passive" and "Unbound" are gone.
+- **Stale is amber**; red is only for down and fault.
+- **Controls are black**, so green means only "on". This replaces the green accent below.
+- **Alignment**: one inset for every panel, one row component instead of three, numbers right-aligned in tables, and icons centered with their text.
+- **System**: valves and thermostats show their readings in Devices. Metric wording and rounding left `system.json`.
+- **Removed**: the unreachable 3D rooms and emitters layers, with their own colors and state words.
+- `lint-dead` also fails on a name nothing declares.
+
 ## A look of its own
 - **One theme**: `dist/theme.css` holds every colour, type size, weight, row height and control height. The four stylesheets are rewritten on it; they had 22 type sizes, over 200 colours and two generations of rules layered together. `lint-css` keeps it that way.
 - **Palette**: green for what is selected or can be pressed, warm neutrals for the frame, and orange and blue only for heat and cold.

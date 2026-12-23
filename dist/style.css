@@ -60,8 +60,7 @@ a:focus-visible {
   box-shadow: var(--focus);
   border-radius: var(--r-sm);
 }
-.quiet,
-.muted {
+.quiet {
   color: var(--text-2);
 }
 
@@ -99,7 +98,7 @@ a:focus-visible {
   align-items: center;
   gap: var(--s2);
   height: var(--control-h);
-  padding: 0 var(--s1) 0 var(--s2);
+  padding: 0 var(--s1) 0 calc(var(--pad) + 1px);
   border-radius: var(--r-sm);
   white-space: nowrap;
 }
@@ -129,7 +128,7 @@ a:focus-visible {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  padding-right: var(--s3);
+  padding-right: var(--s2);
 }
 .header-state {
   display: flex;
@@ -208,13 +207,11 @@ a:focus-visible {
   font-size: var(--t-xs);
   font-weight: var(--w-strong);
   line-height: 1;
-  padding: 2px 5px 2px 3px;
+  padding: 2px 5px;
   box-shadow: 0 0 0 2px var(--canvas);
 }
-.rail-badge .icon {
-  width: 11px;
-  height: 11px;
-  stroke-width: 2.4;
+.rail-badge.warn {
+  background: var(--warn);
 }
 .shell {
   grid-column: 2;
@@ -273,7 +270,10 @@ a:focus-visible {
   align-items: center;
   gap: var(--s4);
   min-height: 40px;
-  padding: 0 var(--s2) 6px;
+  padding: 0 0 6px;
+}
+.page-bar > h1 {
+  padding-left: calc(var(--pad) + 1px);
 }
 
 /* ---- Small parts ---- */
@@ -292,27 +292,6 @@ a:focus-visible {
 .small-icon {
   width: 14px;
   height: 14px;
-}
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--hair-strong);
-  display: inline-block;
-  flex: none;
-  vertical-align: middle;
-}
-.dot.green {
-  background: var(--ok);
-}
-.dot.orange {
-  background: var(--sun-3);
-}
-.dot.red {
-  background: var(--fault);
-}
-.dot.ink {
-  background: var(--text-2);
 }
 .device-thumb {
   display: inline-flex;
@@ -338,34 +317,128 @@ a:focus-visible {
   width: 24px;
   height: 24px;
 }
-.inline-state {
+/* ---- How the app states things (dist/lib/display.js) ---- */
+/* The status light: filled is on, a ring is off. */
+.light {
+  flex: none;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--partition);
+}
+.light.on {
+  border-color: var(--on);
+  background: var(--on);
+}
+.state,
+.status {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  white-space: nowrap;
-}
-.fault-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--fault);
-  font-weight: var(--w-medium);
   min-width: 0;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
-.fault-text .icon {
+.state small,
+.status small {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  font-weight: var(--w-normal);
+}
+.status.quiet {
+  color: var(--text-2);
+}
+.status.warn {
+  color: var(--warn);
+}
+.status.fault {
+  color: var(--fault);
+}
+.status .icon,
+.status-icon {
   width: 14px;
   height: 14px;
   stroke-width: 2;
 }
-.fault-text small {
-  color: var(--text-2);
-  font-weight: var(--w-normal);
-  font-size: var(--t-sm);
-  white-space: nowrap;
-}
-.fault-icon {
+.status-icon {
   color: var(--fault);
 }
+.swatch {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+/* A label and its value: the app's one line for a fact. */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  width: 100%;
+  min-height: var(--line);
+  text-align: left;
+}
+.row > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  color: var(--text-2);
+}
+.row > b {
+  min-width: 0;
+  font-weight: var(--w-medium);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.row > b > small {
+  margin-left: 2px;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  font-weight: var(--w-normal);
+}
+.row > .status:first-child {
+  color: var(--fault);
+}
+.row > .status.warn:first-child {
+  color: var(--warn);
+}
+/* At the right edge the light trails its word, so lights line up down a column of rows. */
+.row > b .state {
+  flex-direction: row-reverse;
+}
+.row.sub > span:first-child {
+  padding-left: var(--s3);
+}
+.row.old {
+  min-height: 20px;
+  font-size: var(--t-sm);
+}
+.row.old > b {
+  color: var(--text-2);
+  font-weight: var(--w-normal);
+}
+.row.key > b {
+  color: var(--text-2);
+  font-weight: var(--w-normal);
+}
+/* A row that opens something: its hover reaches past the text without moving it. */
+button.row {
+  width: calc(100% + 2 * var(--s2));
+  margin: 0 calc(-1 * var(--s2));
+  padding: 0 var(--s2);
+  border-radius: var(--r-sm);
+}
+button.row:hover {
+  background: var(--fill);
+}
+.num {
+  text-align: right;
+}
+
 .empty {
   padding: 40px 20px;
   text-align: center;
@@ -382,31 +455,6 @@ a:focus-visible {
 }
 .empty b {
   font-weight: var(--w-medium);
-}
-
-/* A label and its value. The app's most common line. */
-.line-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--s3);
-  min-height: 28px;
-}
-.line-item > span {
-  color: var(--text-2);
-  min-width: 0;
-}
-.line-item > strong {
-  font-weight: var(--w-medium);
-  text-align: right;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.line-item.sub span {
-  padding-left: var(--s3);
-}
-.line-item > .fault-text {
-  color: var(--fault);
 }
 
 /* ---- Controls ---- */
@@ -757,8 +805,9 @@ a:focus-visible {
   border-bottom: 1px solid var(--hair);
   color: var(--text-2);
 }
+:is(.table, .home-table) td:first-child,
 .table th:first-child,
-.table td:first-child {
+.home-table th:first-child button {
   padding-left: var(--s4);
 }
 .table tr:last-child td {
@@ -871,9 +920,6 @@ a:focus-visible {
 .drawer-section .panel-line h3 {
   margin: 0;
 }
-.drawer-section .line-item > strong {
-  max-width: 62%;
-}
 .drawer-section .house-field {
   margin-top: var(--s2);
 }
@@ -910,7 +956,7 @@ a:focus-visible {
   color: var(--text-2);
   font-size: var(--t-xs);
 }
-.branch-grid button.proven {
+.branch-grid button.open {
   background: var(--heat-tint);
   color: var(--heat-strong);
 }
@@ -973,11 +1019,14 @@ a:focus-visible {
 .edge-mark.return {
   background: var(--cool);
 }
-.edge-mark.control {
-  background: var(--control);
+.edge-mark:is(.control, .measurement) {
+  height: 0;
+  border-radius: 0;
+  border-top: 2px solid var(--wire);
+  background: none;
 }
 .edge-mark.measurement {
-  background: var(--measure);
+  border-top-style: dotted;
 }
 .edge-mark.none {
   background: none;
@@ -1021,7 +1070,7 @@ a:focus-visible {
   padding: var(--s1) 0;
 }
 .system-card > h3 {
-  padding: var(--s2) var(--s3) var(--s1);
+  padding: var(--s2) var(--pad) var(--s1);
 }
 .device-title {
   width: 100%;
@@ -1029,7 +1078,7 @@ a:focus-visible {
   align-items: center;
   gap: 10px;
   text-align: left;
-  padding: var(--s2) var(--s3);
+  padding: var(--s2) var(--pad);
 }
 .device-title > div {
   flex: 1;
@@ -1049,16 +1098,7 @@ a:focus-visible {
   color: var(--accent);
 }
 .system-data {
-  padding: 0 var(--s3) var(--s1);
-}
-.system-card .line-item {
-  width: 100%;
-  padding: 0;
-  min-height: 26px;
-  text-align: left;
-}
-.system-card button.line-item:hover > span {
-  color: var(--accent);
+  padding: 0 var(--pad) var(--s1);
 }
 .table.circuit-table th {
   position: static;
@@ -1083,31 +1123,37 @@ a:focus-visible {
 }
 .table.circuit-table th:first-child,
 .table.circuit-table td:first-child {
-  padding-left: var(--s3);
+  padding-left: var(--pad);
   text-align: left;
 }
 .table.circuit-table th:last-child,
 .table.circuit-table td:last-child {
-  padding-right: var(--s3);
+  padding-right: var(--pad);
 }
 .fault-card {
   border-color: transparent;
   background: var(--fault-tint);
 }
-.fault-card > h3 {
+.fault-card.warn {
+  background: var(--warn-tint);
+}
+.fault-card.warn > h3 {
+  color: var(--warn);
+}
+.fault-card.fault > h3 {
   color: var(--fault);
 }
 .fault-row {
   display: flex;
   width: 100%;
-  padding: var(--s1) var(--s3);
+  padding: var(--s1) var(--pad);
   text-align: left;
 }
 .fault-row:hover {
   text-decoration: underline;
 }
 .map-layers .filter-option {
-  margin: 0 var(--s1);
+  margin: 0 var(--s2);
 }
 .map-main {
   position: relative;
@@ -1167,11 +1213,6 @@ a:focus-visible {
   font-family: var(--font);
 }
 .map-section {
-  font-size: var(--t-sm);
-  fill: var(--text-2);
-  font-weight: var(--w-strong);
-}
-.map-circuit {
   font-size: var(--t-lg);
   fill: var(--ink);
   font-weight: var(--w-strong);
@@ -1229,9 +1270,6 @@ a:focus-visible {
   stroke: var(--partition);
   stroke-dasharray: 4 3;
 }
-.map-control-device {
-  stroke: var(--control);
-}
 .map-pump {
   stroke: none;
   fill: var(--ink);
@@ -1241,9 +1279,6 @@ a:focus-visible {
 }
 .map-header.return {
   fill: var(--cool);
-}
-.map-muted {
-  fill: var(--hair-strong);
 }
 .map-hit {
   fill: var(--paper);
@@ -1279,20 +1314,25 @@ a:focus-visible {
 .map-edge.return {
   stroke: var(--cool);
 }
-.map-edge.control {
-  stroke: var(--control);
-  stroke-width: 1.3;
-}
-.map-edge.measurement {
-  stroke: var(--measure);
-  stroke-width: 1.3;
-}
 .map-edge.provisional {
   stroke-dasharray: 5 4;
 }
-.map-edge.control,
+.map-edge:is(.control, .measurement) {
+  stroke: var(--wire);
+  stroke-width: 1.3;
+  stroke-dasharray: none;
+}
 .map-edge.measurement {
-  stroke-dasharray: 2 4;
+  stroke-dasharray: 1.5 4;
+}
+.map-light {
+  fill: var(--paper);
+  stroke: var(--partition);
+  stroke-width: 1.5;
+}
+.map-light.on {
+  fill: var(--on);
+  stroke: var(--on);
 }
 .map-edge.dim {
   opacity: 0.18;
@@ -1327,13 +1367,13 @@ a:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 4px var(--s3) 6px;
+  margin: 4px var(--pad) 6px;
 }
 .map-key {
   display: flex;
   gap: var(--s4);
   flex-wrap: wrap;
-  padding: 6px var(--s3);
+  padding: 6px var(--pad);
   font-size: var(--t-sm);
   color: var(--text-2);
 }
@@ -1354,12 +1394,6 @@ a:focus-visible {
   display: grid;
   place-items: center;
 }
-.map-heat {
-  fill: var(--heat);
-}
-.map-call {
-  fill: var(--ink);
-}
 .diagram-node.hot .map-glyph {
   stroke: var(--heat);
 }
@@ -1373,6 +1407,13 @@ a:focus-visible {
 }
 .map-fault circle {
   fill: var(--fault);
+}
+.map-fault.warn circle {
+  fill: var(--warn);
+}
+.diagram-node.warn :is(.map-device, .map-boiler, .map-sep, .map-control-device) {
+  stroke: var(--warn);
+  stroke-width: 2;
 }
 .map-fault path {
   stroke: var(--paper);
@@ -1453,7 +1494,7 @@ a:focus-visible {
   border-radius: var(--r-sm);
   color: var(--ink);
 }
-.source-nav-item > span:not(.dot) {
+.source-nav-item > span {
   flex: 1;
 }
 .source-nav-item .icon {
@@ -1474,7 +1515,10 @@ a:focus-visible {
   max-width: 560px;
   padding: var(--s2) var(--s4) var(--s4);
 }
-.settings-box .line-item {
+.settings-box h3 {
+  margin: var(--s4) 0 var(--s1);
+}
+.settings-box .row {
   min-height: var(--row);
   border-bottom: 1px solid var(--hair);
 }
@@ -1512,8 +1556,7 @@ a:focus-visible {
   font-size: var(--t-sm);
 }
 .source-error {
-  color: var(--warn);
-  background: var(--warn-tint);
+  background: var(--fault-tint);
   padding: var(--s2) var(--s3);
   border-radius: var(--r-md);
   margin-top: var(--s3);

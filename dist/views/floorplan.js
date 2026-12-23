@@ -34,8 +34,8 @@ const FloorPlan=(()=>{
  // Layout constants, in screen pixels unless named in feet. Font sizes live in home.css; PX mirrors them for fitting.
  const PX={name:12,value:20,mark:13,label:11.5,icon:15,gap:4,pad:5},LINE={name:15,value:22,sub:15},NOMINAL_PX_PER_FT=13,NARROW_PX=1100,EM={text:0.56,digits:0.6};
  const MARGIN_FT={top:2,bottom:1.8,stack:2.6},HATCH_FT=0.55,FILLS=['none','below1','below2','above1','above2','hatch','blank'];
- // Glyphs on a 24-unit grid: heat flowing (rising waves) and a fault (the app's alert triangle).
- const GLYPH={heat:'<path d="M7 20c-2-2.5 2-4.5 0-8s2-5.5 0-8M12 20c-2-2.5 2-4.5 0-8s2-5.5 0-8M17 20c-2-2.5 2-4.5 0-8s2-5.5 0-8"/>',fault:icons.alert};
+ // Glyphs on a 24-unit grid: heat flowing (rising waves) and a reading's status (stale or fault).
+ const GLYPH={heat:'<path d="M7 20c-2-2.5 2-4.5 0-8s2-5.5 0-8M12 20c-2-2.5 2-4.5 0-8s2-5.5 0-8M17 20c-2-2.5 2-4.5 0-8s2-5.5 0-8"/>',fault:icons.fault,warn:icons.warn};
  const est=(s,px,em=EM.text)=>String(s??'').length*em*px,STEP=PX.icon+PX.gap;
  // Vertical centre of each line, the line the icons sit on, and the icon offsets from that line's width.
  function layout(t,w){const rows=[['name',LINE.name],t.value?['value',LINE.value]:null,t.label?['sub',LINE.sub]:null].filter(Boolean),total=rows.reduce((a,r)=>a+r[1],0);let at=-total/2;const y={};
@@ -51,10 +51,10 @@ const FloorPlan=(()=>{
  function labelGroup(r,t,box){const name=roomName(r),cx=(box[0]+box[2])/2,wft=box[2]-box[0],wpx=wft*NOMINAL_PX_PER_FT-2*PX.pad,hpx=box.h*NOMINAL_PX_PER_FT-2*PX.pad,w=widths(t,name),lay=layout(t,w);
   const fc=fitClass(t,w,lay,wpx,hpx),wrap=lay.lines===1&&w.name>wpx&&/[\s-]/.test(name.trim());
   const nameText=wrap?twoLines(name):esc(name);
-  const ico=[t.glyph==='heat'?'heat':null,t.fault?'fault':null].filter(Boolean).map((k,i)=>'<g class="fp-ico fp-ico-'+esc(k)+'" style="--fp-dx:'+lay.dx(i).toFixed(1)+';--fp-dy:'+lay.dy.toFixed(1)+';--fp-dxc:'+lay.dxc(i).toFixed(1)+'"><g transform="translate(-12 -12)">'+GLYPH[k]+'</g></g>').join('');
+  const icons=[t.glyph==='heat'?'heat':null,t.fault?t.level||'fault':null].filter(Boolean),ico=icons.map((k,i)=>'<g class="fp-ico fp-ico-'+esc(k)+'" style="--fp-dx:'+lay.dx(i).toFixed(1)+';--fp-dy:'+lay.dy.toFixed(1)+';--fp-dxc:'+lay.dxc(i).toFixed(1)+'"><g transform="translate(-12 -12)">'+GLYPH[k]+'</g></g>').join('');
   const yv=k=>' style="--fp-y:'+lay.y[k].toFixed(1)+'"';
-  return '<g class="fp-label'+(fc?' fp-compact'+(fc==='keep'?' fp-keep':''):'')+(t.value?' fp-hasvalue':'')+(t.fault?' fp-faulted':'')+'" transform="translate('+cx.toFixed(2)+' '+box.cy.toFixed(2)+')" data-name="'+esc(name)+'" data-w="'+wft.toFixed(2)+'" data-h="'+box.h.toFixed(2)+'" pointer-events="none">'+
-   '<text class="fp-name"'+yv('name')+'>'+nameText+'</text>'+(t.value?'<text class="fp-value"'+yv('value')+'>'+esc(t.value)+(t.mark?'<tspan class="fp-mark" dx="0.3em">'+esc(t.mark)+'</tspan>':'')+'</text>':'')+(t.label?'<text class="fp-sub"'+yv('sub')+'>'+esc(t.label)+'</text>':'')+ico+'</g>'}
+  return '<g class="fp-label'+(fc?' fp-compact'+(fc==='keep'?' fp-keep':''):'')+(t.value?' fp-hasvalue':'')+(t.fault?' fp-faulted '+esc(t.level||'fault'):'')+'" style="--fp-shift:'+icons.length*STEP/2+'" transform="translate('+cx.toFixed(2)+' '+box.cy.toFixed(2)+')" data-name="'+esc(name)+'" data-w="'+wft.toFixed(2)+'" data-h="'+box.h.toFixed(2)+'" pointer-events="none">'+
+   '<text class="fp-name"'+yv('name')+'>'+nameText+'</text>'+(t.value?'<text class="fp-value'+(t.label?'':' fp-anchor')+'"'+yv('value')+'>'+esc(t.value)+(t.mark?'<tspan class="fp-mark" dx="0.3em">'+esc(t.mark)+'</tspan>':'')+'</text>':'')+(t.label?'<text class="fp-sub fp-anchor"'+yv('sub')+'>'+esc(t.label)+'</text>':'')+ico+'</g>'}
  // No reading: a 45° hatch. Radiant floors: their tubing as level lines, warm while the valve is proven open.
  const defs=()=>{const h=HATCH_FT,p=RADIANT_PITCH_FT;return '<defs><pattern id="fp-hatch" width="'+h+'" height="'+h+'" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="fp-hatch-bg" width="'+h+'" height="'+h+'"/><line class="fp-hatch-line" x1="0" y1="0" x2="0" y2="'+h+'"/></pattern>'+
   ['','-hot'].map(k=>'<pattern id="fp-loop'+esc(k)+'" width="1" height="'+p+'" patternUnits="userSpaceOnUse"><line class="fp-loop-line'+(k?' fp-hot':'')+'" x1="0" x2="1" y1="'+p/2+'" y2="'+p/2+'"/></pattern>').join('')+'</defs>'};
@@ -89,10 +89,12 @@ const FloorPlan=(()=>{
  // value (or the name) only.
  function fit(root=typeof document!=='undefined'?document:null){if(!root?.querySelectorAll)return;
   for(const el of root.querySelectorAll('svg.fp')){const vb=el.viewBox?.baseVal,b=el.getBoundingClientRect?.();if(!vb?.width||!b?.width||!b.height)continue;const s=Math.min(b.width/vb.width,b.height/vb.height);el.style.setProperty('--fp-u',(1/s).toFixed(5));
-   for(const g of el.querySelectorAll('g.fp-label')){const q=c=>g.querySelector(c),px=e=>e?e.getBBox().width*s:0;if(!q('.fp-value')&&!q('.fp-sub'))continue;g.classList.remove('fp-compact','fp-keep');const nm=q('.fp-name'),room=+g.dataset.w*s-2*PX.pad;if(nm)nm.textContent=g.dataset.name;
+   for(const g of el.querySelectorAll('g.fp-label')){const q=c=>g.querySelector(c),px=e=>e?e.getBBox().width*s:0;if(!q('.fp-value')&&!q('.fp-sub'))continue;g.classList.remove('fp-compact','fp-keep','fp-tight');const nm=q('.fp-name'),room=+g.dataset.w*s-2*PX.pad;if(nm)nm.textContent=g.dataset.name;
     const mark=px(q('.fp-mark')),w={name:px(q('.fp-name')),sub:px(q('.fp-sub')),value:px(q('.fp-value'))};w.valueOnly=w.value-mark;const t={value:!!q('.fp-value'),label:!!q('.fp-sub'),fault:!!q('.fp-ico-fault'),glyph:!!q('.fp-ico-heat')},lay=layout(t,w);
     g.querySelectorAll('.fp-ico').forEach((n,i)=>{n.style.setProperty('--fp-dx',lay.dx(i).toFixed(1));n.style.setProperty('--fp-dxc',lay.dxc(i).toFixed(1))});
-    const fc=fitClass(t,w,lay,room,+g.dataset.h*s-2*PX.pad);if(fc)g.classList.add('fp-compact',...(fc==='keep'?['fp-keep']:[]));if(fc==='compact'&&!t.value&&nm&&w.name>room)nm.innerHTML=twoLines(g.dataset.name)}}}
+    const fc=fitClass(t,w,lay,room,+g.dataset.h*s-2*PX.pad);if(fc)g.classList.add('fp-compact',...(fc==='keep'?['fp-keep']:[]));// The floor or radiator already shows the heat, so in a very narrow room the reading keeps the space.
+    if(fc==='compact'&&t.glyph&&!t.fault&&w.valueOnly+STEP>room)g.classList.add('fp-tight');
+    if(fc==='compact'&&!t.value&&nm&&w.name>room)nm.innerHTML=twoLines(g.dataset.name)}}}
  if(typeof window!=='undefined'&&typeof MutationObserver==='function'&&typeof document!=='undefined'){let queued=false,was=narrow();
   new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.matches?.('svg.fp')||n.querySelector?.('svg.fp'))))fit()}).observe(document.documentElement,{childList:true,subtree:true});
   window.addEventListener('resize',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;if(narrow()!==was){was=narrow();render()}else fit()})}})}

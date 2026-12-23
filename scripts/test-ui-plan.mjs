@@ -22,7 +22,7 @@ const panel=()=>page().match(/<aside class="plan-panel"[^>]*>([\s\S]*)<\/aside>/
 const visible=h=>{h=h.replace(/<style>[\s\S]*?<\/style>/g,'');const out=[...h.matchAll(/>([^<]+)</g)].map(m=>m[1]).concat([...h.matchAll(/\stitle="([^"]*)"/g)].map(m=>m[1]));
  return out.map(t=>t.replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').trim()).filter(Boolean)};
 // Each room's label on the plan as FloorPlan drew it: name (a long one wraps onto two tspans), value, mark, label line.
-const drawn=()=>Object.fromEntries([...main().matchAll(/<g class="fp-label[^"]*"[^>]*>([\s\S]*?)<\/g>/g)].map(m=>{const g=m[1],t=c=>g.match(new RegExp('<text class="'+c+'"[^>]*>([\\s\\S]*?)</text>'))?.[1];
+const drawn=()=>Object.fromEntries([...main().matchAll(/<g class="fp-label[^"]*"[^>]*>([\s\S]*?)<\/g>/g)].map(m=>{const g=m[1],t=c=>g.match(new RegExp('<text class="'+c+'(?: fp-anchor)?"[^>]*>([\\s\\S]*?)</text>'))?.[1];
  const value=t('fp-value'),nm=t('fp-name'),lines=[...nm.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map(x=>x[1]),name=lines.length?lines.reduce((a,b)=>a.endsWith('-')?a+b:a+' '+b):nm;
  return [name,{value:value?.replace(/<tspan[\s\S]*$/,'')??null,mark:value?.match(/<tspan class="fp-mark"[^>]*>([^<]*)/)?.[1]??null,sub:t('fp-sub')??null}]}));
 const design=J('hEnv().design'),Tin=design.indoor_f,To=design.outdoor_f;
@@ -60,7 +60,7 @@ assert.equal(ex.living.state,'short');assert.equal(ex.living.shown,65,'the livin
 assert.ok(Math.abs(ex.living.load-8550)<5&&Math.abs(ex.living.have-7823)<5,'8,550 Btu/h load against 7,823 Btu/h at 160°');
 assert.equal(ex.tv.state,'holds');assert.equal(ex.tv.shown,68,'the TV room holds 68°');assert.ok(Math.abs(ex.tv.load-2976)<5&&Math.abs(ex.tv.have-4631)<5);
 assert.equal(ex.entry.state,'none','the entry has no heat');
-assert.ok(main().includes('<h1>Coldest day <small>'+To+' °F outside</small></h1>'),'one heading: Coldest day 0 °F outside');
+assert.ok(main().includes('<h1>Coldest day <small>'+To+'° outside</small></h1>'),'one heading: Coldest day 0° outside');
 evalCode(`roomSel='living';render()`);
 const opts=J(`{phase:lastPlanOpts.p,dashed:lastPlanOpts.o.dashed,sel:lastPlanOpts.o.selectedId,tiles:lastPlanOpts.tiles}`);
 assert.equal(opts.phase,'renovated');assert.equal(opts.dashed,true,'the plan frame is dashed');assert.equal(opts.sel,'living');
@@ -123,7 +123,7 @@ console.log('PASS: held_steps, held_tolerance_f, short_strong_f and cover_with c
 // ---- the panel: design load and its parts, assumptions, editing through the existing flow, moves ----
 reset(SIZES+MOVE+RENO+`roomSel='left_bed'`);
 assert.ok(/<span>Holds<\/span><b class="unrated">–<\/b><\/div><div><span>Needs<\/span><b>–<\/b><\/div>/.test(panel()),'a room with no sizes: Holds – and Needs –');
-const sizeRows=[...panel().matchAll(/<div class="plan-emit"><div class="plan-emit-head">[\s\S]*?<\/div><div class="plan-row "><span>([^<]*)<\/span><b>([^<]*)<\/b><\/div><\/div>/g)].map(m=>[m[1],m[2]]);
+const sizeRows=[...panel().matchAll(/<div class="plan-emit"><div class="plan-emit-head">[\s\S]*?<\/div><div class="row "><span>([^<]*)<\/span><b>([^<]*)<\/b><\/div><\/div>/g)].map(m=>[m[1],m[2]]);
 assert.equal(sizeRows.length,J(`asset('emit_bed2').meta.plan.units.length`));for(const r of sizeRows)assert.deepEqual(r,['–','–'],'radiator with no size: – and –');
 const parts=J(`(()=>{const c=planModel().rooms.find(r=>r.id==='left_bed').c,d=designDelta();return {need:c.need,parts:[c.load.walls*d,c.load.air*d,c.load.ceiling*d]}})()`);
 assert.ok(Math.abs(parts.parts.reduce((a,b)=>a+b,0)-parts.need)<1e-6,'the parts add up to the design load');

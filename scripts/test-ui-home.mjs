@@ -24,20 +24,20 @@ reset();
 setZone('living',{temperature:68.5,setpoint:69,call:false,end_switch:false});let t=tileOf('living');
 assert.deepEqual([t.kind,t.fill,t.value,t.label,t.mark,t.fault,t.outline,t.glyph],['ok','none','68.5°','Set 69°',null,null,false,null],'in range: no fill, no mark, Set 69°');
 setZone('living',{temperature:68.6,call:true,end_switch:true});t=tileOf('living');
-assert.deepEqual([t.fill,t.label,t.glyph,t.mark],['none','Heating to 69°','heat',null],'heating in range: heat glyph, no fill');
+assert.deepEqual([t.fill,t.label,t.glyph,t.mark],['none','Set 69°','heat',null],'heating in range: heat glyph, no fill');
 let svg=evalCode(`FloorPlan.svg(installedPhase(),{tile:r=>Home.tile(Home.statuses(Home.cfg()).find(s=>s.id===r.id),Home.cfg()),radiators:r=>Home.statuses(Home.cfg()).find(s=>s.id===r.id)?.valve===true?'hot':'cold'})`);
 assert.match(svg,/class="fp-rad fp-hot[^"]*"[^>]*data-room="living"/,'the heating room’s radiators are drawn warm');assert.doesNotMatch(svg,/fp-rad fp-hot[^"]*"[^>]*data-room="dining"/,'radiators of rooms with closed valves stay cold');
 assert.match(svg,/fp-room fp-f-none[^"]*" d="[^"]*" data-room="living"/,'heating never fills the room');
 setZone('living',{temperature:67.5,call:false,end_switch:false});t=tileOf('living');
 assert.deepEqual([t.kind,t.fill,t.mark,t.label,t.inRange],['below','below1',MINUS+'1.5°','Set 69°',false],'below: cool tint, step one, offset printed');
 setZone('living',{temperature:66.9});t=tileOf('living');assert.deepEqual([t.fill,t.mark],['below2',MINUS+'2.1°'],'below by the second-step offset: darker tint');
-setZone('living',{temperature:67,call:true,end_switch:true});t=tileOf('living');assert.deepEqual([t.fill,t.label,t.glyph],['below2','Heating to 69°','heat'],'below and heating: Heating to 69°');
+setZone('living',{temperature:67,call:true,end_switch:true});t=tileOf('living');assert.deepEqual([t.fill,t.label,t.glyph],['below2','Set 69°','heat'],'below and heating: the setpoint reads the same, the glyph says heating');
 setZone('living',{temperature:70.6,call:false,end_switch:false});t=tileOf('living');assert.deepEqual([t.kind,t.fill,t.mark,t.label],['above','above1','+1.6°','Set 69°'],'above: warm tint');
 setZone('living',{temperature:71});t=tileOf('living');assert.deepEqual([t.fill,t.mark],['above2','+2.0°'],'the second step starts at the configured offset');
 // call not answered: calling longer than the proving time with the end switch open
 setZone('living',{temperature:69.3,call:true,end_switch:false});t=tileOf('living');assert.ok(t.since!=null,'the call has a start time');
 const calling=J(`(Date.now()-${t.since})/1000`);assert.ok(calling>60,'the simulated call has run for a while');
-setCfg('valve_proving_s',calling+60);t=tileOf('living');assert.deepEqual([t.fault,t.label],[null,'Calling for 69°'],'within the proving time: no fault yet');
+setCfg('valve_proving_s',calling+60);t=tileOf('living');assert.deepEqual([t.fault,t.label],[null,'Set 69°'],'within the proving time: no fault yet');
 setCfg('valve_proving_s',calling-60);t=tileOf('living');assert.deepEqual([t.fault,t.outline,t.label,t.inRange],['valve',true,'Valve not open',false],'past the proving time: fault');
 svg=evalCode(`FloorPlan.svg(installedPhase(),{tile:r=>Home.tile(Home.statuses(Home.cfg()).find(s=>s.id===r.id),Home.cfg())})`);
 assert.match(svg,/fp-ring fp-ring-fault/,'a fault gets a red outline');assert.match(svg,/fp-label[^"]*fp-faulted/,'and a red label');assert.match(svg,/fp-ico fp-ico-fault/,'and the fault icon');
@@ -47,14 +47,14 @@ setZone('living',{temperature:undefined});t=tileOf('living');assert.deepEqual([t
 // stale in Live mode: hatch, fault, the reading's age; the limit comes from config
 reset();const now=Date.now(),at=m=>new Date(now-m*6e4).toISOString(),ids=['temperature','setpoint','call','end_switch'].map(r=>sig('living',r));
 evalCode(`mode='local';live={backend:'hosted-sqlite',collector:{connected:true},sources:[],values:${JSON.stringify(Object.fromEntries(ids.map((id,i)=>[id,{value:[68.2,69,false,false][i],time:at(i?1:25),quality:'good'}])))}}`);
-t=tileOf('living');assert.deepEqual([t.kind,t.fill,t.fault,t.outline,t.label,t.value],['stale','hatch','stale',true,'No reading · 25 min','–'],'a reading older than the stale limit is a fault');
+t=tileOf('living');assert.deepEqual([t.kind,t.fill,t.fault,t.outline,t.label,t.value],['stale','hatch','stale',true,'Stale · 25 min','–'],'a reading older than the stale limit is a fault');
 setCfg('stale_s',3600);t=tileOf('living');assert.deepEqual([t.kind,t.value,t.label],['ok','68.2°','Set 69°'],'the stale limit comes from config');
 // unheated: architecture only, name only
 reset();for(const r of ['sunroom','bath2']){t=tileOf(r);assert.deepEqual([t.kind,t.fill,t.value,t.label],['unheated','blank','',''],r)}
 
 // ---- offsets: signed, one decimal, half away from zero, from the values as displayed ----
-assert.equal(J(`Home.signed(-1.25)`),MINUS+'1.3°');assert.equal(J(`Home.signed(1.25)`),'+1.3°');assert.equal(J(`Home.signed(0)`),'0.0°');assert.equal(J(`Home.signed(Home.r1(-0.04))`),'0.0°','no negative zero');
-assert.equal(J(`Home.deg1(68.45)`),'68.5°');assert.equal(J(`Home.deg0(68.5)`),'69°');
+assert.equal(J(`offset(-1.25)`),MINUS+'1.3°');assert.equal(J(`offset(1.25)`),'+1.3°');assert.equal(J(`offset(0)`),'0.0°');assert.equal(J(`offset(Home.r1(-0.04))`),'0.0°','no negative zero');
+assert.equal(J(`roomTemp(68.45)`),'68.5°');assert.equal(J(`degrees(68.5)`),'69°');
 setZone('living',{temperature:68.46,setpoint:69.4});t=tileOf('living');assert.equal(t.off,-0.5,'68.5° against 69° reads −0.5°');assert.equal(t.kind,'ok');
 setZone('living',{temperature:67.96,setpoint:69});t=tileOf('living');assert.equal(t.off,-1,'68.0° against 69°');assert.equal(t.kind,'ok','the band edge is in range');
 setZone('living',{temperature:67.94});t=tileOf('living');assert.equal(t.off,-1.1);assert.equal(t.kind,'below');
@@ -66,19 +66,19 @@ setZone('living',{temperature:66.9});setZone('dining',{temperature:71.4});setZon
 const sm=J(`(()=>{const s=Home.summary(Home.statuses(Home.cfg()));return {n:s.n,m:s.m,off:s.off.map(x=>x.id)}})()`);
 assert.equal(sm.m,8,'eight heated rooms with a zone');assert.equal(sm.n,5,'five of them in range');assert.deepEqual(sm.off,['right_bed','living','dining'],'off-target rooms, faults first, then the largest offset');
 let h=homeHtml();assert.match(h,/Rooms in range<\/span><span class="hs-v">5 \/ 8</);for(const n of ['Right bedroom','Living room','Dining room'])assert.match(h,new RegExp('hs-pop[^]*'+n),'hovering the rooms field names '+n);
-assert.match(h,/Heat source<\/span><span class="hs-v">Firing 109°/,'heat source: firing and its water temperature');assert.match(h,/Outside<\/span><span class="hs-v">46°/);assert.match(h,/Data<\/span><span class="hs-v">Now/);
-evalCode(`mock[signalFor('boiler','burner_state')]=false`);assert.match(homeHtml(),/Heat source<\/span><span class="hs-v">Standby/);
-evalCode(`systemFaults=()=>[{id:'f1',device:'boiler',label:'F4'}]`);h=homeHtml();assert.match(h,/Heat source<\/span><span class="hs-v"><span class="home-fault">.*F4/,'a boiler fault replaces the state, with its icon');assert.match(h,/hs-pop[^]*Vitodens 100-W · F4/,'hovering shows the fault code');
+assert.match(h,/Heat source<\/span><span class="hs-v"><span class="state" role="img" aria-label="On, 109°"><i class="light on"><\/i>109°/,'heat source: its light and its water temperature');assert.match(h,/Outside<\/span><span class="hs-v">46°/);assert.match(h,/Data<\/span><span class="hs-v">Now/);
+evalCode(`mock[signalFor('boiler','burner_state')]=false`);assert.match(homeHtml(),/Heat source<\/span><span class="hs-v"><span class="state"><i class="light"><\/i>Off/);
+evalCode(`systemFaults=()=>[{id:'f1',device:'boiler',status:'fault',label:'F4'}]`);h=homeHtml();assert.match(h,/Heat source<\/span><span class="hs-v"><span class="status fault">.*F4/,'a boiler fault replaces the state, with its icon');assert.match(h,/hs-pop[^]*Vitodens 100-W · F4/,'hovering shows the fault code');
 // stepping through the off-target rooms, then back to the house through the heat source field
 evalCode(`globalThis.__fake=s=>({closest:q=>q==='.home'?{}:q==='[data-home]'?{dataset:{home:s}}:null})`);
 for(const want of ['right_bed','living','dining','right_bed']){evalCode(`VIEWS.home.click({target:__fake('step')})`);assert.equal(evalCode('roomSel'),want,'the rooms field steps to '+want)}
 evalCode(`VIEWS.home.click({target:__fake('house')})`);assert.equal(evalCode('roomSel'),null,'the heat source field selects the house');reset();
 
 // ---- Data field per mode ----
-evalCode(`mode='snapshot'`);h=homeHtml();assert.match(h,/Data<\/span><span class="hs-v">Recorded/);assert.match(h,/Rooms in range<\/span><span class="hs-v">– \/ 8/,'no thermostats in the recorded poll');assert.ok(!h.includes('home-fault'),'missing data in Recorded mode is not a fault');assert.ok(h.includes('No reading'));
-evalCode(`mode='local';live={backend:'hosted-sqlite',collector:{connected:false},sources:[],values:{}}`);h=homeHtml();assert.match(h,/Data<\/span><span class="hs-v">No readings/);assert.match(h,/Heat source<\/span><span class="hs-v">–/);
+evalCode(`mode='snapshot'`);h=homeHtml();assert.match(h,/Data<\/span><span class="hs-v">Recorded/);assert.match(h,/Rooms in range<\/span><span class="hs-v">– \/ 8/,'no thermostats in the recorded poll');assert.ok(!h.includes('class="status'),'missing data in Recorded mode is not a fault');assert.ok(h.includes('No reading'));
+evalCode(`mode='local';live={backend:'hosted-sqlite',collector:{connected:false},sources:[],values:{}}`);h=homeHtml();assert.match(h,/Data<\/span><span class="hs-v">–/);assert.match(h,/Heat source<\/span><span class="hs-v">–/);
 evalCode(`live.values[signalFor('boiler','burner_state')]={value:true,time:new Date(Date.now()-12e3).toISOString(),quality:'good'}`);assert.match(homeHtml(),/Data<\/span><span class="hs-v">12 s/);
-evalCode(`live.values[signalFor('boiler','burner_state')].time=new Date(Date.now()-25*6e4).toISOString()`);assert.match(homeHtml(),/Data<\/span><span class="hs-v"><span class="home-fault">.*Stale · 25 min/,'stale data reads as stale');reset();
+evalCode(`live.values[signalFor('boiler','burner_state')].time=new Date(Date.now()-25*6e4).toISOString()`);assert.match(homeHtml(),/Data<\/span><span class="hs-v"><span class="status warn">.*Stale · 25 min/,'stale data reads as stale');reset();
 
 // ---- selection and its address ----
 evalCode(`page='home';VIEWS.home.route('living');render()`);assert.equal(evalCode('roomSel'),'living');assert.equal(evalCode('routeRest'),'living','the selection is written back as #home/living');
@@ -91,17 +91,16 @@ evalCode(`VIEWS.home.route('primary_bed');render()`);assert.equal(evalCode('room
 evalCode(`VIEWS.home.route('%E0%A4%A')`);assert.equal(evalCode('roomSel'),null,'a malformed address selects the house');reset();
 
 // ---- side panel: the house ----
-h=homeHtml();for(const s of ['<h2>House</h2>','<h3>Heat source</h3>','<span><a href="#system/map/boiler">Boiler</a></span><b>Firing</b>','<span>Radiators</span><b>109° → 96°</b>','<span>Floors</span><b>92° → 84°</b>','<h3>Recent</h3>'])assert.ok(h.includes(s),'house panel shows '+s);assert.ok(!h.includes('<h3>Outside</h3>'),'outside is in the status readout only');assert.equal((h.match(/>46°</g)||[]).length,1,'the outside temperature appears once');
-let rows=[...h.matchAll(/class="hp-event"><time>([^<]+)<\/time><span>([^<]+)<\/span><b>([^<]+)<\/b>/g)];assert.equal(rows.length,home.recent_events,'the configured number of recent events');
-for(const r of rows)assert.ok(['Call on','Call off','Valve open','Valve closed','Firing','Standby'].includes(r[3]),r[3]);
+h=homeHtml();for(const s of ['<h2>House</h2>','<h3>Heat source</h3>','<span><a href="#system/map/boiler">Boiler</a></span><b><span class="state"><i class="light on"></i>On</span></b>','<span>Radiators</span><b>109° → 96°</b>','<span>Floors</span><b>92° → 84°</b>','<h3>Recent</h3>'])assert.ok(h.includes(s),'house panel shows '+s);assert.ok(!h.includes('<h3>Outside</h3>'),'outside is in the status readout only');assert.equal((h.match(/>46°</g)||[]).length,1,'the outside temperature appears once');
+let rows=[...h.matchAll(/class="hp-event"><time>([^<]+)<\/time><span>([^<]+)<\/span><span>([^<]+)<\/span><span class="state"><i class="light( on)?"><\/i>([^<]+)<\/span>/g)];assert.equal(rows.length,home.recent_events,'the configured number of recent events');
+for(const r of rows)assert.ok((r[4]?['Call On','Valve Open','Burner On']:['Call Off','Valve Closed','Burner Off']).includes(r[3]+' '+r[5]),r[3]+' '+r[5]);
 assert.match(h,/<button type="button" data-room="[a-z_0-9]+" class="hp-event">/,'a row selects its room');
 assert.ok([...h.matchAll(/<a href="#system\/map\/boiler" class="hp-event">/g)].length+[...h.matchAll(/<button type="button" data-room=/g)].length===home.recent_events,'boiler rows open the boiler on System');
-evalCode(`view('system').summary[0].metrics.find(m=>m.signal===signalFor('boiler','burner_state')).on='Burning'`);assert.match(homeHtml(),/Heat source<\/span><span class="hs-v">Burning 109°/,'the boiler’s state words come from config');reset();
-evalCode(`systemFaults=()=>[{id:'f1',device:'boiler',label:'F4',since:null}]`);assert.match(homeHtml(),/Boiler<\/a><\/span><b><span class="(?:home-fault|fault-text)">.*F4/,'a boiler fault shows in the house panel');reset();
+evalCode(`systemFaults=()=>[{id:'f1',device:'boiler',status:'fault',label:'F4',since:null}]`);assert.match(homeHtml(),/Boiler<\/a><\/span><b><span class="status fault">.*F4/,'a boiler fault shows in the house panel');reset();
 setCfg('recent_events',3);rows=[...homeHtml().matchAll(/class="hp-event">/g)];assert.equal(rows.length,3,'the number of recent events comes from config');reset();
 // ---- side panel: a room ----
 setZone('living',{temperature:67.6,setpoint:69,call:true,end_switch:true});evalCode(`Home.select('living')`);h=homeHtml();
-for(const s of ['<h2>Living room</h2>','hp-big">67.6°','Set 69°',MINUS+'1.4°','<span>Call</span><b>On since ','<span>Valve</span><b>Open, proven</b>','<span>Trend</span><b>','<h3>Last 24 h</h3>','class="home-chart"','<h3>Equipment</h3>','<span>Thermostat</span><b>Now</b>','<span>Valve</span><b><a href="#system/map/','<span>Radiators</span><b>3</b>','<summary><h3>Heat</h3></summary>','Btu/h','href="#system/map/valve_living"','href="#plan/living"'])assert.ok(h.includes(s),'room panel shows '+s);
+for(const s of ['<h2>Living room</h2>','hp-big">67.6°','Set 69°',MINUS+'1.4°','<span>Call</span><b><span class="state"><i class="light on"></i>On<small>','<span>Valve</span><b><span class="state"><i class="light on"></i>Open</span></b>','<span>Trend</span><b>','<h3>Last 24 h</h3>','class="home-chart"','<h3>Equipment</h3>','<span>Thermostat</span><b>Now</b>','<span>Valve</span><b><a href="#system/map/','<span>Radiators</span><b>3</b>','<summary><h3>Heat</h3></summary>','Btu/h','href="#system/map/valve_living"','href="#plan/living"'])assert.ok(h.includes(s),'room panel shows '+s);
 assert.match(h,/In now<\/span><b>[\d,]+0 Btu\/h<small>Meter · (by emitter|even split)<\/small>/,'heat in, to the nearest 10, with its basis');assert.match(h,/Loss now<\/span><b>[\d,]+0 Btu\/h<small>(Learning · 22 nights|Modelled)<\/small>/,'heat loss with its basis');
 assert.match(h,/class="calls"><rect /,'call hours shaded');assert.match(h,/class="band"/,'setpoint band');assert.match(h,/class="out"/,'outdoor strip');assert.equal((h.match(/class="home-chart"[^>]*>/g)||[]).length,1,'one chart, no second axis');
 setCfg('chart_h',12);assert.ok(homeHtml().includes('<h3>Last 12 h</h3>'),'the chart window comes from config');reset();
@@ -117,7 +116,7 @@ setCfg('eta_max_h',20);assert.ok(eta(67,69,0.21)!=null,'the horizon comes from c
 
 // ---- hover card ----
 let card=J(`Home.cardHtml(Home.statuses(Home.cfg()).find(s=>s.id==='front_bed'),Home.cfg())`);
-for(const s of ['Front bedroom','68.2°','Set 69°','<span>Call</span><b>On</b>','<span>Valve</span><b>Open</b>','class="home-spark"','<span>6 h</span>'])assert.ok(card.includes(s),'hover card shows '+s);
+for(const s of ['Front bedroom','68.2°','Set 69°','<i class="light on"></i>On</span></b>','<i class="light on"></i>Open</span></b>','class="home-spark"','<span>6 h</span>'])assert.ok(card.includes(s),'hover card shows '+s);
 setCfg('sparkline_h',3);assert.ok(J(`Home.cardHtml(Home.statuses(Home.cfg()).find(s=>s.id==='front_bed'),Home.cfg())`).includes('<span>3 h</span>'),'the sparkline window comes from config');reset();
 
 // ---- list view: sortable rows, same selection ----
@@ -134,7 +133,7 @@ for(const h of ['Room','Temp. °F','Set','Offset','Call','Valve','Since'])assert
 const saved=evalCode(`JSON.stringify(houseFor)`);evalCode(`globalThis.__house=houseData;houseData=null;houseFor=mode;houseLoading=false`);h=homeHtml();assert.ok(h.includes('<div class="home-state">No house model</div>'),'no snapshot: a short label');
 evalCode(`Home.setFigure('list')`);assert.equal([...homeHtml().matchAll(/<tr data-room=/g)].length,8,'the list still works from the zones');evalCode(`houseData=__house;houseFor=${saved}`);reset();
 evalCode(`mode='local';live={backend:'hosted-sqlite',collector:{connected:false},sources:[],values:{}};Home.select('living')`);h=homeHtml();
-assert.ok(h.includes('hp-big none">No reading'),'no readings: a label, not a number');assert.ok(/Loading|No history/.test(h),'no simulated history in Live mode');assert.equal(J(`Home.simSeries(zone('living'),24)`),null,'simulation never runs outside Simulation mode');
+assert.ok(h.includes('hp-big none">–'),'no readings: no number');assert.ok(/Loading|No history/.test(h),'no simulated history in Live mode');assert.equal(J(`Home.simSeries(zone('living'),24)`),null,'simulation never runs outside Simulation mode');
 evalCode(`mode='snapshot'`);assert.equal(J(`Home.simSeries(zone('living'),24)`),null);assert.ok(homeHtml().includes('No history'),'Recorded mode has no history');reset();
 assert.equal(J(`(()=>{const v=model.views.find(v=>v.id==='home');model.views=model.views.filter(x=>x!==v);const h=VIEWS.home.render();model.views.push(v);return h})()`),'<section class="home"><div class="home-state">No home config</div></section>');
 

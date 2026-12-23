@@ -39,10 +39,10 @@ svg.fp {
   fill: var(--cool-tint-2);
 }
 .fp-f-above1 {
-  fill: var(--warm-tint);
+  fill: var(--heat-tint);
 }
 .fp-f-above2 {
-  fill: var(--warm-tint-2);
+  fill: var(--heat-tint-2);
 }
 .fp-f-hatch {
   fill: url(#fp-hatch);
@@ -144,6 +144,10 @@ svg.fp {
   dominant-baseline: central;
   transform: translateY(calc(var(--fp-u) * var(--fp-y, 0) * 1px));
 }
+/* The line that carries icons moves over by half their width, so icons and text are centred together. */
+.fp-label .fp-anchor {
+  transform: translate(calc(var(--fp-u) * var(--fp-shift) * 1px), calc(var(--fp-u) * var(--fp-y, 0) * 1px));
+}
 .fp-name {
   font-size: calc(var(--fp-u) * 12px);
   font-weight: var(--w-medium);
@@ -168,8 +172,11 @@ svg.fp {
   fill: var(--fault);
   font-weight: var(--w-medium);
 }
-.fp-compact text {
+.fp-label.fp-compact text {
   transform: none;
+}
+.fp-label.fp-compact .fp-value {
+  transform: translateX(calc(var(--fp-u) * var(--fp-shift) * 1px));
 }
 .fp-compact .fp-sub,
 .fp-compact .fp-mark,
@@ -182,25 +189,35 @@ svg.fp {
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transform: translate(calc(var(--fp-u) * var(--fp-dx) * 1px), calc(var(--fp-u) * var(--fp-dy) * 1px))
+  transform: translate(
+      calc(var(--fp-u) * (var(--fp-dx) + var(--fp-shift)) * 1px),
+      calc(var(--fp-u) * var(--fp-dy) * 1px)
+    )
     scale(calc(var(--fp-u) * 15 / 24));
 }
 .fp-compact .fp-ico {
-  transform: translate(calc(var(--fp-u) * var(--fp-dxc) * 1px), 0) scale(calc(var(--fp-u) * 15 / 24));
+  transform: translate(calc(var(--fp-u) * (var(--fp-dxc) + var(--fp-shift)) * 1px), 0)
+    scale(calc(var(--fp-u) * 15 / 24));
 }
-.fp-keep .fp-sub {
+.fp-label.fp-keep .fp-sub {
   display: inline;
   transform: translateY(calc(var(--fp-u) * 11px));
 }
-.fp-keep .fp-value {
-  transform: translateY(calc(var(--fp-u) * -7.5px));
+.fp-label.fp-keep .fp-value {
+  transform: translate(calc(var(--fp-u) * var(--fp-shift) * 1px), calc(var(--fp-u) * -7.5px));
 }
 .fp-keep .fp-ico {
-  transform: translate(calc(var(--fp-u) * var(--fp-dxc) * 1px), calc(var(--fp-u) * -7.5px))
+  transform: translate(calc(var(--fp-u) * (var(--fp-dxc) + var(--fp-shift)) * 1px), calc(var(--fp-u) * -7.5px))
     scale(calc(var(--fp-u) * 15 / 24));
 }
 .fp-ico-fault {
   stroke: var(--fault);
+}
+.fp-ico-warn {
+  stroke: var(--warn);
+}
+.fp-faulted.warn .fp-sub {
+  fill: var(--warn);
 }
 .fp-level,
 .fp-street,
@@ -239,7 +256,7 @@ svg.fp {
   align-items: center;
   gap: var(--s5);
   min-width: 0;
-  padding: 0 var(--s2) 6px;
+  padding: 0 0 6px calc(var(--pad) + 1px);
 }
 .hs-field {
   position: relative;
@@ -327,18 +344,6 @@ button.hs-field[aria-disabled='true']:hover .hs-v {
   justify-content: flex-start;
   padding: 6px 0;
 }
-.home-fault {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s1);
-  color: var(--fault);
-  font-weight: var(--w-medium);
-}
-.home-fault .icon {
-  width: 14px;
-  height: 14px;
-  stroke-width: 2;
-}
 
 /* Hover card: beside the room, never over it */
 .home-card {
@@ -408,7 +413,7 @@ button.hs-field[aria-disabled='true']:hover .hs-v {
   width: 100%;
   height: 100%;
   padding: 0 var(--s3);
-  text-align: left;
+  text-align: inherit;
   font-weight: inherit;
 }
 .home-table th button:hover {
@@ -421,6 +426,14 @@ button.hs-field[aria-disabled='true']:hover .hs-v {
 }
 .home-table td {
   color: var(--ink);
+}
+.home-table :is(th, td).num {
+  text-align: right;
+  width: 1%;
+  padding-right: var(--s5);
+}
+.home-table th.num {
+  padding-right: calc(var(--s5) - var(--s3));
 }
 .home-table td:first-child {
   font-weight: var(--w-medium);
@@ -437,7 +450,7 @@ button.hs-field[aria-disabled='true']:hover .hs-v {
 .home-off {
   display: inline-block;
   padding: 0 5px;
-  margin-left: -5px;
+  margin: 0 -5px;
   border-radius: var(--r-sm);
 }
 .home-off.off-below,
@@ -448,7 +461,7 @@ button.hs-field[aria-disabled='true']:hover .hs-v {
   background: var(--cool-tint);
 }
 .home-off.off-above {
-  background: var(--warm-tint);
+  background: var(--heat-tint);
 }
 
 /* ---- Side panel: a fixed column that never overlays or resizes the plan ---- */
@@ -457,7 +470,7 @@ button.hs-field[aria-disabled='true']:hover .hs-v {
   grid-row: 2;
   min-height: 0;
   overflow: auto;
-  padding: var(--s3) var(--s4) var(--s4);
+  padding: var(--s3) var(--pad) var(--pad);
 }
 .hp-head {
   display: flex;
@@ -484,27 +497,6 @@ button.hs-field[aria-disabled='true']:hover .hs-v {
 .hp-sec h3 {
   margin-bottom: 2px;
 }
-.hp-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--s3);
-  min-height: 26px;
-}
-.hp-row > span {
-  color: var(--text-2);
-  white-space: nowrap;
-}
-.hp-row > b {
-  font-weight: var(--w-medium);
-  text-align: right;
-}
-.hp-row small {
-  display: block;
-  font-size: var(--t-xs);
-  font-weight: var(--w-normal);
-  color: var(--text-2);
-}
 .hp-now {
   display: flex;
   align-items: baseline;
@@ -523,9 +515,6 @@ button.hs-field[aria-disabled='true']:hover .hs-v {
   color: var(--text-2);
   letter-spacing: 0;
 }
-.hp-set {
-  color: var(--text-2);
-}
 .hp-off {
   font-weight: var(--w-strong);
 }
@@ -535,12 +524,12 @@ button.hs-field[aria-disabled='true']:hover .hs-v {
 }
 .hp-event {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) auto;
+  grid-template-columns: 60px minmax(0, 1fr) 44px 64px;
   gap: var(--s2);
   align-items: center;
-  min-height: 26px;
-  padding: 0 6px;
-  margin: 0 -6px;
+  min-height: var(--line);
+  padding: 0 var(--s2);
+  margin: 0 calc(-1 * var(--s2));
   text-align: left;
   border-radius: var(--r-sm);
   color: var(--ink);
@@ -549,13 +538,10 @@ button.hs-field[aria-disabled='true']:hover .hs-v {
   color: var(--text-2);
   font-size: var(--t-sm);
 }
-.hp-event span {
+.hp-event span:not(.state) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.hp-event b {
-  font-weight: var(--w-medium);
 }
 .hp-event:hover {
   background: var(--fill);
@@ -563,7 +549,7 @@ button.hs-field[aria-disabled='true']:hover .hs-v {
 }
 .hp-chart-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--s2);
   margin-bottom: 6px;
 }
@@ -714,4 +700,10 @@ button.hs-field[aria-disabled='true']:hover .hs-v {
   display: block;
   max-width: 560px;
   margin: 0 auto;
+}
+.fp-label.fp-tight .fp-value {
+  transform: none;
+}
+.fp-tight .fp-ico-heat {
+  display: none;
 }
