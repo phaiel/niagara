@@ -32,7 +32,7 @@
 // FloorPlan.rooms(phase) → the rooms on the plan, in drawing order.
 const FloorPlan=(()=>{
  // Layout constants, in screen pixels unless named in feet. Font sizes live in home.css; PX mirrors them for fitting.
- const PX={name:12,value:20,mark:13,label:11.5,icon:15,gap:4,pad:5},LINE={name:15,value:22,sub:15},NOMINAL_PX_PER_FT=13,EM={text:0.56,digits:0.6};
+ const PX={name:12,value:20,mark:13,label:11.5,icon:15,gap:4,pad:5},LINE={name:15,value:22,sub:15},NOMINAL_PX_PER_FT=13,NARROW_PX=1100,EM={text:0.56,digits:0.6};
  const MARGIN_FT={top:2,bottom:1.8,stack:2.6},HATCH_FT=0.55,FILLS=['none','below1','below2','above1','above2','hatch','blank'];
  // Glyphs on a 24-unit grid: heat flowing (rising waves) and a fault (the app's alert triangle).
  const GLYPH={heat:'<path d="M7 20c-2-2.5 2-4.5 0-8s2-5.5 0-8M12 20c-2-2.5 2-4.5 0-8s2-5.5 0-8M17 20c-2-2.5 2-4.5 0-8s2-5.5 0-8"/>',fault:icons.alert};
@@ -46,12 +46,14 @@ const FloorPlan=(()=>{
  // value), 'compact' (the value and its icons only).
  function fitClass(t,w,lay,wpx,hpx){const ico=((t.fault?1:0)+(t.glyph?1:0))*STEP,sub=t.label?w.sub+ico:0;if(lay.lines<2||Math.max(w.name,sub,t.label?0:w.value+ico,w.value)<=wpx&&lay.h<=hpx)return '';
   return t.fault&&t.value&&t.label&&Math.max(w.valueOnly+ico,w.sub)<=wpx&&LINE.value+LINE.sub<=hpx?'keep':'compact'}
+ // A name too wide for its room breaks at the space or hyphen nearest its middle.
+ const twoLines=name=>{const cut=[...name.matchAll(/[\s-]/g)].map(m=>m.index).sort((a,b)=>Math.abs(a-name.length/2)-Math.abs(b-name.length/2))[0];if(cut==null)return esc(name);return '<tspan x="0" dy="-0.6em">'+esc(name.slice(0,cut+(name[cut]==='-'?1:0)))+'</tspan><tspan x="0" dy="1.2em">'+esc(name.slice(cut+1))+'</tspan>'};
  function labelGroup(r,t,box){const name=roomName(r),cx=(box[0]+box[2])/2,wft=box[2]-box[0],wpx=wft*NOMINAL_PX_PER_FT-2*PX.pad,hpx=box.h*NOMINAL_PX_PER_FT-2*PX.pad,w=widths(t,name),lay=layout(t,w);
   const fc=fitClass(t,w,lay,wpx,hpx),wrap=lay.lines===1&&w.name>wpx&&/[\s-]/.test(name.trim());
-  let nameText=esc(name);if(wrap){const cut=[...name.matchAll(/[\s-]/g)].map(m=>m.index).sort((a,b)=>Math.abs(a-name.length/2)-Math.abs(b-name.length/2))[0];nameText='<tspan x="0" dy="-0.6em">'+esc(name.slice(0,cut+(name[cut]==='-'?1:0)))+'</tspan><tspan x="0" dy="1.2em">'+esc(name.slice(cut+1))+'</tspan>'}
+  const nameText=wrap?twoLines(name):esc(name);
   const ico=[t.glyph==='heat'?'heat':null,t.fault?'fault':null].filter(Boolean).map((k,i)=>'<g class="fp-ico fp-ico-'+esc(k)+'" style="--fp-dx:'+lay.dx(i).toFixed(1)+';--fp-dy:'+lay.dy.toFixed(1)+';--fp-dxc:'+lay.dxc(i).toFixed(1)+'"><g transform="translate(-12 -12)">'+GLYPH[k]+'</g></g>').join('');
   const yv=k=>' style="--fp-y:'+lay.y[k].toFixed(1)+'"';
-  return '<g class="fp-label'+(fc?' fp-compact'+(fc==='keep'?' fp-keep':''):'')+(t.value?' fp-hasvalue':'')+(t.fault?' fp-faulted':'')+'" transform="translate('+cx.toFixed(2)+' '+box.cy.toFixed(2)+')" data-w="'+wft.toFixed(2)+'" data-h="'+box.h.toFixed(2)+'" pointer-events="none">'+
+  return '<g class="fp-label'+(fc?' fp-compact'+(fc==='keep'?' fp-keep':''):'')+(t.value?' fp-hasvalue':'')+(t.fault?' fp-faulted':'')+'" transform="translate('+cx.toFixed(2)+' '+box.cy.toFixed(2)+')" data-name="'+esc(name)+'" data-w="'+wft.toFixed(2)+'" data-h="'+box.h.toFixed(2)+'" pointer-events="none">'+
    '<text class="fp-name"'+yv('name')+'>'+nameText+'</text>'+(t.value?'<text class="fp-value"'+yv('value')+'>'+esc(t.value)+(t.mark?'<tspan class="fp-mark" dx="0.3em">'+esc(t.mark)+'</tspan>':'')+'</text>':'')+(t.label?'<text class="fp-sub"'+yv('sub')+'>'+esc(t.label)+'</text>':'')+ico+'</g>'}
  // No reading: a 45° hatch. Radiant floors: their tubing as level lines, warm while the valve is proven open.
  const defs=()=>{const h=HATCH_FT,p=RADIANT_PITCH_FT;return '<defs><pattern id="fp-hatch" width="'+h+'" height="'+h+'" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="fp-hatch-bg" width="'+h+'" height="'+h+'"/><line class="fp-hatch-line" x1="0" y1="0" x2="0" y2="'+h+'"/></pattern>'+
@@ -81,15 +83,17 @@ const FloorPlan=(()=>{
  function point(ev){const el=ev?.target?.closest?.('svg.fp');if(!el?.createSVGPoint)return null;const p=el.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(el.getScreenCTM().inverse()),w=PLAN.width,H=PLAN.top-PLAN.bottom;
   if(el.classList.contains('fp-stack')){const oy=H+MARGIN_FT.top+MARGIN_FT.stack,level=q.y>=oy-(MARGIN_FT.top+MARGIN_FT.stack)/2?2:1;return {level,x:q.x,d:PLAN.top-(q.y-(level===2?oy:0))}}
   const level=q.x>=PLAN.x0+w+PLAN.gap/2?2:1;return {level,x:q.x-(level===2?w+PLAN.gap:0),d:PLAN.top-q.y}}
+ // On a narrow window every page stacks its floors. The stylesheets' (max-width: 1100px) rules match this.
+ const narrow=()=>typeof window!=='undefined'&&window.innerWidth<=NARROW_PX;
  // Sets --fp-u from the drawn size, then lays out each tile from measured text: all its lines when they fit, else the
  // value (or the name) only.
  function fit(root=typeof document!=='undefined'?document:null){if(!root?.querySelectorAll)return;
   for(const el of root.querySelectorAll('svg.fp')){const vb=el.viewBox?.baseVal,b=el.getBoundingClientRect?.();if(!vb?.width||!b?.width||!b.height)continue;const s=Math.min(b.width/vb.width,b.height/vb.height);el.style.setProperty('--fp-u',(1/s).toFixed(5));
-   for(const g of el.querySelectorAll('g.fp-label')){const q=c=>g.querySelector(c),px=e=>e?e.getBBox().width*s:0;if(!q('.fp-value')&&!q('.fp-sub'))continue;g.classList.remove('fp-compact','fp-keep');
+   for(const g of el.querySelectorAll('g.fp-label')){const q=c=>g.querySelector(c),px=e=>e?e.getBBox().width*s:0;if(!q('.fp-value')&&!q('.fp-sub'))continue;g.classList.remove('fp-compact','fp-keep');const nm=q('.fp-name'),room=+g.dataset.w*s-2*PX.pad;if(nm)nm.textContent=g.dataset.name;
     const mark=px(q('.fp-mark')),w={name:px(q('.fp-name')),sub:px(q('.fp-sub')),value:px(q('.fp-value'))};w.valueOnly=w.value-mark;const t={value:!!q('.fp-value'),label:!!q('.fp-sub'),fault:!!q('.fp-ico-fault'),glyph:!!q('.fp-ico-heat')},lay=layout(t,w);
     g.querySelectorAll('.fp-ico').forEach((n,i)=>{n.style.setProperty('--fp-dx',lay.dx(i).toFixed(1));n.style.setProperty('--fp-dxc',lay.dxc(i).toFixed(1))});
-    const fc=fitClass(t,w,lay,+g.dataset.w*s-2*PX.pad,+g.dataset.h*s-2*PX.pad);if(fc)g.classList.add('fp-compact',...(fc==='keep'?['fp-keep']:[]))}}}
- if(typeof window!=='undefined'&&typeof MutationObserver==='function'&&typeof document!=='undefined'){let queued=false;
+    const fc=fitClass(t,w,lay,room,+g.dataset.h*s-2*PX.pad);if(fc)g.classList.add('fp-compact',...(fc==='keep'?['fp-keep']:[]));if(fc==='compact'&&!t.value&&nm&&w.name>room)nm.innerHTML=twoLines(g.dataset.name)}}}
+ if(typeof window!=='undefined'&&typeof MutationObserver==='function'&&typeof document!=='undefined'){let queued=false,was=narrow();
   new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.matches?.('svg.fp')||n.querySelector?.('svg.fp'))))fit()}).observe(document.documentElement,{childList:true,subtree:true});
-  window.addEventListener('resize',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;fit()})}})}
- return {svg,fit,point,rooms:phase=>phaseRooms(phase),FILLS,TEXT_PX:PX}})();
+  window.addEventListener('resize',()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;if(narrow()!==was){was=narrow();render()}else fit()})}})}
+ return {svg,fit,point,narrow,rooms:phase=>phaseRooms(phase),FILLS,TEXT_PX:PX}})();

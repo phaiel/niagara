@@ -146,9 +146,6 @@ for(const m of ['demo','snapshot','local']){evalCode(`mode='${m}';live=${m==='lo
 evalCode(`mode='demo'`);for(const id of ['living','right_bed','laundry']){const c=J(`Home.cardHtml(Home.statuses(Home.cfg()).find(s=>s.id==='${id}'),Home.cfg())`);assert.ok(!c.includes('%'),'card: no percent');for(const x of visible(c))assert.ok((x.match(/[A-Za-z]+/g)||[]).length<=4,'card: not a label: '+x)}reset();
 
 // ---- FloorPlan: the contract, text sizes and compact tiles ----
-const css=readFileSync('dist/views/home.css','utf8');
-const sizes=[...css.matchAll(/font-size:\s*([^;}]+)/g)].map(m=>m[1].trim());assert.ok(sizes.length>10);
-for(const s of sizes){const px=+(s.match(/calc\(var\(--(?:fp|hc)-u(?:,1)?\)\s*\*\s*([\d.]+)px\)/)?.[1]??s.match(/^([\d.]+)px$/)?.[1]);assert.ok(px>=11,'font size '+s+' is at least 11 px')}
 const TPX=J('FloorPlan.TEXT_PX');for(const k of ['name','value','mark','label'])assert.ok(TPX[k]>=11,'FloorPlan fits '+k+' text at 11 px or more');
 svg=evalCode(`FloorPlan.svg('current',{tile:r=>Home.tile(Home.statuses(Home.cfg()).find(s=>s.id===r.id),Home.cfg()),selectedId:'living'})`);
 assert.ok(!/font-size\s*[:=]/.test(svg),'no text size is fixed in plan units');assert.match(svg,/^<svg class="fp" viewBox="[^"]+" style="--fp-u:/);

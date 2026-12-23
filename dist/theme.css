@@ -1,0 +1,99 @@
+/* Every colour, size and spacing step in the app. Nothing outside this file names a raw one; scripts/lint-css.mjs
+   checks. To restyle the app, change values here.
+
+   Greys carry structure and normal states. Colour is kept for the house: heat, cold, and what has failed. */
+:root {
+  /* Text */
+  --ink: #151a17;
+  --text-2: #586059;
+  --text-3: #6f7770;
+  --on-dark: #ffffff;
+
+  /* Surfaces, back to front, and the lines between them */
+  --canvas: #f3f4f1;
+  --paper: #ffffff;
+  --fill: #f4f5f2;
+  --fill-strong: #e6e8e2;
+  --hair: #e5e7e1;
+  --hair-strong: #cfd2ca;
+  --scrim: rgb(21 26 23 / 0.4);
+
+  /* Accent: what is selected or can be pressed. Clear of the orange, blue and red the house uses. */
+  --accent: #0b7a5e;
+  --accent-strong: #075f49;
+  --accent-tint: #e0f2ec;
+
+  /* The house: heat flowing, colder than wanted, warmer than wanted */
+  --heat: #ee5a24;
+  --heat-strong: #b93c0c;
+  --heat-tint: #fdebe3;
+  --cool: #2b86e3;
+  --cool-strong: #1862b3;
+  --cool-tint: #deedfc;
+  --cool-tint-2: #b4d5f7;
+  --warm-tint: #fdeed3;
+  --warm-tint-2: #f9d596;
+
+  /* State */
+  --ok: #17915a;
+  --ok-tint: #e0f4ea;
+  --warn: #a86400;
+  --warn-tint: #fdf3dc;
+  --fault: #cf2638;
+  --fault-tint: #fdecee;
+
+  /* Wiring on the schematic */
+  --control: #8d6bd6;
+  --measure: #1b9a8c;
+
+  /* The drawing: walls, partitions, glass, fixtures, radiators at rest */
+  --wall: #333b36;
+  --partition: #a5aca6;
+  --glass: #7cc0f5;
+  --fixture: #cfd2ca;
+  --radiator: #959c96;
+
+  /* Sun on a facade: open sky, shaded by the house, with neighbours */
+  --sun-1: #fdf0c8;
+  --sun-2: #f9d25c;
+  --sun-3: #e09a00;
+
+  /* Type: six sizes, three weights */
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --t-xs: 11px;
+  --t-sm: 12px;
+  --t-md: 13px;
+  --t-lg: 15px;
+  --t-xl: 20px;
+  --t-2xl: 30px;
+  --w-normal: 400;
+  --w-medium: 500;
+  --w-strong: 600;
+
+  /* Space and shape */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --r-sm: 5px;
+  --r-md: 7px;
+  --r-lg: 10px;
+  --r-full: 999px;
+  --row: 32px;
+  --control-h: 28px;
+  --header: 48px;
+  --rail: 64px;
+  --panel: 340px;
+  --shadow-1: 0 1px 2px rgb(21 26 23 / 0.06);
+  --shadow-2: 0 6px 24px rgb(21 26 23 / 0.12), 0 1px 3px rgb(21 26 23 / 0.08);
+  --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
+  --ease: cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+@media (max-width: 720px) {
+  :root {
+    --rail: 56px;
+  }
+}

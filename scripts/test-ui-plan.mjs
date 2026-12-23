@@ -88,8 +88,8 @@ console.log('PASS: worked example: renovation house at 160°, living room holds 
 reset(SIZES+MOVE+RENO);
 const rads=room=>(page().match(/<rect class="fp-rad[^"]*"[^>]*>/g)||[]).filter(r=>r.includes('data-room="'+room+'"'));
 assert.equal(rads('tv').length,1);assert.ok(rads('tv')[0].includes('fp-moved'),'the moved radiator is marked on the plan');assert.equal(rads('living').length,2);
-{const fp=readFileSync('dist/views/home.css','utf8');assert.ok(/\.fp-rad\.fp-moved\{[^}]*stroke-dasharray/.test(fp),'FloorPlan draws moved radiators dashed');assert.ok(/\.fp-frame\{[^}]*stroke-dasharray/.test(fp),'FloorPlan draws the frame dashed');assert.ok(page().includes('class="fp-frame"'),'Plan asks for the dashed frame')}
-assert.ok(/--plan-noheat:#2c6bb0/.test(css)&&/--plan-short:#2c6bb0/.test(css),'No heat and short rooms use the cool blue, never the fault red');
+{const fp=readFileSync('dist/views/home.css','utf8');assert.ok(/\.fp-rad\.fp-moved\s*\{[^}]*stroke-dasharray/.test(fp),'FloorPlan draws moved radiators dashed');assert.ok(/\.fp-frame\s*\{[^}]*stroke-dasharray/.test(fp),'FloorPlan draws the frame dashed');assert.ok(page().includes('class="fp-frame"'),'Plan asks for the dashed frame')}
+assert.ok(/--plan-noheat: var\(--cool-strong\)/.test(css)&&/--plan-short: var\(--cool-strong\)/.test(css),'No heat and short rooms use the cool blue, never the fault red');
 evalCode(`roomSel='tv';render()`);assert.ok(panel().includes('<small class="plan-whatif">Living room · What-if</small>')&&panel().includes('data-action="plan-unmove" data-key="emit_living#r3"'),'the TV room panel tags the moved radiator What-if');
 evalCode(`VIEWS.plan.actions['plan-unmove'](null,null,{dataset:{key:'emit_living#r3'}})`);assert.deepEqual(J('renoMoves'),{},'Return clears the move');
 evalCode(`setMove('emit_living#r3','tv');houseId='niagara';roomSel=null;render()`);assert.ok(!page().includes('fp-moved'),'moves belong to the renovation house only');assert.equal(rads('living').length,3);assert.ok(!rads('tv').length);
@@ -137,7 +137,8 @@ VIEWS_change(`{dataset:{planMoveHere:'entry'},value:'emit_bed1#r1'}`);assert.equ
 VIEWS_change(`{dataset:{planMoveHere:'living'},value:'emit_living#r3'}`);assert.equal(evalCode(`renoMoves['emit_living#r3']`),undefined,'moving a radiator back to its own room clears the move');
 evalCode(`houseId='niagara';roomSel='living';render()`);assert.ok(!panel().includes('Move a radiator here'),'moves only in the renovation house');
 evalCode(`setMove('emit_bed1#r1','');setMove('emit_living#r3','tv');roomSel=null;houseId='niagara-renovation';render()`);assert.ok(panel().includes('<h2>House</h2>')&&panel().includes('data-move="emit_bed1#r1"')&&panel().includes('Reset moves'),'renovation house panel: spare radiators and Reset moves');
-evalCode(`houseId='niagara';render()`);assert.deepEqual(visible(panel()),['House'],'nothing else in today\'s house');
+evalCode(`houseId='niagara';render()`);{const heated=J('planModel().heated.map(r=>({name:roomName(r.room),need:r.c.need}))').filter(r=>r.need>0).sort((a,b)=>b.need-a.need),btu=v=>evalCode(`planBtu(${v})`);
+ assert.deepEqual(visible(panel()),['House','Rooms',btu(heated.reduce((s,r)=>s+r.need,0)),'Btu/h',...heated.flatMap(r=>[r.name,btu(r.need)])],"today's house panel: the rooms' design load, largest first, and nothing else")}
 function VIEWS_change(target){evalCode(`VIEWS.plan.change({target:${target}})`)}
 console.log('PASS: room panel: – for rooms with no sizes, load parts, assumptions linking to #analytics, size editing and saving through the existing flow, What-if moves in the renovation house');
 

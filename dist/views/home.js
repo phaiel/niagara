@@ -6,11 +6,11 @@
 // in the page only and never stored; Recorded holds one poll and no history.
 const Home=(()=>{
  // Layout constants (px) and the shape of the simulated day. Neither is a threshold.
- const L={stackBelow:1100,chartW:360,plotH:118,axisH:18,stripH:30,stripGap:10,padL:34,padR:8,padT:8,sparkW:200,sparkH:36,points:288,cardGap:12};
+ const L={chartW:360,plotH:118,axisH:18,stripH:30,stripGap:10,padL:34,padR:8,padT:8,sparkW:200,sparkH:36,points:288,cardGap:12};
  const SIM={stepMin:5,periodMin:[150,260],ampF:[0.3,0.6],duty:0.4,valveLagMin:3,outdoorSwingF:5,outdoorPeakHour:15,edge:0.001};
  const KEYS=['comfort_band_f','tint_step2_f','valve_proving_s','stale_s','recent_events','sparkline_h','chart_h','trend_min','eta_min_rate_f_per_h','eta_max_h'];
  const MINUS='\u2212',COLS=[['name','Room'],['T','Temp. °F'],['sp','Set'],['off','Offset'],['call','Call'],['valve','Valve'],['since','Since']];
- let figure='plan',sort={key:'off',dir:1},hoverId=null,narrow=null;const cache={};
+ let figure='plan',sort={key:'off',dir:1},hoverId=null;const cache={};
  const cfg=()=>{const v=view('home');return KEYS.every(k=>Number.isFinite(v[k]))?v:null};
  // ---- numbers: one rounding rule (half away from zero), ° only, °F once per figure ----
  const r1=x=>{const v=Math.sign(x)*Math.round(Math.abs(x)*10)/10;return v===0?0:v},r0=x=>{const v=Math.sign(x)*Math.round(Math.abs(x));return v===0?0:v};
@@ -102,9 +102,8 @@ const Home=(()=>{
  function dataAge(c){if(mode==='demo')return 'Now';if(mode==='snapshot')return 'Recorded';const roles=['temperature','setpoint','call','end_switch','burner_state','common_supply_temperature','outdoor_temperature'];
   const ages=model.signals.filter(s=>roles.includes(s.meta?.role)).map(s=>reading(s.id,c)).filter(r=>r.age!=null).map(r=>r.age);if(!ages.length)return 'No readings';const a=Math.min(...ages);return a>c.stale_s?alert('Stale · '+ago(a)):ago(a)}
  // ---- the figure: plan or list ----
- const isNarrow=()=>typeof window!=='undefined'&&Number.isFinite(window.innerWidth)&&window.innerWidth<L.stackBelow;
  function planFigure(S,c,sel){if(!(hHouse()?.phases&&lib()))return '<div class="home-state">'+(houseLoading||houseFor!==mode?'Loading':'No house model')+'</div>';const by=Object.fromEntries(S.map(s=>[s.id,s]));
-  return FloorPlan.svg(installedPhase(),{tile:r=>tile(by[r.id],c),radiators:r=>by[r.id]?.valve===true?'hot':'cold',selectedId:sel?.id||null,stack:isNarrow()})+'<span class="home-unit">°F</span><div class="home-card" hidden></div>'}
+  return FloorPlan.svg(installedPhase(),{tile:r=>tile(by[r.id],c),radiators:r=>by[r.id]?.valve===true?'hot':'cold',selectedId:sel?.id||null,stack:FloorPlan.narrow()})+'<span class="home-unit">°F</span><div class="home-card" hidden></div>'}
  const sortVal=(s,k)=>k==='name'?roomName(s.r).toLowerCase():k==='since'?s.callSince:k==='call'||k==='valve'?(s[k]==null?null:s[k]?1:0):s[k]??null;
  function sorted(S){const {key,dir}=sort;return S.filter(s=>s.kind!=='unheated').sort((a,b)=>{const x=sortVal(a,key),y=sortVal(b,key);if(x==null||y==null)return x==null&&y==null?0:x==null?1:-1;return (x<y?-1:x>y?1:0)*dir||roomName(a.r).localeCompare(roomName(b.r))})}
  function listFigure(S,c,sel){const yes=(v,a,b)=>v==null?'–':v?a:b;
@@ -163,13 +162,13 @@ const Home=(()=>{
  function select(id){roomSel=id||null;hoverId=null;setRoute(roomSel||'');render()}
  function selectable(id){const c=cfg();return !!c&&statuses(c).some(s=>s.id===id&&s.kind!=='unheated')}
  function step(){const c=cfg();if(!c)return;const off=summary(statuses(c)).off;if(!off.length)return;const i=off.findIndex(s=>s.id===roomSel);select(off[(i+1)%off.length].id)}
- function homeHtml(){const c=cfg();if(!c)return '<section class="home"><div class="home-state">No home config</div></section>';needHouse();const S=statuses(c),sel=S.find(s=>s.id===roomSel&&s.kind!=='unheated')||null;narrow=isNarrow();
-  return '<section class="home'+(narrow?' home-narrow':'')+'">'+readout(S,c)+'<div class="home-figure home-'+esc(figure)+'">'+(figure==='list'?listFigure(S,c,sel):planFigure(S,c,sel))+'</div><aside class="home-panel" aria-label="'+(sel?esc(roomName(sel.r)):'House')+'">'+(sel?roomSide(sel,c):houseSide(S,c))+'</aside></section>'}
+ function homeHtml(){const c=cfg();if(!c)return '<section class="home"><div class="home-state">No home config</div></section>';needHouse();const S=statuses(c),sel=S.find(s=>s.id===roomSel&&s.kind!=='unheated')||null;
+  return '<section class="home'+(FloorPlan.narrow()?' home-narrow':'')+'">'+readout(S,c)+'<div class="home-figure home-'+esc(figure)+'">'+(figure==='list'?listFigure(S,c,sel):planFigure(S,c,sel))+'</div><aside class="home-panel" aria-label="'+(sel?esc(roomName(sel.r)):'House')+'">'+(sel?roomSide(sel,c):houseSide(S,c))+'</aside></section>'}
  // Chart text stays at its pixel size however wide the panel is: --hc-u is chart units per screen pixel.
  function fitCharts(){if(typeof document==='undefined')return;for(const el of document.querySelectorAll('svg.home-chart')){const w=el.getBoundingClientRect?.().width;if(w)el.style.setProperty('--hc-u',(L.chartW/w).toFixed(4))}}
  let resizeHooked=false;
  function after(){const c=cfg(),S=c?statuses(c):[],valid=S.some(s=>s.id===roomSel&&s.kind!=='unheated');setRoute(valid?roomSel:'');hoverId=null;if(typeof document!=='undefined')FloorPlan.fit(document.querySelector('.home'));fitCharts();
-  if(!resizeHooked&&typeof window!=='undefined'&&window.addEventListener){resizeHooked=true;window.addEventListener('resize',()=>{if(page!=='home')return;if(isNarrow()!==narrow)render();else fitCharts()})}}
+  if(!resizeHooked&&typeof window!=='undefined'&&window.addEventListener){resizeHooked=true;window.addEventListener('resize',()=>{if(page==='home')fitCharts()})}}
  const noHover=()=>typeof matchMedia==='function'&&matchMedia('(hover: none)').matches;
  VIEWS.home={snapshots:['house'],render:homeHtml,after,
   route(rest){try{roomSel=rest?decodeURIComponent(rest):null}catch{roomSel=null}},

@@ -17,7 +17,10 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PY = sys.executable
 # Formatted files stay formatted. Older dense files join this list when they are next reworked, in their own commit.
-FORMATTED_JS = [
+FORMATTED_WEB = [
+    "dist/theme.css",
+    "dist/style.css",
+    "dist/views/*.css",
     "dist/lib/snapshots.js",
     "worker/rules.js",
     "worker/mutations.js",
@@ -42,7 +45,7 @@ def steps(fast):
     yield "model", [PY, "scripts/lint_model.py"], {}
     yield "python lint", ["ruff", "check", "local", "scripts", "analytics"], {}
     yield "python format", ["ruff", "format", "--check", *FORMATTED_PY], {}
-    yield "js format", ["npx", "--no-install", "prettier", "--check", *FORMATTED_JS], {}
+    yield "web format", ["npx", "--no-install", "prettier", "--check", *FORMATTED_WEB], {}
     for lint in sorted(ROOT.glob("scripts/lint-*.mjs")):
         yield lint.stem, ["node", str(lint)], {}
     yield "worker build", [PY, "scripts/build-worker.py"], {}

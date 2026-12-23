@@ -4,6 +4,12 @@ This package was rebuilt from the v0.1 source zip, using the summary of commit `
 It was not produced from that commit itself, so expect differences if you merge it with
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
+## A look of its own
+- **One theme**: `dist/theme.css` holds every colour, type size, weight, row height and control height. The four stylesheets are rewritten on it; they had 22 type sizes, over 200 colours and two generations of rules layered together. `lint-css` keeps it that way.
+- **Palette**: green for what is selected or can be pressed, warm neutrals for the frame, and orange and blue only for heat and cold.
+- **Density**: 32 px rows (were 48), 13 px text, 8 px gaps between cards. Inter is bundled, so type looks the same on every device and the NAS needs no internet.
+- **Plan**: the side panel shows each room's design load, largest first, when no room is selected. On a phone its floors stack, as on Home.
+
 ## One source for each rule
 The quality audit's findings, fixed at their cause. The conventions and the check behind each one are in `docs/conventions.md`.
 - **One rule set**: `local/model_rules.py` and `worker/rules.js` validate a write, the whole model at start-up and the shipped seed. Their constants moved to `api-contract.json`. A connection can no longer join two ports of one asset, and views, circuits and source panels are checked for missing IDs.

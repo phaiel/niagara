@@ -53,7 +53,7 @@ function planCard(r){return '<b>'+esc(roomName(r.room))+'</b>'+(r.state==='holds
 
 function planBar(M){return '<div class="plan-bar"><h1>Coldest day <small>'+esc(fmt(hEnv().design.outdoor_f,0))+' °F outside</small></h1></div>'}
 function planStage(M){const tiles=Object.fromEntries(M.rooms.map(r=>[r.id,planTile(r)])),sel=roomSel&&tiles[roomSel]?roomSel:null;
- return '<div class="plan-stage" data-phase="'+esc(M.phase)+'">'+FloorPlan.svg(M.phase,{tile:r=>tiles[r.id]||{fill:'none',value:'',label:''},radiators:'cold',selectedId:sel,dashed:true})+'</div>'}
+ return '<div class="plan-stage" data-phase="'+esc(M.phase)+'">'+FloorPlan.svg(M.phase,{tile:r=>tiles[r.id]||{fill:'none',value:'',label:''},radiators:'cold',selectedId:sel,dashed:true,stack:FloorPlan.narrow()})+'</div>'}
 // ---- the side panel ----
 const planRow=(label,value,cls='')=>'<div class="plan-row '+esc(cls)+'"><span>'+label+'</span><b>'+value+'</b></div>';
 function planRoomPanel(r,M){const c=r.c,L=lib(),dT=designDelta(),renovation=M.phase!==installedPhase();
@@ -85,11 +85,14 @@ function planMoveHere(r,M){const others=M.rooms.filter(o=>o.id!==r.id).flatMap(o
  const moves=Object.keys(renoMoves).length;
  return '<section class="plan-sec"><h3>Move a radiator here <small class="plan-whatif">What-if</small></h3>'+(others.length?'<label class="house-field"><select data-plan-move-here="'+esc(r.id)+'" aria-label="Move a radiator here"><option value="">Radiator</option>'+others.map(o=>'<option value="'+esc(o.x.key)+'">'+esc(o.label)+'</option>').join('')+'</select></label>':'<div class="plan-empty">None</div>')+
   (moves?'<div class="plan-actions"><button class="btn" data-action="house-moves-reset">Reset moves <small>'+moves+'</small></button></div>':'')+'</section>'}
-// Nothing selected: the house. A planned house adds its spare radiators and the What-if moves.
+// Nothing selected: the house, as each room's share of the design load. A planned house adds its spare radiators and the What-if moves.
 function planHousePanel(M){const reno=M.phase!==installedPhase(),moves=Object.keys(renoMoves).length;
  const spare=reno&&M.spare.length?'<section class="plan-sec"><h3>Spare <small class="plan-whatif">What-if</small></h3>'+M.spare.map(x=>'<label class="house-field"><span>'+esc(zone(x.zone.id)?.name||x.zone.id)+' · '+(esc(x.index+1))+'</span><select data-move="'+esc(x.key)+'"><option value="">Not used</option>'+phaseRooms(M.phase).filter(r=>r.heated!==false).map(r=>'<option value="'+esc(r.id)+'">'+esc(roomName(r))+'</option>').join('')+'</select></label>').join('')+'</section>':'';
  const reset=reno&&moves?'<section class="plan-sec"><div class="plan-actions"><button class="btn" data-action="house-moves-reset">Reset moves <small>'+moves+'</small></button></div></section>':'';
- return '<div class="plan-panel-head"><div><h2>House</h2></div></div>'+spare+reset}
+ return '<div class="plan-panel-head"><div><h2>House</h2></div></div>'+planLoads(M)+spare+reset}
+function planLoads(M){const rooms=M.heated.filter(r=>r.c.need>0).sort((a,b)=>b.c.need-a.c.need);if(!rooms.length)return '';
+ return '<section class="plan-sec"><h3>Rooms</h3><div class="plan-load"><b>'+esc(planBtu(rooms.reduce((sum,r)=>sum+r.c.need,0)))+'</b><small>Btu/h</small></div>'+
+  rooms.map(r=>'<button class="plan-row" data-plan-room="'+esc(r.id)+'"><span>'+esc(roomName(r.room))+'</span><b>'+esc(planBtu(r.c.need))+'</b></button>').join('')+'</section>'}
 
 // ---- page ----
 function planSelect(id){roomSel=id||null;planPanelScroll=0;if(selected?.startsWith('el:'))selected=null;render()}

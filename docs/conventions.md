@@ -38,6 +38,14 @@ They differ on purpose in one place: only the hosted worker reports a source as 
 - **Dead code:** `lint-dead` fails on a top-level name nothing uses. A helper only tests need belongs in `scripts/ui-harness.mjs`.
 - **On screen:** labels, values, units and icons. Missing configuration is listed in Settings, not on Home or Plan.
 
+## Look
+
+`dist/theme.css` is the only place for a raw colour, type size or weight. `lint-css` fails on one anywhere else, on text under 11 px, on an undefined variable and on a rule for a class no page produces.
+
+- **Colour:** `--heat`, `--cool`, `--warn` and `--fault` belong to the house's readings. `--accent` marks what is selected or can be pressed, and never a reading. Everything else is a neutral.
+- **Type:** six sizes and three weights. A new size needs a reason to join the scale.
+- **Density:** a list row is `--row`, a control is `--control-h`. Both change in one place.
+
 ## Formatting
 
 New files are formatted with Prettier or Ruff and listed in `scripts/check.py`. Older dense files join the list when they are next reworked, with the formatting in its own commit.
