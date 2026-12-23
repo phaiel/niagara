@@ -131,7 +131,7 @@ class RoomsPlanTests(unittest.TestCase):
             for k, v in d.items():
                 if not skip:
                     names.add(k)
-                walk(v, skip=k in ("types", "edr_per_section", "derate", "radiant", "ceiling_height_ft", "default_supply_f",
+                walk(v, skip=k in ("types", "edr_per_section", "derate", "radiant", "ceiling_height_ft", "people_share", "default_supply_f",
                                    "current", "renovated", "column", "tube")) if isinstance(v, dict) else None
         walk({k: v for k, v in lib.items() if k != "source"})
         unread = sorted(n for n in names if not re.search(r"\b" + re.escape(n) + r"\b", APP))

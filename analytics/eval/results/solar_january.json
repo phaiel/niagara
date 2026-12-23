@@ -39,19 +39,19 @@
    "total": 436.9
   },
   "walls and roof": {
-   "masonry:left": 30.3,
-   "masonry:front": 12.2,
-   "masonry:back": 25.4,
-   "masonry:right": 10.7,
-   "wood:left": 4.6,
-   "wood:front": 2.4,
-   "wood:back": 2.4,
-   "wood:right": 1.6,
-   "roof:front": 10.4,
-   "roof:rear": 34.0
+   "masonry:left": 13.5,
+   "masonry:front": 5.4,
+   "masonry:back": 11.2,
+   "masonry:right": 4.7,
+   "wood:left": 2.5,
+   "wood:front": 1.3,
+   "wood:back": 1.3,
+   "wood:right": 0.9,
+   "roof:front": 5.6,
+   "roof:rear": 18.2
   },
-  "peak hour BTU/h": 16128,
-  "mean daytime BTU/h": 4957
+  "peak hour BTU/h": 14773,
+  "mean daytime BTU/h": 4502
  },
  "renovated": {
   "no shading": {
@@ -91,18 +91,18 @@
    "total": 530.1
   },
   "walls and roof": {
-   "masonry:left": 31.7,
-   "masonry:front": 3.3,
-   "masonry:back": 25.4,
-   "masonry:right": 10.7,
-   "wood:front": 2.7,
-   "wood:right": 1.5,
-   "wood:back": 0.6,
-   "wood:left": 2.5,
-   "roof:front": 12.3,
-   "roof:rear": 3.8
+   "masonry:left": 14.1,
+   "masonry:front": 1.4,
+   "masonry:back": 11.3,
+   "masonry:right": 4.7,
+   "wood:front": 1.5,
+   "wood:right": 0.8,
+   "wood:back": 0.3,
+   "wood:left": 1.3,
+   "roof:front": 6.6,
+   "roof:rear": 2.0
   },
-  "peak hour BTU/h": 15916,
-  "mean daytime BTU/h": 5240
+  "peak hour BTU/h": 15292,
+  "mean daytime BTU/h": 4967
  }
 }

@@ -104,9 +104,7 @@ function peopleHeat(phase) {
     others = rooms.filter(r => !(r.id in share)),
     rest = 1 - rooms.reduce((a, r) => a + (share[r.id] || 0), 0),
     area = others.reduce((a, r) => a + rectArea(r.rects_ft), 0);
-  return Object.fromEntries(
-    rooms.map(r => [r.id, total * (share[r.id] ?? (rest * rectArea(r.rects_ft)) / area)]),
-  );
+  return Object.fromEntries(rooms.map(r => [r.id, total * (share[r.id] ?? (rest * rectArea(r.rects_ft)) / area)]));
 }
 
 function heatNetwork(phase) {
@@ -114,7 +112,15 @@ function heatNetwork(phase) {
     L = lib();
   if (!ph?.heat_grid || !L?.heat_map || !houseCase(phase)) return null;
   const scale = learnedScale(phase),
-    key = JSON.stringify([phase, scale, houseChoice, hEnv().calibration.factor, L.heat_map, L.loads, houseData.house.computed_at]);
+    key = JSON.stringify([
+      phase,
+      scale,
+      houseChoice,
+      hEnv().calibration.factor,
+      L.heat_map,
+      L.loads,
+      houseData.house.computed_at,
+    ]);
   if (!heatNetworks.has(key)) {
     const parts = envelopeParts(phase),
       gain = peopleHeat(phase),
@@ -157,7 +163,7 @@ function heatSource(room, phase, rads, meanF) {
       const u = x.unit,
         across = u.wall === 'front' || u.wall === 'back',
         mid = across ? u.x_ft : u.d_ft,
-        length = u.length_ft || RADIATOR_FT.length;
+        length = radiatorFt(u).length;
       return {side: u.wall, u0: mid - length / 2, u1: mid + length / 2, share: sized ? outs[i] : length};
     }),
   };
@@ -220,11 +226,14 @@ function setDoor(phase, id, closed) {
 // their face. onlyOpen: leave out a room whose valve is shut.
 function warmSurfaces(phase, onlyOpen) {
   const by = radiatorsByRoom(phase),
-    out = {radiators: [], floors: []},
+    out = {radiators: [], floors: [], off: []},
     Tin = hEnv().design.indoor_f;
   for (const r of roomsInside(phase)) {
     const z = r.zone && zone(r.zone);
-    if (onlyOpen && !(z && roomNow(z).valve === true)) continue;
+    if (onlyOpen && !(z && roomNow(z).valve === true)) {
+      if (z || by.out[r.id]?.length) out.off.push(r.id);
+      continue;
+    }
     const radiant = roomRadiant(r, phase),
       water = onlyOpen
         ? circuitNow(model.circuits.find(c => c.asset_id === z.manifold_id) || {signals: {}}).mean

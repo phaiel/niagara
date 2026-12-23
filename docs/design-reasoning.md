@@ -216,7 +216,7 @@ Heat loss and Sun also open on the 3D house. A room's panel lists where its heat
 
 Both floors are a grid of 6-inch cells. Each cell trades heat with the cells beside, above and below it, and with outdoors through the walls, windows, ceiling and air leakage it touches. That is one linear system per house (about 8,000 cells), solved directly in the page in well under a second.
 
-This is a zonal model: between one temperature per room, which hides the gradients, and full airflow simulation, which is far too slow for a page and needs inputs nobody has.
+This is a zonal model: between one temperature per room, which hides the gradients, and full airflow simulation, which is far too slow for a page. The gradient inside each room comes from a 3D airflow model run once for today's house, radiators on and off, and stored (`python -m niagara_analytics air`). The page adds it to each room's calculated temperature, and it shrinks with the difference to outdoors. The planned house has no such run and keeps the zonal gradient. The airflow itself is for calculation and is never drawn.
 
 - **Readings set the level.** A sensor with a place fixes the temperature at that spot; a thermostat without one fixes the room's average.
 - **Emitters shape the gradient.** While a valve is open the heat starts at the radiators or the floor panels. Otherwise it is heat stored in the room.
@@ -227,7 +227,8 @@ This is a zonal model: between one temperature per room, which hides the gradien
 - **Doorways carry most of the heat between rooms.** Warm air leaves at the top and cool air comes back at the bottom, and the heat grows with the 1.5 power of the temperature difference (Brown and Solvason). A closed door passes only what leaks around it. Opening or closing one re-solves in a few milliseconds.
 - **Rooms with too little emitter settle.** Where every size is known, the room's temperature is where its emitters' heat plus what comes through its doors equals its loss.
 - **Assumed, until sensors tune them:** how freely air mixes inside a room, the discharge coefficient of a doorway, the leak around a closed door, and which doors are usually closed. They are in `rooms_plan.toml`.
-- **Left out:** the basement as a space, so the first floor is not charged for heat it loses downward; heat stored in the walls; and the sun and people in the heat now. The coldest day is a steady 0° that real nights rarely last long enough to reach.
+- **Checked against the boiler.** Every heat path is scaled so the house loses what one gas reading says it does (`docs/house-model.md`).
+- **Left out:** heat stored in the walls, and the sun in the heat now. The coldest day is a steady 0° that real nights rarely last long enough to reach.
 
 ## Numbers, units and colour
 

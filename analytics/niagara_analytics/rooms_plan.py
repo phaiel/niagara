@@ -157,6 +157,7 @@ class Emitters(G.Strict):
     edr_mean_water_f: float
     edr_room_f: float
     old_rule_btuh_per_edr_per_f: float
+    section_in: float
     radiator_drop_f: float
     radiant_drop_f: float
     surface_r: float
@@ -215,6 +216,7 @@ class HeatMap(G.Strict):
     sight_rays: int
     walls_share: float
     air_share: float
+    air_exponent: float
     seated_ft: float
     radiator_height_share: float
     inside_film_r: float
@@ -231,6 +233,28 @@ class HeatMap(G.Strict):
         return self
 
 
+class Air(G.Strict):
+    layers: int
+    radiated_share: float
+    floor_radiated_share: float
+    sight_rays: int
+    eddy_constant: float
+    turbulent_prandtl: float
+    air_ft2_s: float
+    radiant_film: float
+    convective_film: float
+    gravity: float
+    absolute_f: float
+    run_seconds: float
+    average_seconds: float
+    max_step_s: float
+    courant: float
+    min_speed: float
+    hold_gain: float
+    pressure_floor: float
+    seated_layers: tuple[int, int]
+
+
 class RoomsPlan(G.Strict):
     plan: PlanConfig
     room: list[Room]
@@ -238,6 +262,7 @@ class RoomsPlan(G.Strict):
     emitters: Emitters
     design: Design
     heat_map: HeatMap
+    air: Air
 
     @model_validator(mode="after")
     def _cover_with(self):
@@ -629,6 +654,26 @@ def rooms_for(plan: RoomsPlan, phase: str, space: Enclosure) -> list[dict]:
                 open_floor_ft2=round(space.open_floors.get(r.id, 0.0), PLAN_DECIMALS),
                 basement_ft2=round(space.first_floor.get(r.id, 0.0), PLAN_DECIMALS))
             for r in plan.room if r.phase == phase]
+
+
+def radiator_output(e: Emitters, rating: dict | None, mean_f: float, room_f: float) -> float | None:
+    """Btu/h a rated radiator gives, or None without a size: the same rule as the page's radiatorOutput()."""
+    kind = e.types.get((rating or {}).get("type"))
+    if not kind:
+        return None
+    p, dt = e.rating_points, e.edr_mean_water_f - e.edr_room_f
+    if kind.basis == "edr_table":
+        rated = e.edr_per_section[kind.table][str(rating["count"])][str(rating["height_in"])] * rating["sections"] * e.edr_btuh_per_ft2
+    elif kind.basis == "edr":
+        rated = rating["edr"] * e.edr_btuh_per_ft2
+    elif kind.basis == "rated_w_dt50":
+        rated, dt = rating["watts_dt50"] * p.watts_to_btuh, p.dt50_mean_water_f - p.dt50_room_f
+    elif kind.basis == "per_ft_180":
+        rated, dt = rating["btuh_per_ft"] / p.per_ft_heating_effect * rating["length_ft"], p.per_ft_mean_water_f - p.per_ft_room_f
+    else:
+        rated, dt = rating["btuh"], rating["at_mean_f"] - rating["at_room_f"]
+    derate = e.derate["paint"][rating.get("paint", "plain")] * e.derate["cover"][rating.get("cover", "none")]
+    return rated * derate * (max(0.0, mean_f - room_f) / dt) ** rating.get("exponent", kind.exponent)
 
 
 def library(plan: RoomsPlan) -> dict:

@@ -142,16 +142,17 @@ assert.ok(
   'the house total',
 );
 const total = () => panel().match(/Whole house <small>[^<]*<\/small><\/h3><div class="plan-load"><b>([^<]*)/)[1];
-assert.equal(total(), '1,501');
+assert.equal(total(), '527');
+assert.match(panel(), /Boiler check[\s\S]*Measured[\s\S]*527[\s\S]*Drawings/, 'and where it comes from');
 change({houseUnknown: 'basement_insulation'}, 'spray_foam_2in');
 assert.equal(total(), J(`fmt(houseCase('current').total,0)`), 'a what-if moves the envelope');
-assert.ok(total() < '1,3');
+assert.ok(+total() < 515);
 change({houseUnknown: 'windows'}, 'double_low_e');
 assert.ok(parseInt(tile('left_bed').value.replace(',', '')) < loss.left_bed, 'and better windows move the rooms');
 await click('house-group:brick_walls');
 assert.ok(panel().includes('plan-group active" data-action="house-group:brick_walls"'));
 await click('house-reset');
-assert.equal(total(), '1,501');
+assert.equal(total(), '527');
 assert.ok(panel().includes('Simulated house'), 'learned rooms are labelled');
 reset(`planLayer='supply'`);
 assert.equal(tile('front_bed').value, btu(J(`heatSplit().bed1.btuh`)), "now: the meter's heat by room");

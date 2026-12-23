@@ -549,7 +549,8 @@ function facadeSection(C) {
     `<div class="sun-row"><span>${esc(x.f.label)} ${x.f.faces_deg == null ? '' : `<small>${esc(amount(x.f.faces_deg, '°'))} ${esc(compass(x.f.faces_deg))}</small>`}</span><div class="sun-bar">${bar(x, 'open')}${bar(x, 'self')}${bar(x, 'real')}</div><b>${esc(fmt(x.real, 0))}</b></div>`;
   return `<section class="plan-sec"><h3>Sun by facade <small>kWh</small></h3>${sides.map(line).join('')}<div class="sun-legend"><span><i class="real"></i>With neighbors</span><span><i class="self"></i>House shades itself</span><span><i class="open"></i>Open sky</span></div>${row('Largest hour', `${esc(planBtu(ph.peak_btuh))} <small>Btu/h</small>`)}</section>`;
 }
-const dayText = d => new Date(d + 'T12:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+const dayText = d =>
+  new Date(d + 'T12:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
 function sourceSection() {
   const s = hSolar(),
     month = t => new Date(t).toLocaleString('en-US', {month: 'short', year: 'numeric', timeZone: 'UTC'});

@@ -21,6 +21,7 @@ const HeatFlow = (() => {
     // this many Btu/h for Cd in ft and °F, with air near 68 °F.
     AIRFLOW = 5.33,
     START_F = 1, // the difference a doorway is first assumed to have
+    TENTH = 0.1, // the stored air pattern is in tenths of a degree
     MARKS = '0123456789abcdefghijklmnopqrstuvwxyz';
 
   // grid: heat_grid from the house snapshot. rooms: [{id, height_ft, stairs, spread: {part: UA}}] in the grid's order.
@@ -304,8 +305,25 @@ const HeatFlow = (() => {
       const from = edge(byId[w.room], w.side, w.u0, w.u1);
       for (const k of from) outer[k * 4 + SIDES[w.side]] += w.ua / from.length;
     }
-    // warm: {radiators: [{room, side, u0, u1, temp}], floors: [{room, panels, temp}]}
-    function felt({field, outdoor}, closed, warm) {
+    // The air at each cell at the height of a seated person: its room's average, plus how far the 3D air model puts that
+    // spot from the average with the room's radiators on, or off (analytics/niagara_analytics/air.py). A house it has
+    // not solved keeps the plan's own field.
+    function seatedAir({field, means, outdoor}, warm) {
+      const air = grid.air;
+      if (!air) return field;
+      const heating = warm.radiators.length + warm.floors.length > 0;
+      return field.map((_, k) => {
+        const c = nodes[k],
+          mean = means[rooms[c.room].id],
+          state = heating && !warm.off.includes(rooms[c.room].id) ? air.on : air.off,
+          drive = Math.max(0, (mean - outdoor) / air.difference_f) ** S.air_exponent;
+        return mean + state[c.l][c.j * nx + c.i] * TENTH * drive;
+      });
+    }
+    // warm: {radiators: [{room, side, u0, u1, temp}], floors: [{room, panels, temp}], off: rooms whose valve is shut}
+    function felt(s, closed, warm) {
+      const outdoor = s.outdoor,
+        field = seatedAir(s, warm);
       const step = [
           [1, 0],
           [0, 1],

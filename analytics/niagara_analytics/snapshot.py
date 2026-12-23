@@ -189,7 +189,9 @@ def _wall_position(o) -> tuple[float, float]:
     return plane / G.M_PER_FT, (start + o.width_m / 2) / G.M_PER_FT
 
 
-def house_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH, plan_path=RP.DEFAULT_PATH) -> dict:
+def house_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH, plan_path=RP.DEFAULT_PATH, air: bool = True) -> dict:
+    """air: with the pattern of the stored 3D air, where a house has one; without it while that is being solved."""
+    from . import air as A
     bearings = G.facade_azimuths(hm)
     plan = RP.load(plan_path)
     phases = {}
@@ -218,6 +220,9 @@ def house_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH, plan_path=RP.DE
             plan=drawing,
             heat_grid=RP.heat_grid(plan, phase, drawing, b.openings),
             rooms=RP.rooms_for(plan, phase, RP.enclosure(hm, phase, config_path, plan_path)))
+        inside = A.pattern(phases[phase]["heat_grid"], [r["id"] for r in phases[phase]["rooms"]], phase, plan) if air else None
+        if inside:
+            phases[phase]["heat_grid"]["air"] = dict(inside, difference_f=hm.display.indoor_f - hm.display.design_outdoor_f)
     b = G.building(hm, hm.phase.installed, config_path)
     around = G.surroundings_mesh(hm, b, config_path)
     north = G.enu_to_model(hm, 0.0, 1.0, 0.0)

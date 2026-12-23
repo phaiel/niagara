@@ -499,6 +499,7 @@ edr_btuh_per_ft2 = 150                # hot-water rating of one square foot EDR 
 edr_mean_water_f = 170
 edr_room_f = 70
 old_rule_btuh_per_edr_per_f = 2.0     # the old straight-line rule: 20 Btu/h per EDR less for every 10 °F cooler
+section_in = 2.5                      # width of one cast-iron section: sets how long a radiator is
 radiator_drop_f = 20                  # supply less return at design, so mean water = supply - drop / 2
 radiant_drop_f = 10
 surface_r = 0.5                       # floor surface to room, h·ft²·°F/Btu: 2 Btu/h·ft²·°F, which fits Warmboard's chart
@@ -622,6 +623,8 @@ solve_tolerance_f = 0.01              # ... or until no temperature moves more t
 sight_rays = 72                       # what a spot feels: it looks this many ways around for walls, windows and radiators,
 walls_share = 0.5                     # which make up this much of its surroundings; the ceiling and floor share the rest
 air_share = 0.5                       # and the air counts this much against what it sees (operative temperature, ASHRAE 55)
+air_exponent = 0.67                   # differences inside a room, which the 3D air model solved for the design day, shrink
+                                      # with this power of the difference to outdoors: buoyant plumes go as heat^(2/3)
 seated_ft = 2.0                       # height of the body above the floor
 radiator_height_share = 0.3           # of the wall it hangs on
 inside_film_r = 0.68                  # still air against a wall: sets how cold its face gets
@@ -629,3 +632,25 @@ soften_ft = 1.25                      # the picture is smoothed by a Gaussian th
 color_tail = 0.06                     # colors run over the temperatures on show, less this share of the floor at either end
 color_by_rank = 0.5                   # how far colors follow how much floor is at each temperature, not only the degrees
 color_range_f = 8                     # the least the colors span, so an even house looks even
+
+# Air, conduction and radiation in 3D, solved once per house by `python -m niagara_analytics air` (analytics/niagara_analytics/air.py).
+[air]
+layers = 8                            # per floor
+radiated_share = 0.3                  # of a cast-iron radiator's heat (20 to 40% by published accounts); the rest warms air
+floor_radiated_share = 0.5            # of a warm floor's: ASHRAE and EN 1264 give 5.5 of about 11 W/m²·K
+sight_rays = 90
+eddy_constant = 0.03874               # Chen and Xu (1998): turbulent viscosity = this × speed × distance to a surface
+turbulent_prandtl = 0.9
+air_ft2_s = 1.6e-4                    # still air's own viscosity
+radiant_film = 0.92                   # Btu/h·ft²·°F between room surfaces near 70 °F, 4 ε σ T³ with ε 0.9
+convective_film = 0.54                # and from air to them: ASHRAE's still-air film (R 0.68) less its radiant part
+gravity = 32.17
+absolute_f = 528.0                    # room air above absolute zero
+run_seconds = 480                     # the flow settles in two or three minutes
+average_seconds = 240                 # and wanders, so what is kept is an average
+max_step_s = 0.25
+courant = 0.6
+min_speed = 0.1
+hold_gain = 0.5                       # per °F, how a held room's heat answers its temperature
+pressure_floor = 1e-7                 # keeps closed rooms solvable
+seated_layers = [1, 3]                # the heat map reads these layers: about 1 to 4 ft above the floor

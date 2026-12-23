@@ -23,52 +23,72 @@ The model's schedules cover the above-grade walls, windows and doors. The export
 
 The brick walls are two 3⅝″ wythes with a furring space and drywall, R-3.7 including air films (U 0.268). The current wood walls come to R-4.2 if the cavity is empty and R-11.1 with R-11 batts. The renovated wood wall, with ZIP-R R-6 and stone wool, comes to R-19.0. These are parallel-path values over 25% framing.
 
-The unheated sunroom is counted with the ISO 13789 adjustment factor. Heat leaving the house into the sunroom has UA 37, the sunroom loses 182 to outdoors, and b = 0.83. So the sunroom passes on 83% of what it receives, and the house loses 31 through it.
+The unheated sunroom is counted with the ISO 13789 adjustment factor. Heat leaving the house into the sunroom has UA 34, the sunroom loses 182 to outdoors, and b = 0.84. So the sunroom passes on 84% of what it receives, and the house loses 28 through it.
 
 | Element | Current | Renovated | Change |
 |---|---:|---:|---:|
-| Masonry wall | 307 | 278 | -29 |
+| Masonry wall | 255 | 231 | -24 |
 | Wood wall | 53 | 35 | -17 |
 | windows | 130 | 177 | 47 |
 | doors | 13 | 21 | 8 |
-| through the unheated sunroom | 31 | 0 | -31 |
+| through the unheated sunroom | 28 | 0 | -28 |
 | sunroom floor | 0 | 6 | 6 |
-| ceilings | 220 | 50 | -170 |
-| knee walls | 117 | 4 | -113 |
-| air leakage | 228 | 152 | -75 |
-| basement walls above grade | 196 | 196 | 0 |
-| basement walls below grade | 91 | 91 | 0 |
-| basement floor | 101 | 101 | 0 |
-| basement windows | 15 | 15 | 0 |
-| **Total** | **1,501** | **1,127** | **-374** |
+| ceilings | 117 | 49 | -68 |
+| knee walls | 52 | 4 | -48 |
+| air leakage | 166 | 116 | -49 |
+| through the basement | 173 | 170 | -4 |
+| **Total** | **987** | **809** | **-178** |
 
-Wall UA falls from 359 to 314 (-13%). Most of the rest of the saving is insulation assumed under the vented attic and the tighter shell. The sunroom moves the other way: it joins the heated envelope, and its 69 ft² of glass loses heat directly where today it sits behind the buffer. The uninsulated brick is 20% of the current total and 25% of the renovated one, and the renovation leaves it as it is.
+Wall UA falls from 307 to 266 (-13%). Most of the rest of the saving is insulation assumed under the vented attic and the tighter shell. The sunroom moves the other way: it joins the heated envelope, and its 69 ft² of glass loses heat directly where today it sits behind the buffer. The uninsulated brick is 26% of the current total and 29% of the renovated one, and the renovation leaves it as it is.
 
-Some unknowns move today's total more than the renovation does:
+Single-pane windows, or insulation under the vented attic, move today's total by more than a hundred:
 
 | Case | Current | Renovated | Change |
 |---|---:|---:|---:|
-| base | 1,501 | 1,127 | -25% |
-| basement_depth_ft: seven_foot_ceiling | 1,537 | 1,154 | -25% |
-| basement_insulation: spray_foam_2in | 1,260 | 885 | -30% |
-| basement_insulation: spray_foam_2in_rockwool_2x4 | 1,240 | 866 | -30% |
-| existing_cavity: partial_fill | 1,475 | 1,127 | -24% |
-| existing_cavity: r11_batt | 1,468 | 1,127 | -23% |
-| existing_cavity: r13_dense_pack | 1,466 | 1,127 | -23% |
-| foundation_wall: brick_12in | 1,399 | 1,025 | -27% |
-| foundation_wall: poured_concrete_8in | 1,576 | 1,202 | -24% |
-| vented_attic_insulation: r19 | 1,225 | 1,127 | -8% |
-| vented_attic_insulation: r38 | 1,213 | 1,127 | -7% |
-| vented_attic_insulation: r49 | 1,210 | 1,127 | -7% |
-| windows: double_low_e | 1,442 | 1,052 | -27% |
-| windows: single | 1,626 | 1,284 | -21% |
-| windows: single_with_storm | 1,504 | 1,131 | -25% |
+| base | 987 | 809 | -18% |
+| basement_depth_ft: seven_foot_ceiling | 991 | 813 | -18% |
+| basement_insulation: spray_foam_2in | 937 | 755 | -19% |
+| basement_insulation: spray_foam_2in_rockwool_2x4 | 931 | 748 | -20% |
+| existing_cavity: partial_fill | 961 | 809 | -16% |
+| existing_cavity: r11_batt | 954 | 809 | -15% |
+| existing_cavity: r13_dense_pack | 952 | 809 | -15% |
+| foundation_wall: brick_12in | 970 | 791 | -18% |
+| foundation_wall: poured_concrete_8in | 996 | 819 | -18% |
+| vented_attic_insulation: r19 | 876 | 809 | -8% |
+| vented_attic_insulation: r38 | 866 | 809 | -7% |
+| vented_attic_insulation: r49 | 863 | 809 | -6% |
+| windows: double_low_e | 933 | 740 | -21% |
+| windows: single | 1,101 | 955 | -13% |
+| windows: single_with_storm | 990 | 813 | -18% |
 
-R-38 over the bare ceilings and knee walls under the vented attic would take today's house from 1,501 to 1,213, more than any basement insulation. Single-pane windows without storms add more than a hundred to both phases.
+R-38 over the bare ceilings and knee walls under the vented attic would take today's house from 987 to 866, more than any basement insulation. Single-pane windows without storms add more than a hundred to both phases.
+
+These are the drawings' numbers. The app scales every one of them by 0.53, for the reason that follows.
+
+## What the boiler shows
+
+The drawings overstate the loss. On 2026-12-21 the Viessmann had burned 5.0 m³ of gas in the 15 hours since midnight, about 11,536 Btu/h delivered. With 4,800 Btu/h from people, appliances and that morning's sun, and 31°F between indoors and outdoors, the house loses 527 Btu/h·°F. The drawings add up to 987.
+
+| | Btu/h·°F |
+|---|---:|
+| Drawings | 987 |
+| Boiler, 2026-12-21 | 527 |
+| Its range | 391 to 703 |
+
+The range takes 10% on the gas, 4°F on the temperature difference, which came from forecasts, and 1,500 Btu/h on the gains. One mild day is thin evidence, and the renovated house borrows the same ratio. A colder, longer record goes in `[calibration]`. The same direction of error is common: in place, 85 solid brick walls lost 83% of what their layers predict (BRE), which `[measured] brick_share` applies before the calibration.
+
+The owner's experience is the check, and was not fitted. He reports that 140 to 160°F water held the house at −10°F. The model at 160°F water holds the living room at 68°F when it is 0°F outside, and lets it settle near 67°F at −10°F. At 140°F water it falls to 61°F at −10°F, so the model still loses more heat than the low end of his account.
+
+## Air inside the rooms
+
+`python -m niagara_analytics air` solves the installed house in 3D: air rising off each radiator, cooling at windows and walls and crossing open doorways (convection), heat through every outer surface and partition (conduction), and radiators and room surfaces warming what they face (radiation). It runs once with the radiators on and once with them off. The temperatures and velocities are stored in `analytics/house_model/air/` for calculation, and no page draws them. The heat map takes the pattern inside each room from them.
+
+- **Method:** fast fluid dynamics (Zuo and Chen, 2009) with the indoor zero-equation turbulence model (Chen and Xu, 1998). It finds the main pattern of buoyant room air and is less exact than full CFD.
+- **Radiators:** each at its own height and length. Those that share a room share its heat by rated output at 160°F water, and 30% of a radiator's heat leaves as radiation.
+- **Check:** `tests/test_air.py` holds the flow through an open doorway to the range measured doorways give, a coefficient of 0.22 to 0.67.
+- **Not measured:** the bedroom, rear-room and second-floor-bath radiators. The bedroom and rear-room ones are drawn at the smallest 26 in, 4-tube radiator that carries the room's own modeled loss, and the coldest day assumes they are enough.
 
 ## Ceilings, attic and air
-
-Until 23 December 2026 these were missing from the house total, which read 936 for the current house.
 
 **Areas.** A second-floor room counts its whole ceiling. A first-floor room counts the part with no second-floor room above it. Where a second-floor room is narrower than the house, its side is a knee wall. Knee walls take the full ceiling height, so they are an upper bound where the ceiling slopes.
 
@@ -77,10 +97,10 @@ Until 23 December 2026 these were missing from the house total, which read 936 f
 | | Ceilings, ft² | Knee walls, ft² | How it loses heat | Btu/h·°F |
 |---|---:|---:|---|---:|
 | In front: 5″ of closed-cell foam between the rafters, unvented | 763 | 186 | Through 943 ft² of roof at U 0.037 | 35 |
-| Behind: vented, no insulation | 308 | 212 | Ceilings at U 0.60 and knee walls at U 0.55, to outdoor air | 301 |
-| Behind, over part of the laundry: 12″ fiberglass batts | 35 | | Ceiling at U 0.028, to outdoor air | 1.0 |
+| Behind: vented, no insulation | 308 | 212 | Ceilings at U 0.60 and knee walls at U 0.55, to the attic | 134 |
+| Behind, over part of the laundry: 12″ fiberglass batts | 35 | | Ceiling at U 0.028, to the attic | 0.4 |
 
-The foam roof's knee walls lose nothing, because the eaves beside the bedrooms are taken as under the foam. U-values are ASHRAE's still-air films, drywall, and insulation between joists that take 10% of the area. A vented attic is at the outdoor temperature on the design day.
+The foam roof's knee walls lose nothing, because the eaves beside the bedrooms are taken as under the foam. U-values are ASHRAE's still-air films, drywall, and insulation between joists that take 10% of the area. A vented attic stands between the rooms and outdoors: bare ceilings let enough heat up to warm it, and its heat balance puts 44% of the indoor-outdoor difference across them.
 
 **Air leakage.** Without a blower-door test the rate is assumed: 0.6 air changes an hour today and 0.35 after the renovation, over 21,084 ft³ with the basement. Manual J's winter table for 2,001 to 3,000 ft² gives 0.11 for a tight house, 0.32 for an average one, 0.49 for semi-loose and 0.66 for loose. A test result goes in `[air_leakage] blower_door`, and ASHRAE's basic model turns it into a design-day rate:
 
@@ -92,21 +112,21 @@ By that model, 0.6 air changes corresponds to about 2,100 CFM50. An untested hou
 
 ## Basement
 
-The export models the foundation only from grade to the first floor, so the basement is added under the brick shell: 1,198 ft² of floor and 141 ft of perimeter. The floor sits 3.0 ft below grade, the model's value inferred from the split stair's five risers. The first floor is 3 ft above grade, so a 3 ft strip of foundation stands in outdoor air. The basement counts as part of the heated house, because the boiler and pipes are there and the first floor isn't insulated from it.
+The export models the foundation only from grade to the first floor, so the basement is added under the brick shell: 1,198 ft² of floor and 141 ft of perimeter. The floor sits 3.0 ft below grade, the model's value inferred from the split stair's five risers. The first floor is 3 ft above grade, so a 3 ft strip of foundation stands in outdoor air. Nothing heats the basement on purpose, so it is an unheated space, like the sunroom. Heat reaches it through 1,106 ft² of first floor at U 0.25, UA 276, and leaves it by 465. With b = 0.63, the house loses 173 through it. Pipe and boiler losses into the basement are not counted.
 
 Below grade, heat goes through the soil. The model uses the heated-basement method of ISO 13370, with clay or silt soil (1.5 W/m·K). That method gives steady-state values, which describe heat flow averaged over months rather than hour by hour, because the soil around a basement warms and cools over weeks to months. The strip above grade is an ordinary wall with the same layers. Insulation goes on the inside of the foundation over its full height, strip included; the slab stays uninsulated in every option.
 
 | Insulation | Walls above grade | Walls below grade | Floor | Basement | House (current) |
 |---|---:|---:|---:|---:|---:|
-| None (as built) | 196 | 91 | 101 | 403 | 1,501 |
-| 2″ closed-cell foam | 26 | 19 | 101 | 162 | 1,260 |
-| 2″ foam + Rockwool in a 2×4 wall | 14 | 11 | 101 | 142 | 1,240 |
+| None (as built) | 196 | 91 | 101 | 465 | 987 |
+| 2″ closed-cell foam | 26 | 19 | 101 | 224 | 937 |
+| 2″ foam + Rockwool in a 2×4 wall | 14 | 11 | 101 | 204 | 931 |
 
-As built, the basement is 403 of the current house's 1,501, and the 3 ft strip above grade carries 49% of it. That strip is 8″ of hollow block between the basement air and outdoor air, at U 0.51, against 0.27 for the brick above. Two inches of closed-cell foam cut the basement walls from 287 to 45, 84% less, and the house total by 16%. Adding Rockwool in a 2×4 wall takes the walls to 26, another 19. With either, the uninsulated slab at 101 becomes the largest part of what's left.
+As built, the basement loses 465 Btu/h for each degree it is warmer than outdoors, and the 3 ft strip above grade carries 42% of that. That strip is 8″ of hollow block between the basement air and outdoor air, at U 0.51, against 0.27 for the brick above. Two inches of closed-cell foam cut the basement walls from 287 to 45, 84% less, and the house total by 5%. Adding Rockwool in a 2×4 wall takes the walls to 26, another 19. With either, the uninsulated slab at 101 becomes the largest part of what's left.
 
 The below-grade walls and the floor together come to 192 as built. Because the ground responds over months, the learner, which works hour by hour, will see that part as a slowly changing load rather than one that follows the outdoor temperature.
 
-The foundation material and the basement's depth are unknowns too. A poured 8″ concrete foundation raises the uninsulated basement to 478, and a 12″ brick one lowers it to 301. A floor at 4.75 ft (7 ft of headroom) gives 418. The basement's loss is in the house total but in no room's load: the plan has no basement, and the first-floor rooms are not charged for heat they lose down to it. If the basement runs well below room temperature today, its real losses are lower than these, and so is the saving from insulating it.
+The foundation material and the basement's depth are unknowns too. A poured 8″ concrete foundation raises the uninsulated basement to 540, and a 12″ brick one lowers it to 363. A floor at 4.75 ft (7 ft of headroom) gives 501. Each first-floor room loses its share of this through its own floor.
 
 ## Solar gain
 
@@ -125,24 +145,24 @@ The house's own eaves, porch roof and dormers cut the unshaded figure by 10%, an
 
 The 138° reading would have given nearly the same total (437 against 451 kWh without neighbours) but put it on the wrong walls. The front would get 141 kWh instead of 82, and the south wall 188 instead of 247. The learner takes solar per zone, so that error would have landed in the wrong rooms' heat-loss estimates.
 
-Sun on the brick, siding and shingles adds 134 kWh. It is ASHRAE's sol-air temperature, with the outside film the U-values use:
+Sun on the brick, siding and shingles adds 65 kWh. It is ASHRAE's sol-air temperature, with the outside film the U-values use:
 
 | Surface | kWh |
 |---|---:|
-| Brick, left | 30 |
-| Brick, front | 12 |
-| Brick, back | 25 |
-| Brick, right | 11 |
-| Siding, left | 5 |
-| Siding, front | 2 |
-| Siding, back | 2 |
-| Siding, right | 2 |
-| Roof, front | 10 |
-| Roof, rear | 34 |
+| Brick, left | 14 |
+| Brick, front | 5 |
+| Brick, back | 11 |
+| Brick, right | 5 |
+| Siding, left | 2 |
+| Siding, front | 1 |
+| Siding, back | 1 |
+| Siding, right | 1 |
+| Roof, front | 6 |
+| Roof, rear | 18 |
 
 Through the vented attic, 56% of the roof's heat reaches the rooms, because the ceilings are bare. That share is the attic's heat balance, which agrees within a tenth with ASHRAE's table of ventilated attics; the table covers summer only. Brick is slow to pass heat on, so the hourly signal spreads each wall's sun over the following day by solving the wall's own layers.
 
-The largest hour, glass and solid together, delivered 16,128 BTU/h, and the average daylight hour 4,957 BTU/h. In the renovated house the sunroom's glass counts toward the heated rooms, and January's total through glass rises to 430 kWh.
+The largest hour, glass and solid together, delivered 14,773 BTU/h, and the average daylight hour 4,502 BTU/h. In the renovated house the sunroom's glass counts toward the heated rooms, and January's total through glass rises to 430 kWh.
 
 ## How it reaches the learner
 
@@ -158,6 +178,6 @@ When the renovation is done, set `[phase] installed = "renovated"`. The solar si
 - **Attics.** That the foam runs down to the eaves beside the bedrooms, that the knee walls behind the hallway door are bare, and R-30 there after the renovation.
 - **Air leakage.** No blower-door test yet.
 - **Surface colors.** The share of sunlight taken in: 0.63 for red brick and 0.85 for medium shingles from ASHRAE's tables, and 0.6 for siding of unknown color.
-- **Basement.** The foundation's material and the floor's depth below grade. The basement is assumed heated.
+- **Basement.** The foundation's material and the floor's depth below grade. The basement is assumed to have no heat of its own.
 - **Sunroom.** Its floor U-value in both phases, and its roof and air leakage today.
 - **Trees and the neighbours' real heights.** Trees aren't modelled. The neighbours' heights are scaled from a county attribute whose units aren't documented, so only its ratio to this house's value is used.

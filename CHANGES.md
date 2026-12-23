@@ -4,6 +4,14 @@ This package was rebuilt from the v0.1 source zip, using the summary of commit `
 It was not produced from that commit itself, so expect differences if you merge it with
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
+## Checked against the boiler, with the real radiators
+- **The house total now matches what the boiler delivers**: 527 Btu/h·°F, not 1,501. One reading (5.0 m³ of gas in 15 hours on 21 December) sets it, in `[calibration]` of `house_model.toml`; its range is 391 to 703, and a longer, colder record should replace it. Heat loss in Plan shows the check.
+- **The basement is an unheated space.** It was counted as heated to 68°. The first floor now loses heat into it through its own floor.
+- **The vented attic is warmed by the bare ceilings under it.** It was taken at the outdoor temperature.
+- **Radiators have their real length, height and depth**: Baseray 10 ft by 9⅞ in, Regent 18½ by 59 in, dining radiator 8 sections by 38 in. They were all drawn 2 ft high. The bedroom and rear-room radiators were 3 to 3½ ft placeholders; until they are measured they are drawn at the smallest size that carries their room.
+- **People and appliances** heat the rooms.
+- **A 3D model of the air, conduction and radiation inside the house** (`analytics/niagara_analytics/air.py`, `python -m niagara_analytics air`) gives the heat map its pattern inside each room. It is for calculation only; no page draws it.
+
 ## The whole house loses heat, and doors open and close
 - **The house total now has its ceilings, knee walls and air leakage.** They were missing. Today's house goes from 936 to 1,501 Btu/h·°F, the renovated one from 933 to 1,127. `docs/house-model.md` has the methods and sources.
 - **First-floor ceilings under the roof count**, and so do the edges of second-floor rooms that face the attic.

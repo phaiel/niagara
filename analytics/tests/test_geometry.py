@@ -88,12 +88,16 @@ class AtticAndAirTests(unittest.TestCase):
 
     def test_each_attic_loses_by_its_own_path(self):
         """Insulated at the roof, only the roof counts, and its knee walls are inside; vented, every ceiling and knee wall
-        faces outdoor air; closed up without insulation at the roof, the roof is in series."""
+        faces an attic that the rooms below keep above outdoors; closed up without insulation at the roof, the roof is in
+        series."""
         parts = {c.name: c.ua for c in G.house_components(self.cfg, "current")}
         front, rear = G.attics(self.cfg, "current")
         self.assertAlmostEqual(parts["ceilings: Foam-insulated roof"], front.roof_u * front.roof_ft2)
         self.assertEqual(parts["knee walls: Foam-insulated roof"], 0.0)
-        self.assertAlmostEqual(sum(v for k, v in parts.items() if "Vented" in k), rear.rooms)
+        self.assertAlmostEqual(sum(v for k, v in parts.items() if "Vented" in k), rear.rooms * rear.winter_share)
+        self.assertTrue(0 < rear.winter_share < 1)
+        insulated = G.attics(self.cfg, "current", vented_attic_insulation="r49")[1]
+        self.assertGreater(insulated.winter_share, 0.9, "over insulated ceilings a vented attic is nearly outdoors")
         shut = dataclasses.replace(rear, vent=0.0)
         self.assertAlmostEqual(1 / (shut.rooms * shut.winter_share), 1 / shut.rooms + 1 / shut.roof)
         with self.assertRaises(ValueError):
@@ -245,13 +249,28 @@ class EnvelopeTests(unittest.TestCase):
         current = G.building(cfg, "current").wall_layers["Wood"]
         self.assertGreater(G.wall_u(cfg, current), G.wall_u(cfg, current, G.chosen(cfg, existing_cavity="r13_dense_pack")))
 
-    def test_unheated_sunroom_is_a_buffer(self):
+    def test_unheated_spaces_are_buffers(self):
+        """ISO 13789: at the temperature where what enters the space equals what leaves it, by hand."""
         cfg = G.load()
+        sunroom, basement = "the unheated sunroom", "the basement"
         now = G.heat_loss(G.components(cfg, "current"))
-        self.assertTrue(0 < now["b"] < 1)
-        self.assertLess(now["through_sunroom"], now["into_sunroom"])
-        after = G.heat_loss(G.components(cfg, "renovated"))
-        self.assertEqual((after["into_sunroom"], after["b"]), (0, 0.0))
+        for space in (sunroom, basement):
+            t = now["through"][space]
+            between = 68 * t["into"] / (t["into"] + t["out"])            # the space, with 0 °F outdoors
+            self.assertAlmostEqual(t["ua"] * 68, t["out"] * between)
+            self.assertLess(t["ua"], t["into"])
+        self.assertAlmostEqual(now["total"], now["direct"] + sum(t["ua"] for t in now["through"].values()))
+        after = G.heat_loss(G.components(cfg, "renovated"))["through"]
+        self.assertEqual((after[sunroom]["into"], after[sunroom]["b"]), (0, 0.0))
+        self.assertGreater(after[basement]["ua"], 0)
+
+    def test_the_boiler_calibrates_the_model(self):
+        """The reading of 2026-12-21, by hand: gas burned, over the time and the temperature difference, with the gains."""
+        cfg = G.load()
+        k = G.calibration(cfg)
+        self.assertAlmostEqual(k["ua"], (5.0 * 36600 * 0.95 / 15.07 + 3000 + 1800) / 31)
+        self.assertAlmostEqual(k["factor"] * G.heat_loss(G.components(cfg, "current"))["total"], k["ua"])
+        self.assertTrue(k["low"] < k["ua"] < k["high"] < k["model_ua"])
 
     def test_comparison_covers_every_option(self):
         cfg = G.load()

@@ -396,6 +396,8 @@ function radiatorRef(r){const E=lib()?.emitters,t=r&&E?.types[r.type];if(!t)retu
  else if(t.basis==='per_ft_180'){if(r.btuh_per_ft>0&&r.length_ft>0){q=r.btuh_per_ft/P.per_ft_heating_effect*r.length_ft;dt=P.per_ft_mean_water_f-P.per_ft_room_f}}
  else if(t.basis==='rated_btuh'){if(r.btuh>0&&r.at_mean_f>r.at_room_f){q=+r.btuh;dt=r.at_mean_f-r.at_room_f}}
  if(q==null)return null;const derate=(E.derate.paint[r.paint||'plain']??1)*(E.derate.cover[r.cover||'none']??1);return {q:q*derate,dt,n,edr,derate}}
+// A radiator's size on the plan: by its sections when they are known, else as recorded.
+function radiatorFt(u){const E=lib().emitters,r=u.rating;return {length:E.types[r?.type]?.basis==='edr_table'&&r.sections>0?r.sections*E.section_in/12:u.length_ft||RADIATOR_FT.length,depth:u.depth_ft||RADIATOR_FT.depth}}
 function radiatorOutput(r,meanF,roomF){const ref=radiatorRef(r);return ref?ref.q*Math.max(0,(meanF-roomF)/ref.dt)**ref.n:null}
 // The old straight-line rule for EDR: 150 Btu/h per EDR at 170 °F, 20 less for every 10 °F cooler.
 function oldRuleOutput(r,meanF,roomF){const E=lib()?.emitters,ref=radiatorRef(r);if(!ref?.edr)return null;const shift=(meanF-roomF)-(E.edr_mean_water_f-E.edr_room_f);return Math.max(0,ref.edr*(E.edr_btuh_per_ft2+E.old_rule_btuh_per_edr_per_f*shift))*ref.derate}

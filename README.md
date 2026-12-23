@@ -140,6 +140,7 @@ The physics stays in the analytics package. The page looks values up in versione
 - `GET /api/analytics_snapshots` lists the latest of each kind, and `GET /api/analytics_snapshots/{kind}` returns one with its data. Both are in the OpenAPI contract.
 - Migration `004_analytics.sql` adds the `analytics_snapshot` table. Rows are appended, so earlier results stay. `--database CONNINFO` writes there, and until it has a kind the API serves the copy bundled in `dist/analytics/`.
 - Simulated rooms (`dist/analytics/rooms.simulation.json`, the learner run on the realistic test house) appear only in Simulation mode and are labelled as such; the API and the database refuse them. In Live mode the rooms card says nothing has been learned until a real snapshot exists.
+- `python -m niagara_analytics air` (in `analytics/`, about ten minutes) solves the 3D air again after a wall or a radiator changes, before the snapshots are rebuilt. It writes `analytics/house_model/air/`, which only the calculation reads.
 - `python -m eval.build_app_snapshots --rooms` (in `analytics/`) rebuilds the bundled files. The 3D view uses a minified subset of three.js r188 in `dist/vendor/` (MIT, licence alongside), so it works without internet access.
 
 ## Composable API
