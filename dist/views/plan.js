@@ -69,8 +69,7 @@ function planStatus(M){const C=M.counts,Tin=fmt(hEnv().design.indoor_f,0);
  const f=(k,label,value)=>{const list=C[k];return '<button class="plan-stat '+k+(list.length?'':' zero')+'" data-action="plan-step:'+k+'" '+(list.length?'':'disabled')+'><span>'+label+'</span><b>'+value+'</b>'+(list.length?'<span class="plan-stat-names" role="tooltip">'+list.map(r=>'<i>'+esc(roomName(r.room))+'</i>').join('')+'</span>':'')+'</button>'};
  return '<div class="plan-status">'+f('holds','Rooms holding '+Tin+'°',C.holds.length+' / '+M.heated.length)+f('short','Short',C.short.length)+f('none','No heat',C.none.length)+f('unrated','No size',C.unrated.length)+segment(PLAN_TABS,planTab,'plan-tab')+'</div>'}
 function planStage(M){const tiles=Object.fromEntries(M.rooms.map(r=>[r.id,planTile(r)])),sel=roomSel&&tiles[roomSel]?roomSel:null;
- const outline=M.counts.none.filter(r=>/^[\w-]+$/.test(r.id)).map(r=>'.plan-stage [data-room="'+r.id+'"]{stroke:var(--plan-noheat);stroke-width:var(--plan-noheat-width)}').join('');
- return '<div class="plan-stage" data-phase="'+M.phase+'">'+(outline?'<style>'+outline+'</style>':'')+FloorPlan.svg(M.phase,{tile:r=>tiles[r.id]||{fill:'none',value:'',label:''},radiators:'cold',selectedId:sel,dashed:true})+'</div>'}
+ return '<div class="plan-stage" data-phase="'+M.phase+'">'+FloorPlan.svg(M.phase,{tile:r=>tiles[r.id]||{fill:'none',value:'',label:''},radiators:'cold',selectedId:sel,dashed:true})+'</div>'}
 // The water temperature strip: one row per circuit on the config's supply range, a dot per room at the supply it needs,
 // a line at the chosen supply. Dots right of the line are short; the rightmost dot sets the supply; rooms without sizes
 // are listed at the row's end.
@@ -170,7 +169,7 @@ VIEWS.plan={usesHouse:true,
   if(planTab==='envelope'&&$('#houseCanvas'))mountHouse().then(()=>{const h=$('#houseCanvas');if(h&&H3&&page==='plan'&&planTab==='envelope')H3.attach(h)})},
  route(rest){const [s,id]=String(rest||'').split('/');if(s==='today'||s==='renovation'){planScenario=s;roomSel=id||null}},
  drawer(over,app){over.innerHTML='';app?.classList.remove('inspecting');const p=$('.plan-panel');if(p&&planLast&&planTab==='envelope')p.innerHTML=planEnvPanel(planLast)},
- click(e){const t=e.target;if(placing&&emitterDraft&&t.closest?.('svg.house-plan'))return false;
+ click(e){const t=e.target;if(placing&&emitterDraft&&t.closest?.('svg.fp'))return false;
   if(Date.now()-planDragEnd<PLAN_UI.clickAfterDragMs&&t.closest?.('.plan-strip'))return true;
   const room=t.closest?.('[data-plan-room]')||(planTab==='plan'?t.closest?.('.plan-stage [data-room]'):null);
   if(room){planSelect(room.dataset.planRoom||room.dataset.room);return true}

@@ -39,8 +39,8 @@ Data now enters through one interface, so the real system is a configuration cha
 | Nightly service, `model_fit` table, learner state in the database | Not built | |
 | House model: orientation, envelope, solar gain with shading | Built, tested; per-zone solar waits on the window-to-zone map | `docs/house-model.md`; `tests/test_geometry.py` checks the schedules against the 3D model |
 | App: House page and analytics snapshots | Built, tested | `analytics_snapshot` table and `/api/analytics_snapshots`; the page reads snapshots only (README, House page) |
-| App: live rooms on the House page | Built, tested | Plan view of both floors from the drawings, heat call and valves per room, heat in against heat loss. Room outlines from A1/A2; radiator positions are still provisional |
-| App: emitters and the design-day check | Built, tested | Radiator ratings (EDR, ΔT50, per foot, rated point) and radiant floors; coverage per room at chosen supply temperatures for today and the renovation; radiator moves as a what-if. Needs the radiator sizes |
+| App: Home (live rooms) | Built, tested | Both floors from the drawings, temperature against setpoint per room, status readout, room panel with the last 24 hours; radiator positions still provisional |
+| App: Plan (design day) | Built, tested | Held temperature per room at chosen supplies, water temperature strip, radiator sizing, schedule, envelope; needs the radiator sizes |
 | Open-Meteo collector; geometry priors; simulation; interface | Not built | |
 
 ## Results on the realistic house

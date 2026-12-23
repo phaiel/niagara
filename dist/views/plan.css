@@ -53,9 +53,8 @@
 .plan-stat:hover .plan-stat-names,.plan-stat:focus-visible .plan-stat-names{display:flex}
 
 /* design-day plan: dashed frame; moved radiators dashed */
-.plan-stage{position:relative;flex:1 1 0;min-height:300px;border:1.5px dashed var(--plan-frame);border-radius:var(--r-lg);padding:6px 12px;display:flex;justify-content:center;align-items:center;overflow:hidden}
+.plan-stage{position:relative;flex:1 1 0;min-height:300px;border:0;border-radius:var(--r-lg);padding:6px 12px;display:flex;justify-content:center;align-items:center;overflow:hidden}
 .plan-stage>svg{width:100%;height:100%;max-height:none;margin:0}
-.plan-stage .plan-rad.moved{stroke:var(--ink);stroke-width:.1;stroke-dasharray:.28 .16}
 
 /* water temperature strip: one row per circuit, one shared axis */
 .plan-strip{flex:none;display:flex;flex-direction:column}
@@ -169,3 +168,5 @@
  .plan-panel{border-left:0;border-top:1px solid var(--hair);overflow:visible}
  .plan-strip-row,.plan-strip-axis{grid-template-columns:64px minmax(0,1fr) 140px}
 }
+
+.plan-stage.plan-env{border:1.5px dashed var(--plan-frame)}

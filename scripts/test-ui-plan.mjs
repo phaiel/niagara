@@ -63,7 +63,7 @@ assert.equal(opts.phase,'renovated');assert.equal(opts.dashed,true,'the plan fra
 assert.deepEqual([opts.tiles.living.fill,opts.tiles.living.value,opts.tiles.living.label],['below1','65°','Short'],'one cool tile: living room, 65°');
 assert.deepEqual([opts.tiles.entry.fill,opts.tiles.entry.value,opts.tiles.entry.label,opts.tiles.entry.outline],['none','','No heat','cool'],'the entry reads No heat, outlined cool');
 assert.deepEqual(Object.keys(opts.tiles).filter(id=>opts.tiles[id].outline),['entry'],'only No-heat tiles carry an outline');
-assert.ok(page().includes('.plan-stage [data-room="entry"]{stroke:var(--plan-noheat)'),'and is outlined');
+assert.match(page(),/<clipPath id="fp-k-renovated-entry">.*?<path class="fp-ring fp-ring-cool" clip-path="url\(#fp-k-renovated-entry\)"/,'and FloorPlan outlines it in the cool colour');
 for(const id of ['tv','laundry','primary_bed'])assert.deepEqual([opts.tiles[id].fill,opts.tiles[id].value],['none','68°'],id+' covered, neutral');
 for(const id of ['dining','rear','left_bed','right_bed'])assert.deepEqual([opts.tiles[id].fill,opts.tiles[id].value,opts.tiles[id].label],['none','','No size'],id+' quiet');
 const living=main().match(/<button class="([^"]*)" style="left:([\d.]+)%" data-plan-room="living"/),line=main().match(/data-plan-line="radiators"[^>]*style="left:([\d.]+)%"/);
@@ -80,7 +80,7 @@ console.log('PASS: worked example: living room holds 65° and needs 166° water,
 
 // ---- moved radiators are dashed; the frame is dashed; No heat is outlined, not red ----
 const movedRad=page().match(/<rect class="([^"]*)"[^>]*data-room="tv"/);assert.ok(movedRad&&movedRad[1].includes('moved'),'the moved radiator is marked on the plan');
-assert.ok(/\.plan-stage \.plan-rad\.moved\{[^}]*stroke-dasharray/.test(css),'moved radiators are drawn dashed');assert.ok(/\.plan-stage\{[^}]*border:[^;}]*dashed/.test(css),'the plan frame is dashed');
+{const fp=readFileSync('dist/views/home.css','utf8');assert.ok(/\.fp-rad\.fp-moved\{[^}]*stroke-dasharray/.test(fp),'FloorPlan draws moved radiators dashed');assert.ok(/\.fp-frame\{[^}]*stroke-dasharray/.test(fp),'FloorPlan draws the frame dashed');assert.ok(page().includes('class="fp-frame"'),'Plan asks for the dashed frame')}
 assert.ok(/--plan-noheat:#2c6bb0/.test(css)&&/--plan-short:#2c6bb0/.test(css),'No heat and Short use the cool blue, never the fault red');
 assert.ok(/What-if/.test(J(`(planTab='schedule',render(),document.querySelector('#app').innerHTML)`).match(/data-plan-room="tv"[\s\S]*?<\/tr>/)[0]),'the schedule tags the moved radiator What-if');
 console.log('PASS: moved radiators and the frame are dashed, No heat is outlined in the cool colour, moves are labelled What-if');
