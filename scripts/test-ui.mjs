@@ -12,22 +12,26 @@ const railOf=html=>[...html.matchAll(/data-nav="([a-z]+)"[^>]*>(?:(?!<\/button>)
 const show=(p,extra='')=>{evalCode(`page=${JSON.stringify(p)};routeRest='';selected=null;houseFor=mode;routePage();${extra};render()`);return root.innerHTML};
 
 {
-// 1. The rail: five labelled destinations in every data mode; Home is the default and the app tab goes there; the old
+// 1. The rail: six labelled destinations in every data mode; Home is the default and the app tab goes there; the old
 //    House and Rooms hashes land on Plan and Home.
 assert.equal(loadApp().evalCode('page'),'home','Home is the default route');
 evalCode(`${LIVE0};houseData={...houseSnaps};houseFor='demo';housePhase='current';houseChoice={...houseSnaps.envelope.data.base}`);
 for(const m of ['demo','snapshot','local']){evalCode(`mode=${JSON.stringify(m)};houseFor=mode`);
- for(const p of ['home','system','history','plan','settings']){const html=show(p);assert.ok(html.includes('class="content page-'+p),m+' '+p);
-  assert.deepEqual(railOf(html),[['home','Home'],['system','System'],['history','History'],['plan','Plan'],['settings','Settings']],m+' '+p+' rail');
+ for(const p of ['home','system','analytics','history','plan','settings']){const html=show(p);assert.ok(html.includes('class="content page-'+p),m+' '+p);
+  assert.deepEqual(railOf(html),[['home','Home'],['system','System'],['analytics','Analytics'],['history','History'],['plan','Plan'],['settings','Settings']],m+' '+p+' rail');
   assert.ok(html.includes('data-nav="'+p+'" title="'),p+' is on the rail');assert.match(html,new RegExp('class="nav active" data-nav="'+p+'"'),p+' is the active rail item');
   assert.ok(html.includes('class="app-tab" data-nav="home"'));assert.ok(html.includes('id="modeSelect"'),'the data-mode select stays in the header');
-  for(const gone of ['overview','topology','equipment','rooms','house','analytics','events','integrations'])assert.ok(!html.includes('data-nav="'+gone+'"'),m+' '+p+' rail has no '+gone)}
+  for(const gone of ['overview','topology','equipment','rooms','house','events','integrations'])assert.ok(!html.includes('data-nav="'+gone+'"'),m+' '+p+' rail has no '+gone)}
  for(const [p,to] of [['house','plan'],['rooms','home']]){assert.ok(show(p).includes('class="content page-'+to),m+' '+p+' lands on '+to);assert.equal(evalCode('page'),to)}}
-console.log('PASS: rail of five labelled destinations in every data mode, Home by default, old House and Rooms hashes land on Plan and Home');
+// a planned house (the renovation) has no live equipment: its rail is Analytics, Plan and Settings, and live pages land on Plan
+evalCode(`houseId='niagara-renovation';mode='demo'`);for(const p of ['home','system','history']){const html=show(p);assert.equal(evalCode('page'),'plan',p+' on a planned house');assert.deepEqual(railOf(html),[['analytics','Analytics'],['plan','Plan'],['settings','Settings']])}
+{const html=show('plan');assert.match(html,/<select id="houseSelect"[^>]*>.*<option value="niagara-renovation" selected>2166 Niagara · renovation<\/option>/,'the topbar names the selected house');assert.equal(evalCode('curHouse().phase'),'renovated')}
+evalCode(`houseId='niagara'`);assert.equal(evalCode('curHouse().live'),true);
+console.log('PASS: rail of six labelled destinations in every data mode, Home by default, old House and Rooms hashes land on Plan and Home; a planned house shows Analytics, Plan and Settings');
 
 // 2. Old hashes redirect to where their content went, with the matching System sub-view; unknown pages go Home.
 evalCode('mode="demo"');
-for(const [from,to,tab] of [['overview','home'],['topology','system','map'],['equipment','system','devices'],['events','system','events'],['analytics','history'],['integrations','settings'],['nonsense','home']]){
+for(const [from,to,tab] of [['overview','home'],['topology','system','map'],['equipment','system','devices'],['events','system','events'],['analytics','analytics'],['history','history'],['integrations','settings'],['nonsense','home']]){
  const html=show(from);assert.equal(evalCode('page'),to,from);if(tab)assert.equal(evalCode('systemTab'),tab,from);assert.ok(html.includes('class="content page-'+to),from+' renders '+to)}
 evalCode(`navigate('equipment')`);assert.equal(evalCode('page+"/"+systemTab'),'system/devices');
 evalCode(`navigate('system/events')`);assert.equal(evalCode('page+"/"+systemTab'),'system/events');
@@ -117,6 +121,11 @@ assert.equal(evalCode(`saveGrafana('https://user:pw@grafana.example.com')`),fals
 assert.equal(evalCode(`saveGrafana('https://grafana.example.com')`),true);assert.equal(evalCode('grafanaBase()'),'https://grafana.example.com');assert.ok(root.innerHTML.includes('>Configured<'));assert.ok(show('history').includes('<iframe'),'History shows panels once configured');
 evalCode(`saveGrafana('')`);assert.equal(evalCode('grafanaBase()'),null);assert.ok(!show('history').includes('<iframe'));
 html=show('settings',"sourceSelection='model'");for(const t of ['data-action="export-model"','Export JSON','>Assets<','>'+seed.assets.length+'<','>Connections<','>'+seed.connections.length+'<'])assert.ok(html.includes(t),'Model panel shows '+t);
+// radiators with no rating are configuration still to enter: counted here, per room, and nowhere on Home or Plan
+{const n=evalCode('unsizedRadiators().length'),rooms=JSON.parse(evalCode('JSON.stringify([...new Set(unsizedRadiators().map(x=>x.zone.name))])'));assert.ok(n>0,'the seed has radiators without sizes');
+ assert.ok(html.includes('<span>Radiators without size</span><strong>'+n+'</strong>'));for(const r of rooms)assert.ok(html.includes('>'+r+'</a>'),'Settings lists '+r);
+ evalCode(`asset('emit_dining').meta.plan.units.forEach(u=>u.rating={type:'cast_iron_column',count:3,height_in:26,sections:10})`);assert.equal(evalCode('unsizedRadiators().length'),n-JSON.parse(evalCode(`JSON.stringify(asset('emit_dining').meta.plan.units.length)`)),'sizing a room takes it off the list');
+ evalCode('model=structuredClone(seed);rebuildStores()')}
 evalCode(`page='settings';routeRest='model';routePage();render()`);assert.equal(evalCode('sourceSelection'),'model');
 evalCode(`location.search='?oauth=failed';live={backend:'hosted-sqlite',collector:{connected:false},sources:[],values:{}};sourceSelection='viessmann';render();location.search=''`);assert.ok(root.innerHTML.includes('OAuth exchange failed'));
 evalCode(LIVE0);

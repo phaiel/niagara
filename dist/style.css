@@ -401,3 +401,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-v
 .source-error{color:var(--fault);background:var(--fault-tint);border-color:#ecc3bf}
 .inventory-toolbar .fault-text{font-size:13px}
 @media(max-width:1000px){.system-map{grid-template-columns:1fr;grid-template-rows:auto minmax(440px,1fr);height:auto;min-height:100%}.content.page-system{height:auto;min-height:100%}.system-side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--hair)}.system-side>.system-card{flex:0 0 272px}.tabs button{padding:0 var(--s2)}}
+
+.line-item.sub span{padding-left:12px}
+
+.site-switch select{border:0;background:transparent;font:inherit;font-weight:600;color:var(--ink);padding:2px 18px 2px 2px;cursor:pointer}

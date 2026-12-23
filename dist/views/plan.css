@@ -1,7 +1,7 @@
 /* Plan: design-day mode. Colour roles follow docs/design-reasoning.md: greys for structure, one cool blue for rooms
    colder than wanted on the design day, the accent for selection, dashed strokes for anything hypothetical. */
 .plan-mode{
- --plan-short:#2c6bb0;          /* colder than wanted: short dots, their labels, the Short and No heat counts */
+ --plan-short:#2c6bb0;          /* colder than wanted on the coldest day */
  --plan-short-halo:#9cc3ef;     /* the same on the dark hover card */
  --plan-noheat:#2c6bb0;         /* outline of a heated room with no emitter */
  --plan-noheat-width:.22;       /* in the plan's feet */
@@ -17,72 +17,16 @@
 .plan-main{position:relative;display:flex;flex-direction:column;gap:10px;padding:12px 16px 14px;min-width:0;min-height:0;overflow:auto}
 .plan-panel{border-left:1px solid var(--hair);overflow-y:auto;min-height:0;background:var(--paper)}
 
-/* scenario bar */
+/* heading */
 .plan-bar{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;min-height:44px}
-.plan-bar .seg button{padding:5px 8px}
-.plan-badge{border:1.5px dashed var(--plan-frame);border-radius:var(--r-sm);padding:3px 9px;font-weight:600;font-size:13px;color:var(--ink)}
-.plan-field{display:flex;flex-direction:column;justify-content:center;gap:1px;white-space:nowrap}
-.plan-field>span{font-size:11px;color:var(--quiet);line-height:13px}
-.plan-field>div{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);min-height:24px}
-.plan-field b{font-size:15px;color:var(--ink);font-weight:600}
-.plan-state{font-size:13px;color:var(--text-2)}
-.plan-supply>div{gap:2px}
-.plan-nudge{width:22px;height:24px;border-radius:var(--r-sm);display:grid;place-items:center;color:var(--text-2)}
-.plan-nudge:hover:not(:disabled){background:var(--chrome);color:var(--accent)}.plan-nudge .icon{width:14px;height:14px}
-.plan-supply-value{display:flex;align-items:center;font-weight:600;color:var(--ink);font-size:15px}
-.plan-supply-value input{width:2.5em;border:1px solid var(--hair-strong);border-radius:var(--r-sm);padding:1px 3px;text-align:right;font-weight:600;font-size:15px;color:var(--ink);background:var(--paper);-moz-appearance:textfield;appearance:textfield}
-.plan-supply-value input::-webkit-inner-spin-button,.plan-supply-value input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.plan-circuit{display:flex;align-items:center;gap:10px;padding-left:10px;border-left:1px solid var(--hair)}
-.plan-lowest>div{gap:6px}
-.plan-use{font-size:12px;font-weight:600;color:var(--accent);border:1px solid var(--hair-strong);border-radius:var(--r-sm);padding:1px 9px;min-height:22px}
-.plan-use:hover:not(:disabled){border-color:var(--accent);background:var(--tint)}
-.plan-room-link{padding:0;color:var(--accent);font-size:13px;text-align:left}.plan-room-link:hover{text-decoration:underline}
-.plan-room-link.selected{font-weight:600}
+.plan-loading{color:var(--quiet);font-size:13px}
 
-/* status readout */
-.plan-status{display:flex;align-items:center;gap:4px;height:40px;flex:none}
-.plan-status .seg{margin-left:auto}
-.plan-stat{position:relative;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:var(--r-md);font-size:13px;color:var(--text-2);white-space:nowrap}
-.plan-stat b{font-size:16px;color:var(--ink);font-weight:600}
-.plan-stat.short:not(.zero) b,.plan-stat.none:not(.zero) b{color:var(--plan-short)}
-.plan-stat.zero b{color:var(--quiet);font-weight:500}
-.plan-stat:hover:not(:disabled){background:var(--chrome)}
-.plan-stat:disabled{opacity:1;cursor:default}
-.plan-stat-names{display:none;position:absolute;top:calc(100% + 4px);left:0;z-index:30;background:#24323b;color:#fff;border-radius:var(--r-md);padding:7px 10px;font-size:12px;flex-direction:column;gap:2px;box-shadow:0 4px 14px #0003;pointer-events:none}
-.plan-stat-names i{font-style:normal}
-.plan-stat:hover .plan-stat-names,.plan-stat:focus-visible .plan-stat-names{display:flex}
 
 /* design-day plan: dashed frame; moved radiators dashed */
 .plan-stage{position:relative;flex:1 1 0;min-height:300px;border:0;border-radius:var(--r-lg);padding:6px 12px;display:flex;justify-content:center;align-items:center;overflow:hidden}
 .plan-stage>svg{width:100%;height:100%;max-height:none;margin:0}
 
 /* water temperature strip: one row per circuit, one shared axis */
-.plan-strip{flex:none;display:flex;flex-direction:column}
-.plan-strip-row,.plan-strip-axis{display:grid;grid-template-columns:76px minmax(0,1fr) 200px;column-gap:44px;align-items:center}
-.plan-strip-name{font-size:12px;color:var(--text-2);font-weight:600}
-.plan-strip-track{position:relative;height:56px;cursor:ew-resize;touch-action:none}
-.plan-strip-base{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--hair-strong)}
-.plan-line{position:absolute;top:6px;bottom:6px;width:16px;margin-left:-8px;cursor:ew-resize;z-index:2;border-radius:2px}
-.plan-line:before{content:'';position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--plan-line);border-radius:1px}
-.plan-line:focus-visible{outline:2px solid var(--accent);outline-offset:0}
-.plan-dot{position:absolute;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;display:grid;place-items:center;z-index:3;cursor:pointer}
-.plan-dot i{display:block;width:10px;height:10px;border-radius:50%;background:var(--plan-dot);box-shadow:0 0 0 1.5px var(--paper);transition:transform .1s var(--ease)}
-.plan-dot.short i{background:var(--plan-short)}
-.plan-dot.setter i{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--ink)}
-.plan-dot.beyond i{border-radius:2px;transform:rotate(45deg)}.plan-dot.beyond:hover i{transform:rotate(45deg) scale(1.25)}
-.plan-dot.selected i{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--accent)}
-.plan-dot:hover i,.plan-dot:focus-visible i{transform:scale(1.25)}
-.plan-dot-label{position:absolute;top:0;font-size:12px;line-height:15px;color:var(--text-2);white-space:nowrap;pointer-events:none;text-shadow:0 0 3px var(--paper),0 0 3px var(--paper)}
-.plan-dot-label.below{top:auto;bottom:0}
-.plan-dot-label{transform:translateX(var(--plan-label-gap))}.plan-dot-label.end{transform:translateX(calc(-100% - var(--plan-label-gap)))}
-.plan-dot-label.short{color:var(--plan-short)}
-.plan-dot-label.setter{font-weight:600}
-.plan-strip-nosize{display:flex;flex-wrap:wrap;gap:1px 10px;font-size:12px;align-items:center;align-content:center;min-width:0}
-.plan-strip-nosize>span{color:var(--quiet);width:100%}
-.plan-strip-nosize .plan-room-link{font-size:12px;color:var(--text-2)}
-.plan-strip-ticks{position:relative;height:18px}
-.plan-strip-ticks span{position:absolute;top:1px;transform:translateX(-50%);font-size:11px;color:var(--quiet)}
-.plan-strip-ticks em{position:absolute;left:calc(100% + var(--plan-beyond) - 6px);top:1px;font-size:11px;color:var(--quiet);font-style:normal}
 
 /* hover card */
 .plan-hover{position:absolute;z-index:40;pointer-events:none;background:#24323b;color:#fff;border-radius:var(--r-md);padding:7px 10px;font-size:12px;display:flex;flex-direction:column;gap:2px;box-shadow:0 4px 14px #0003;white-space:nowrap}
@@ -90,16 +34,8 @@
 .plan-hover em{font-style:normal;color:#fff;font-weight:600}.plan-hover em.short{color:var(--plan-short-halo)}
 
 /* radiator schedule */
-.plan-schedule{flex:1 1 0;min-height:300px;overflow:auto;border:1.5px dashed var(--plan-frame);border-radius:var(--r-lg)}
-.plan-schedule .table td{height:auto;padding:7px 12px;font-size:13px}
-.plan-schedule .table th{padding:9px 12px}
-.plan-schedule tr.cont td{border-top:0}
-.plan-schedule .short{color:var(--plan-short);font-weight:600}
-.plan-schedule small{font-size:11px}
 
 /* envelope */
-.plan-env{padding:0;background:linear-gradient(180deg,#fbfcfc 0%,#f2f5f6 100%)}
-.plan-env-bar{position:absolute;top:12px;left:14px;z-index:5}
 
 /* side panel */
 .plan-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:16px 16px 10px}
@@ -164,9 +100,8 @@
  .plan-mode{grid-template-columns:minmax(0,1fr);height:auto}
  .content.page-plan{height:auto;overflow:visible}
  .plan-main{overflow:visible}
- .plan-stage,.plan-schedule{flex:none;height:62vh}
+ .plan-stage{flex:none;height:62vh}
  .plan-panel{border-left:0;border-top:1px solid var(--hair);overflow:visible}
- .plan-strip-row,.plan-strip-axis{grid-template-columns:64px minmax(0,1fr) 140px}
 }
 
-.plan-stage.plan-env{border:1.5px dashed var(--plan-frame)}
+

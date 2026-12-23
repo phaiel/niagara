@@ -30,7 +30,6 @@ svg.fp{display:block;width:100%;height:100%;font-family:Inter,-apple-system,"Seg
 .fp-placing,.fp-placing .fp-room{cursor:crosshair}
 .fp-rad{fill:var(--nh-rad);stroke:var(--nh-rad-edge);stroke-width:.06;cursor:pointer}
 .fp-rad.fp-hot{fill:var(--nh-heat);stroke:var(--nh-heat-edge)}
-.fp-dashed .fp-rad.fp-unrated{fill:#fff;stroke:var(--nh-rad);stroke-dasharray:.2 .12}
 .fp-rad.fp-moved{stroke:var(--ink);stroke-width:.12;stroke-dasharray:.3 .15}
 .fp-frame{fill:none;stroke:#9aa5ad;stroke-width:.08;stroke-dasharray:.6 .4}
 .fp-label text{text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:rgba(255,255,255,.7);stroke-width:calc(var(--fp-u)*3px);stroke-linejoin:round;transform:translateY(calc(var(--fp-u)*var(--fp-y,0)*1px))}

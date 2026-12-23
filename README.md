@@ -88,7 +88,7 @@ NIAGARA_TEST_PG="host=/tmp port=5433 user=postgres" python -m unittest local.tes
 (cd analytics && python -m unittest discover -s tests)
 node --check dist/app.js
 # browser code (Node, no dependencies):
-for t in test-ui test-ui-views test-ui-home test-ui-plan test-model; do node scripts/$t.mjs; done
+for t in test-ui test-ui-views test-ui-home test-ui-plan test-ui-analytics test-model; do node scripts/$t.mjs; done
 ```
 
 The web interface was opened and its overview, graph, layers, drawer and recorded-only mode were exercised. Real Viessmann v2 API was previously verified against the residence boiler with a read-only bearer, including burner hours, starts, modulation, outdoor and supply values. Docker/TimescaleDB and MQTT hardware were not available in the build environment, so **end-to-end local database migration, OAuth renewal, Modbus/ESPHome, and NAS deployment must still be tested**. This is a development foundation, not a commissioned control system. The hosted preview is read-only and does not have access to NAS hardware.
@@ -107,19 +107,22 @@ The system map now defaults to conceptual primary/secondary circuits with paired
 
 ## Screens
 
-The design and its reasoning are in `docs/design-reasoning.md` (copied from the master Claude Doc). Screens show labels, values, units and icons only, with no sentences, and colour marks only what is off target or faulted. The rail has five destinations:
+The design and its reasoning are in `docs/design-reasoning.md` (copied from the master Claude Doc; Plan and the house selector have moved on since, as below). Screens show labels, values, units and icons only, with no sentences, and colour marks only what is off target or faulted.
+
+The topbar picks the house. Each house is its own model with its own rooms: today's house, and the renovation as a planned house (`houses` view in `system.json`, each item naming a phase of the house snapshot). A planned house has no live equipment, so it shows Analytics, Plan and Settings only.
 
 | Rail | Answers | Holds |
 | --- | --- | --- |
 | Home (`#home`, default) | Is every room warm? Is the heat on? Is anything wrong? | A status readout (rooms in range, heat source, outside, data age); both floors' plans with each room's temperature against its setpoint; a side panel for the house or the selected room (last 24 hours, call, valve, trend, equipment, heat in Btu/h); a list view |
 | System (`#system`) | What is the equipment doing? | The schematic with the boiler card and circuits; Devices and Events tabs; faults that belong to no room, with a badge on the rail |
+| Analytics (`#analytics`) | What do the models and the learner say? | The 3D model coloured by heat loss or January sun; heat loss by element with the what-if assumptions; sun by facade; the rooms the learner has measured |
 | History (`#history`) | How did it go over days and weeks? | Burner cycles over the configured window; Grafana panels once Grafana is set up |
-| Plan (`#plan`) | Will the house stay warm on a 0 °F day, today or after the renovation? | The temperature each room would hold at the chosen water temperatures; the water temperature strip (what each room needs against the supply you set); radiator sizes, moves and the schedule; the Envelope tab with the 3D heat-loss and sun model |
-| Settings (`#settings`) | Where does the data come from? | Data sources, OAuth, Grafana setup, model export |
+| Plan (`#plan`) | Will each room stay warm on the coldest day? | The temperature each room would hold at 0 °F outside with the configured design supply; the selected room's design load, radiators and sizes, and what it still needs |
+| Settings (`#settings`) | Where does the data come from? | Data sources, OAuth, Grafana setup, the model with its radiators still missing sizes, export |
 
-Old addresses redirect (overview, rooms → Home; topology, equipment, events → System; analytics → History; house → Plan; integrations → Settings). A room selected on Home stays selected on Plan, and the address carries it (`#home/living`, `#plan/renovation/living`). Home's thresholds (comfort band, valve proving time, stale limit, chart windows) are in the `home` view of `system.json`; Plan's are in `[design.view]` of `analytics/config/rooms_plan.toml`; fault thresholds are in the `system` view.
+Old addresses redirect (overview, rooms → Home; topology, equipment, events → System; house → Plan; integrations → Settings). A room selected on Home stays selected on Plan, and the address carries it (`#home/living`, `#plan/living`). Home's thresholds (comfort band, valve proving time, stale limit, chart windows) are in the `home` view of `system.json`; Plan's are in `[design.view]` of `analytics/config/rooms_plan.toml`, and its supply temperatures are `[design] default_supply_f`; fault thresholds are in the `system` view.
 
-Pages that live in their own files register in `VIEWS` (contract at the top of `dist/app.js`): `dist/views/floorplan.js` draws the floor plan both Home and Plan use, and `dist/views/home.js` and `dist/views/plan.js` are the two modes.
+Pages that live in their own files register in `VIEWS` (contract at the top of `dist/app.js`): `dist/views/floorplan.js` draws the floor plan both Home and Plan use, and `dist/views/home.js`, `dist/views/plan.js` and `dist/views/analytics.js` are Home, Plan and Analytics.
 
 Per-room numbers, all computed in the page from the model, the live values and the snapshots (method and sources in `docs/rooms-design-notes.md`):
 

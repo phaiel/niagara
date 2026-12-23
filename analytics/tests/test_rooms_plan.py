@@ -69,8 +69,7 @@ class RoomsPlanTests(unittest.TestCase):
 
     def test_config_rejects_bad_plan_view_settings(self):
         data = self.plan.model_dump()
-        for path, value in ((("view", "held_steps"), 0), (("view", "strip_tick_f"), -10), (("view", "supply_step_f"), 0),
-                            (("view", "held_tolerance_f"), 0), (("view", "short_strong_f"), 0),
+        for path, value in ((("view", "held_steps"), 0), (("view", "held_tolerance_f"), 0), (("view", "short_strong_f"), 0),
                             (("view", "cover_with", "height_in"), "99"), (("view", "cover_with", "type"), "panel"),
                             (("supply_range_f",), (190, 90)), (("default_supply_f", "radiators"), 200)):
             bad = json.loads(json.dumps(data))

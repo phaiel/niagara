@@ -4,6 +4,13 @@ This package was rebuilt from the v0.1 source zip, using the summary of commit `
 It was not produced from that commit itself, so expect differences if you merge it with
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
+## Houses, Analytics back, Plan without the abstractions
+- **Houses**: the topbar selects the house. The renovation is its own planned house, not a toggle on today's; a planned house has no live pages.
+- **Analytics** is a rail destination again: the 3D heat-loss and sun model, heat loss by element with the what-ifs, sun by facade, and the learned rooms, which had dropped out of the redesign.
+- **Plan** is the floor plan for the coldest day and the selected room's panel. Removed: the scenario toggle, supply controls, "Lowest that works", Use, the status counts, the water temperature strip, the radiator schedule and the Envelope tab (now Analytics). Supplies come from config.
+- **Missing radiator sizes** are configuration: listed in Settings › Model, not on Home's or Plan's tiles, strip or panels.
+- **3D model**: the camera pulls back until every facade label is in frame, so a narrower canvas no longer cuts the Front label off. Dead click handlers for the removed Plan controls are gone.
+
 ## Redesign: Home, Plan, System, History, Settings
 Built from `docs/design-reasoning.md`. Screens carry labels, values, units and icons only; colour marks what is off target or faulted.
 - **Rail of five labelled destinations** replaces eight unlabelled icons. Old addresses redirect; Home is the landing page.

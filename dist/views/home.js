@@ -138,9 +138,9 @@ const Home=(()=>{
  function sizeOf(x){const r=x.unit.rating,t=lib()?.emitters.types[r?.type];if(!t)return null;const ref=radiatorRef(r);return t.basis==='edr_table'&&r.count&&r.height_in&&r.sections?r.count+(t.table==='column'?'-column ':'-tube ')+r.height_in+'″ × '+r.sections:ref?.edr?fmt(ref.edr,1)+' ft² EDR':t.label}
  function equipment(st,c){const rd=st.reading,age=rd.state==='stale'?alert('Stale · '+ago(rd.age)):rd.state==='ok'&&st.T!=null?(mode==='demo'?'Now':ago(rd.age)):'No reading';
   let h=row('Thermostat',age)+row('Valve',st.z.valve_id?'<a href="'+systemHref(st.z.valve_id)+'">'+esc(asset(st.z.valve_id)?.name||st.z.valve_id)+'</a>':'–');if(!hHouse()?.phases||!st.r.rects_ft?.length)return h;
-  const ph=installedPhase(),rp=roomRadiant(st.r,ph),rads=rp?[]:radiatorsByRoom(ph).out[st.r.id]||[],noSize='<a href="#plan/'+esc(st.r.id)+'">No size</a>';
+  const ph=installedPhase(),rp=roomRadiant(st.r,ph),rads=rp?[]:radiatorsByRoom(ph).out[st.r.id]||[];
   if(rp)h+=row('Floor',esc(rp.p.label)+' · '+fmt(rectArea(st.r.rects_ft)*rp.p.coverage,0)+' ft²');
-  rads.forEach((x,i)=>{const sz=sizeOf(x);h+=row('Radiator '+(i+1),sz?esc(sz):noSize)});return h}
+  const sized=rads.map((x,i)=>[i,sizeOf(x)]).filter(([,sz])=>sz);if(rads.length&&!sized.length)h+=row('Radiators',fmt(rads.length,0));else sized.forEach(([i,sz])=>{h+=row('Radiator '+(i+1),esc(sz))});return h}
  function heat(st){if(!(hHouse()?.phases&&lib())||!st.r.rects_ft?.length)return '';const d=roomDemand(st.r),sp=d.split,basisIn=sp?.basis==='emitter'?'Meter · by emitter':sp?'Meter · even split':null;
   const basisLoss=d.source==='modelled'?'Modelled':d.source?(d.source==='learned'?'Learned':'Learning')+' · '+d.learned.nights+' nights':null,line=(k,v,b)=>'<div class="hp-row"><span>'+k+'</span><b>'+btu(v)+(v!=null&&b?'<small>'+esc(b)+'</small>':'')+'</b></div>';
   return '<details class="hp-sec hp-heat"><summary><h3>Heat</h3></summary>'+line('In now',d.heatIn,basisIn)+line('Loss now',d.lossNow,basisLoss)+'</details>'}

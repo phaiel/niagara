@@ -150,8 +150,6 @@ class CoverWith(G.Strict):
 
 
 class PlanView(G.Strict):
-    supply_step_f: float
-    strip_tick_f: float
     held_steps: int
     held_tolerance_f: float
     short_strong_f: float
@@ -159,7 +157,7 @@ class PlanView(G.Strict):
 
     @model_validator(mode="after")
     def _positive(self):
-        for k in ("supply_step_f", "strip_tick_f", "held_steps", "held_tolerance_f", "short_strong_f"):
+        for k in ("held_steps", "held_tolerance_f", "short_strong_f"):
             if not getattr(self, k) > 0:
                 raise ValueError(f"design.view.{k} must be positive")
         return self

@@ -3815,6 +3815,25 @@
       "trend_min": 60,
       "eta_min_rate_f_per_h": 0.2,
       "eta_max_h": 8
+    },
+    {
+      "id": "houses",
+      "kind": "houses",
+      "label": "Houses",
+      "items": [
+        {
+          "id": "niagara",
+          "name": "2166 Niagara",
+          "phase": "current",
+          "live": true
+        },
+        {
+          "id": "niagara-renovation",
+          "name": "2166 Niagara · renovation",
+          "phase": "renovated",
+          "live": false
+        }
+      ]
     }
   ],
   "source_panels": [
