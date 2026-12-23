@@ -107,7 +107,7 @@ The system map now defaults to conceptual primary/secondary circuits with paired
 
 ## Screens
 
-The design and its reasoning are in `docs/design-reasoning.md` (copied from the master Claude Doc; Plan and the house selector have moved on since, as below). Screens show labels, values, units and icons only, with no sentences, and colour marks only what is off target or faulted.
+The design and its reasoning are in `docs/design-reasoning.md` (copied from the master Claude Doc). Screens show labels, values, units and icons only, with no sentences, and colour marks only what is off target or faulted.
 
 The topbar picks the house. Each house is its own model with its own rooms: today's house, and the renovation as a planned house (`houses` view in `system.json`, each item naming a phase of the house snapshot). A planned house has no live equipment, so it shows Analytics, Plan and Settings only.
 

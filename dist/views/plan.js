@@ -16,7 +16,7 @@ const planBtu=v=>v==null?'–':fmt(Math.round(v/10)*10,0);
 const planNeedText=n=>n==null?'–':n===Infinity?'> '+fmt(planRange()[1],0)+'°':n+'°';
 
 // ---- the numbers ----
-// Output of a room's emitters, Btu/h, at the chosen supply (the check's mean water) with the room at roomF.
+// Output of a room's emitters, Btu/h, at the design supply (the check's mean water) with the room at roomF.
 function planEmit(c,roomF){if(c.radiant)return radiantFlux(c.radiant.p,c.mean,roomF)*c.area*c.radiant.p.coverage;
  return c.rads.reduce((a,x)=>a+(radiatorOutput(x.unit.rating,c.mean,roomF)||0),0)}
 // The temperature a room holds at the design outdoor temperature: where its emitters' output meets its loss,
@@ -32,7 +32,7 @@ function planRoom(c){const Tin=hEnv().design.indoor_f,held=planHeld(c),state=c.s
 function planModel(phase=planPhase()){const ck=phaseChecks(phase),rooms=ck.checks.map(planRoom),heated=rooms.filter(r=>r.state!=='unheated'),by=s=>heated.filter(r=>r.state===s);
  return {phase,rooms,spare:ck.spare,heated,counts:{holds:by('holds'),short:by('short'),none:by('none'),unrated:by('unrated')},need:circuitNeeds(ck.checks)}}
 // Supplies move in config steps within the config range; Use rounds the lowest that works up to the next step.
-// What it takes to cover a room at the chosen supply: the EDR still missing and one section size from config.
+// What it takes to cover a room at the design supply: the EDR still missing and one section size from config.
 function planCover(r){const c=r.c;if(!['short','none'].includes(r.state)||c.need==null)return null;const E=lib().emitters,V=planView().cover_with,t=E.types[V.type],Tin=hEnv().design.indoor_f;
  const mean=meanOf(supplies().radiators,false),perEdr=E.edr_btuh_per_ft2*Math.max(0,(mean-Tin)/(E.edr_mean_water_f-E.edr_room_f))**t.exponent,missing=c.need-(c.have||0);
  if(!(perEdr>0))return null;const edr=missing/perEdr,per=E.edr_per_section[t.table][V.count][V.height_in];
@@ -86,8 +86,7 @@ function planMoveHere(r,M){const others=M.rooms.filter(o=>o.id!==r.id).flatMap(o
  const moves=Object.keys(renoMoves).length;
  return '<section class="plan-sec"><h3>Move a radiator here <small class="plan-whatif">What-if</small></h3>'+(others.length?'<label class="house-field"><select data-plan-move-here="'+esc(r.id)+'" aria-label="Move a radiator here"><option value="">Radiator</option>'+others.map(o=>'<option value="'+esc(o.x.key)+'">'+esc(o.label)+'</option>').join('')+'</select></label>':'<div class="plan-empty">None</div>')+
   (moves?'<div class="plan-actions"><button class="btn" data-action="house-moves-reset">Reset moves <small>'+moves+'</small></button></div>':'')+'</section>'}
-// Nothing selected: the house. The bar already carries each circuit's lowest that works, so the panel keeps only the
-// renovation's spare radiators and the What-if moves.
+// Nothing selected: the house. A planned house adds its spare radiators and the What-if moves.
 function planHousePanel(M){const reno=M.phase!==installedPhase(),moves=Object.keys(renoMoves).length;
  const spare=reno&&M.spare.length?'<section class="plan-sec"><h3>Spare <small class="plan-whatif">What-if</small></h3>'+M.spare.map(x=>'<label class="house-field"><span>'+esc(zone(x.zone.id)?.name||x.zone.id)+' · '+(x.index+1)+'</span><select data-move="'+esc(x.key)+'"><option value="">Not used</option>'+phaseRooms(M.phase).filter(r=>r.heated!==false).map(r=>'<option value="'+esc(r.id)+'">'+esc(roomName(r))+'</option>').join('')+'</select></label>').join('')+'</section>':'';
  const reset=reno&&moves?'<section class="plan-sec"><div class="plan-actions"><button class="btn" data-action="house-moves-reset">Reset moves <small>'+moves+'</small></button></div></section>':'';
