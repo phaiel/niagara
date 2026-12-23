@@ -71,7 +71,7 @@ class HouseSnapshotTests(unittest.TestCase):
         tolerance, one_strip_ft2 = 0.04, 8.0
         for phase, p in house["phases"].items():
             strips = {}
-            for floor, side, plane, u, key, area, boundary in p["wall_strips"]:
+            for floor, side, plane, u, key, area, boundary, _room in p["wall_strips"]:
                 self.assertIn(floor, (1, 2))
                 self.assertEqual(side, key.split(":")[1])
                 strips[key, boundary] = strips.get((key, boundary), 0.0) + area

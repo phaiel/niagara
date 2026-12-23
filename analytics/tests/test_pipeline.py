@@ -20,10 +20,10 @@ def frame():
 class HouseTests(unittest.TestCase):
     def test_house_from_system_json(self):
         h = HS.load(CFG)
-        self.assertEqual(len(h.rooms), 8)
+        self.assertEqual(len(h.rooms), 7)
         self.assertEqual([g.id for g in HS.groups(h, CFG)], ["radman", "ufman"])
         boiler = config.with_values(CFG, {"sensors.heat": "boiler_meter"})
-        self.assertEqual([len(g.rooms) for g in HS.groups(h, boiler)], [8])
+        self.assertEqual([len(g.rooms) for g in HS.groups(h, boiler)], [7])
 
     def test_missing_signal_is_named(self):
         h = HS.load(CFG); g = HS.groups(h, CFG)[0]

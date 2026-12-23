@@ -55,10 +55,10 @@ const json = (body, headers = {}) => new Response(JSON.stringify(body), {headers
   assert.equal((root.innerHTML.match(/class="map-edge-hit"/g) || []).length, run('model.connections.length'), 'every connection still has a drawn route');
   assert.ok(!root.innerHTML.includes('Not wired'), 'fully recorded branches carry no warning');
   // A branch whose valve-to-emitter pipe is not recorded is reported, not invented.
-  run(`model.connections=model.connections.filter(c=>c.id!=='valve_dining.out>emit_dining.in');render()`);
-  const dining = JSON.parse(run(`JSON.stringify(traceBranch('radman',zone('dining')))`));
-  assert.equal(dining.complete, false);
-  assert.ok(dining.missing.some(m => /outlet/.test(m)));
+  run(`model.connections=model.connections.filter(c=>c.id!=='valve_bed1.out>emit_bed1.in');render()`);
+  const branch = JSON.parse(run(`JSON.stringify(traceBranch('radman',zone('bed1')))`));
+  assert.equal(branch.complete, false);
+  assert.ok(branch.missing.some(m => /outlet/.test(m)));
   assert.ok(root.innerHTML.includes('Not wired'), 'incomplete branches are labelled on the map');
   // Removing the supply takeoff leaves the branch unwired.
   run(`model.connections=model.connections.filter(c=>c.from_port!=='radman.tap_7')`);

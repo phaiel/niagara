@@ -8,6 +8,7 @@ Each rule here has a check. `python scripts/check.py` runs them all, and a chang
 | --- | --- | --- |
 | The house: assets, ports, zones, signals, views | `local/config/system.json` | `dist/system.json`, `mqtt-bindings.json` |
 | API and model rules: fields, limits, media, name mapping, allowed references | `local/config/api-contract.json` | `local/contract.py`, the worker, `dist/lib/contract.js`, OpenAPI |
+| Rooms, doorways, stairs and heat-map settings | `analytics/config/rooms_plan.toml` | `dist/analytics/house.json` (`python -m eval.build_app_snapshots` in `analytics/`) |
 | Behaviour both engines share | `tests/contract-vectors.json` | the Python, worker, SQLite and TimescaleDB tests |
 
 Run `python scripts/sync.py` after changing a source. Never edit a generated file; `sync.py --check` fails when one has drifted.
@@ -35,6 +36,8 @@ They differ on purpose in one place: only the hosted worker reports a source as 
 
 - **Markup:** every value joined into markup goes through `esc()`. `lint-html` follows values through variables and functions; `--fix` adds the call. Functions that return markup may be passed around; build attributes where the tag is written.
 - **Snapshots:** a view lists what it needs in `snapshots` and calls `needHouse()`. Only `dist/lib/snapshots.js` fetches them.
+- **Layers:** what the model says about a room is a row of `LAYERS` in `dist/views/layers.js`. A new result is a new row, not a new page.
+- **Heat:** `dist/lib/heatflow.js` solves the grid and knows nothing of the app; `dist/lib/roomheat.js` gives it the house. Rooms must cover each floor with no gap; the config loader checks.
 - **Dead code:** `lint-dead` fails on a top-level name nothing uses, and on a name nothing declares. A helper only tests need belongs in `scripts/ui-harness.mjs`.
 - **On screen:** labels, values, units and icons. Missing configuration is listed in Settings, not on Home or Plan.
 

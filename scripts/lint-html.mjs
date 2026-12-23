@@ -259,7 +259,7 @@ function unsafeCall(node, seen) {
   let owner = callee;
   while (owner.type === 'MemberExpression') owner = owner.object;
   if (owner.name === 'CSS') return []; // a selector, not markup
-  if (RENDERERS.has(owner.name) || /^render[A-Z]/.test(callee.name)) return [];
+  if (RENDERERS.has(owner.name) || /^render[A-Z]/.test(callee.name ?? callee.property?.name)) return [];
   if (callee.type === 'Identifier') {
     if (SAFE_CALLS.has(callee.name)) return [];
     if (callee.name === 'String') return node.arguments.flatMap(a => unsafe(a, seen));

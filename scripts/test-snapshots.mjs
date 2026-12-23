@@ -53,9 +53,9 @@ await load('demo', {missing: ['envelope']});
 assert.ok(show('plan').includes('House model unavailable'), 'Plan waits for the envelope it needs');
 await load('demo', {missing: ['solar']});
 assert.ok(
-  show('plan').includes('plan-stage') && show('analytics').includes('an-stage'),
+  show('plan').includes('plan-stage') && show('plan').includes('fp-field'),
   'Plan and Analytics draw without the sun',
 );
 await load('demo', {missing: ['house', 'envelope', 'solar', 'rooms']});
-for (const page of ['home', 'plan', 'analytics', 'system']) assert.ok(show(page).includes('page-' + page), page);
+for (const page of ['home', 'plan', 'system']) assert.ok(show(page).includes('page-' + page), page);
 console.log('PASS: snapshots fall back to the bundle, stay honest about simulation and load independently');

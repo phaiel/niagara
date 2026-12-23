@@ -4,6 +4,17 @@ This package was rebuilt from the v0.1 source zip, using the summary of commit `
 It was not produced from that commit itself, so expect differences if you merge it with
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
+## Plan with layers, and the heat map
+- **Analytics is part of Plan.** One plan, one layer at a time: Temperature, Heat loss, Heat supply, Sun; now or on the coldest day. Heat loss and Sun also open in 3D. `#analytics` redirects.
+- **Heat map.** `dist/lib/heatflow.js` solves the steady heat flow between emitters, rooms, walls, windows and floors on a 6-inch grid. Every room's heat in equals its heat out. What a published learned room measured replaces the drawing's figure.
+- **A room's load includes the halls, closets and stairs it keeps warm**, so the coldest-day check asks more of the emitters than before.
+- **Every interior square foot belongs to a room**: halls, stairs, closets and the back entry are on the plan, and the config loader rejects a gap. A space without a sensor shows color, not a number.
+- **Sensors have places.** Put a thermostat or a new sensor on the plan, and its reading holds at that spot in the calculation.
+- **The living room, dining room and kitchen are one zone** with one thermostat and three radiators. The `dining` zone, its thermostat, valve, emitter, ports and signals are gone from `system.json`.
+- **Real emitters**: Burnham Baseray 9A, 10 ft (east wall, under the window); Hudson Reed Regent, 1355 W at ΔT50 (north wall, east corner). The Warmboard-S covers 92 ft² as laid out on the owner's plan, and the first-floor stairs are where that plan has them.
+- Baseboard ratings drop the 15% "heating effect" that I=B=R figures include.
+- Walls are lighter, windows and doors close the wall at any height, and the dashed frames are gone.
+
 ## Sidebar
 - The icon rail and the top bar are one sidebar: the house at the top, pages as rows of icon and label, the data source and refresh at the bottom. Pages gain the 48 px the top bar took.
 - Pages are grouped in `NAV_GROUPS`: live (Home, System, History), design (Plan, Analytics), Settings. A planned house drops the live group.

@@ -35,6 +35,7 @@ WALL_PLANE_TOLERANCE_M = 0.05
 HORIZONTAL = 0.7                     # |normal·up| above this is a floor, ceiling or wall top, not a wall face
 GLASS_DEPTH_M = 0.3                  # glass and door leaves sit within this of their schedule rectangle
 CORNERS = 3                          # vertices per triangle, and coordinates per vertex
+STRIP_MID_FT = 0.5                   # the middle of a one-foot strip
 PLANES_PER_FT = 2                    # wall planes are snapped to the nearest half foot
 GROUPS = {"brick_walls": "Brick walls", "wood_walls": "Wood walls", "windows_doors": "Windows and doors",
           "sunroom": "Sunroom", "basement_walls": "Basement walls", "basement_floor": "Basement floor"}
@@ -169,6 +170,13 @@ def sun_paths(hm: G.HouseModel) -> list[dict]:
     return out
 
 
+def _wall_position(o) -> tuple[float, float]:
+    """An opening's wall plane and the middle of the opening along it, in the opening schedule's feet."""
+    across = o.side in ("front", "back")
+    plane, start = (-o.origin[2], o.origin[0]) if across else (o.origin[0], -o.origin[2])
+    return plane / G.M_PER_FT, (start + o.width_m / 2) / G.M_PER_FT
+
+
 def house_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH, plan_path=RP.DEFAULT_PATH) -> dict:
     bearings = G.facade_azimuths(hm)
     plan = RP.load(plan_path)
@@ -178,20 +186,25 @@ def house_snapshot(hm: G.HouseModel, config_path=G.DEFAULT_PATH, plan_path=RP.DE
         x0, z0 = b.roof["centre_xz"]
         width, length = b.roof["shell_m"]
         meshes = display_meshes(hm, phase, config_path)
+        drawing = RP.plan_drawing(hm, plan, phase, config_path)
+        here = [r for r in plan.room if r.phase == phase]
+        middle = lambda o: o.sill_ft + o.height_m / G.M_PER_FT / 2
+        level_of = lambda o: 0 if middle(o) < b.first_floor_ft else 1 if middle(o) < b.second_floor_ft else 2
         phases[phase] = dict(
             meshes=meshes,
             openings=[dict(name=o.name, side=o.side, kind=o.kind, boundary=o.boundary, area_ft2=_r(o.area_ft2), sill_ft=_r(o.sill_ft),
-                           plane_ft=_r((-o.origin[2] if o.side in ("front", "back") else o.origin[0]) / G.M_PER_FT),
-                           u_mid_ft=_r(((o.origin[0] if o.side in ("front", "back") else -o.origin[2]) + o.width_m / 2 * (1 if o.side in ("front", "back") else 1)) / G.M_PER_FT),
-                           origin=[_r(v) for v in o.origin], along=list(o.along), width_m=_r(o.width_m), height_m=_r(o.height_m))
+                           plane_ft=_r(_wall_position(o)[0]), u_mid_ft=_r(_wall_position(o)[1]), room=RP.owner(here, level_of(o), o.side, *_wall_position(o)),
+                           level=level_of(o), origin=[_r(v) for v in o.origin], along=list(o.along), width_m=_r(o.width_m), height_m=_r(o.height_m))
                       for o in b.openings],
             basement=dict(footprint_m=[[_r(x0 - width / 2), _r(z0 - length / 2)], [_r(x0 + width / 2), _r(z0 + length / 2)]],
                           first_floor_m=_r(b.first_floor_ft * G.M_PER_FT)),
             floors=[dict(level=level, floor_ft=_r(h), cut_ft=_r(h + hm.display.plan_cut_above_floor_ft))
                     for level, h in ((1, b.first_floor_ft), (2, b.second_floor_ft))],
-            wall_strips=wall_strips(hm, phase, meshes, config_path),
+            wall_strips=[[level, side, plane, u, *rest, RP.owner(here, level, side, plane, u + STRIP_MID_FT)]
+                         for level, side, plane, u, *rest in wall_strips(hm, phase, meshes, config_path)],
             heated_sunroom=hm.sunroom.heated[phase],
-            plan=RP.plan_drawing(hm, plan, phase, config_path),
+            plan=drawing,
+            heat_grid=RP.heat_grid(plan, phase, drawing, b.openings),
             rooms=RP.rooms_for(plan, phase))
     b = G.building(hm, hm.phase.installed, config_path)
     around = G.surroundings_mesh(hm, b, config_path)

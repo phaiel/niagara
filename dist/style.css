@@ -1190,8 +1190,7 @@ button.row:hover {
   cursor: grabbing;
 }
 .map-zoom,
-.house-views,
-.an-bar {
+.house-views {
   position: absolute;
   display: flex;
   align-items: center;

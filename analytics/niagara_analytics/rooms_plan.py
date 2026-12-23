@@ -26,6 +26,15 @@ GLASS_NODE = "Window and door glazing"
 PARTITION_NODE = "Interior partitions"
 LEVELS = (1, 2)
 MIN_HULL_POINTS = 3                  # an outline needs three points
+COVER_TOLERANCE_FT2 = 0.5            # rooms may miss or share this much of a floor
+GAP_FT = 1.0                         # two rooms closer than twice this have a gap between them, not an outdoor space
+CORNER_FT = 1.0                      # a strip on a wall's corner belongs to the room within this distance
+EDGE_WALL_FT = 0.6                   # a wall this close to its room's outline is the outline, not a wall inside the room
+CROSSING_CELLS = 1.0                 # look this many cells either side of a boundary between two rooms for its wall
+WALL_REACH_FT = 2.5                  # an outer wall further than this from a room's edge has no room behind it
+THIN_WALL_FT = 0.4                   # thickness of the walls the drawings give as single lines
+OPEN, PARTITION, OUTER = "0", "1", "2"   # what stands between two cells of the heat grid
+NO_ROOM = "."                        # a grid cell outside every room
 BAND_REACH_FT = 1000.0               # wider than the house, so a band clips only in depth
 
 
@@ -45,14 +54,34 @@ class Polyline(G.Strict):
         return self
 
 
+class Stair(G.Strict):
+    level: int
+    rect_ft: tuple[float, float, float, float]
+
+
+class Door(G.Strict):
+    """A doorway the drawings leave out of a wall they give as a single line."""
+    level: int
+    line_ft: tuple[float, float, float, float]
+
+
 class PlanConfig(G.Strict):
     source: str
     cut_above_floor_ft: float
     fixtures_above_floor_ft: float
     stairs: list[str]
     fixtures: list[str]
+    stair_tread_ft: float
+    stair: list[Stair]
     retained: list[Retained]
     removed_walls: list[Polyline]
+    removed_doors: list[Door]
+
+
+class Area(G.Strict):
+    """A named part of an open room, for its label on the plan."""
+    name: str
+    at_ft: tuple[float, float]
 
 
 class Room(G.Strict):
@@ -65,6 +94,8 @@ class Room(G.Strict):
     emitters: Literal["zone"] | None = None
     radiant: str | None = None
     heated: bool = True
+    stairs: bool = False
+    areas: list[Area] = []
     note: str | None = None
 
     @model_validator(mode="after")
@@ -110,6 +141,7 @@ class RatingPoints(G.Strict):
     dt50_room_f: float
     per_ft_mean_water_f: float
     per_ft_room_f: float
+    per_ft_heating_effect: float
     watts_to_btuh: float
 
 
@@ -152,12 +184,11 @@ class CoverWith(G.Strict):
 class PlanView(G.Strict):
     held_steps: int
     held_tolerance_f: float
-    short_strong_f: float
     cover_with: CoverWith
 
     @model_validator(mode="after")
     def _positive(self):
-        for k in ("held_steps", "held_tolerance_f", "short_strong_f"):
+        for k in ("held_steps", "held_tolerance_f"):
             if not getattr(self, k) > 0:
                 raise ValueError(f"design.view.{k} must be positive")
         return self
@@ -179,12 +210,30 @@ class Design(G.Strict):
         return self
 
 
+class HeatMap(G.Strict):
+    cell_ft: float
+    mixing_btuh_per_f: float
+    doorway_btuh_per_ft_f: float
+    partition_u: float
+    floor_u: float
+    stairs_btuh_per_ft2_f: float
+    spread_share: float
+    span_f: float
+
+    @model_validator(mode="after")
+    def _positive(self):
+        if min(self.model_dump().values()) <= 0 or self.spread_share > 1:
+            raise ValueError("every [heat_map] setting is positive, and spread_share is at most 1")
+        return self
+
+
 class RoomsPlan(G.Strict):
     plan: PlanConfig
     room: list[Room]
     loads: Loads
     emitters: Emitters
     design: Design
+    heat_map: HeatMap
 
     @model_validator(mode="after")
     def _cover_with(self):
@@ -205,9 +254,99 @@ class RoomsPlan(G.Strict):
                 raise ValueError(f"room {r.id}: radiant product {r.radiant!r} is not in [emitters.radiant]")
         return self
 
+    @model_validator(mode="after")
+    def _cover(self):
+        """The rooms of a floor meet without gaps or overlaps, so every interior square foot has a temperature."""
+        from shapely.ops import unary_union
+        for phase, level in sorted({(r.phase, r.level) for r in self.room}):
+            shapes = [outline(r) for r in self.room if (r.phase, r.level) == (phase, level)]
+            whole = unary_union(shapes)
+            overlap = sum(p.area for p in shapes) - whole.area
+            if overlap > COVER_TOLERANCE_FT2:
+                raise ValueError(f"{phase}, level {level}: rooms overlap by {overlap:.1f} ft²")
+            closed = whole.buffer(GAP_FT, join_style="mitre").buffer(-GAP_FT, join_style="mitre")
+            if closed.area - whole.area > COVER_TOLERANCE_FT2 or whole.geom_type != "Polygon" or whole.interiors:
+                raise ValueError(f"{phase}, level {level}: {closed.area - whole.area:.1f} ft² between rooms belongs to no room")
+        return self
+
 
 def load(path: str | pathlib.Path = DEFAULT_PATH) -> RoomsPlan:
     return RoomsPlan.model_validate(tomllib.loads(pathlib.Path(path).read_text()))
+
+
+# ------------------------------------------------------------------------------------------------- rooms
+def outline(room: Room):
+    from shapely.geometry import box
+    from shapely.ops import unary_union
+    return unary_union([box(*r) for r in room.rects_ft])
+
+
+def owner(rooms: list[Room], level: int, side: str, plane_ft: float, u_ft: float) -> str | None:
+    """The room behind a point on an outer wall: of the rooms that reach that far along the wall, the one whose edge
+    on that side lies nearest. None for a wall with no room behind it, such as a gable end over the eaves."""
+    across = side in ("front", "back")
+    best = None
+    for r in rooms:
+        for x0, d0, x1, d1 in (r.rects_ft if r.level == level else ()):
+            lo, hi = (x0, x1) if across else (d0, d1)
+            if not lo - CORNER_FT <= u_ft <= hi + CORNER_FT:
+                continue
+            beside = max(lo - u_ft, u_ft - hi, 0.0)
+            away = abs(plane_ft - {"front": d0, "back": d1, "left": x0, "right": x1}[side])
+            if away <= WALL_REACH_FT and (best is None or beside + away < best[0]):
+                best = (beside + away, r.id)
+    return best and best[1]
+
+
+def heat_grid(plan: RoomsPlan, phase: str, drawing: dict, openings: list) -> dict:
+    """The cells the heat map is solved on. Per level: rows from the street back, one character per cell naming its
+    room by position in `rooms`, and for each cell whether a wall stands before the next cell to the right and the next
+    one back: OPEN, PARTITION, or OUTER for an outer wall and the windows and doors in it."""
+    from shapely.geometry import LineString, Polygon, Point
+    from shapely.ops import unary_union
+    from shapely.prepared import prep
+    rooms = [r for r in plan.room if r.phase == phase]
+    cell = plan.heat_map.cell_ft
+    x0, d0, x1, d1 = unary_union([outline(r) for r in rooms]).bounds
+    nx, nd = int(np.ceil((x1 - x0) / cell)), int(np.ceil((d1 - d0) / cell))
+    marks = "0123456789abcdefghijklmnopqrstuvwxyz"
+    rings = lambda polys: [Polygon(_pairs(p[0]), [_pairs(h) for h in p[1:]]) for p in polys]
+    levels = {}
+    for level, plate in drawing.items():
+        holes = [LineString([_plan_point(o, 0.0), _plan_point(o, o.width_m)]).buffer(THIN_WALL_FT)
+                 for o in openings if o.kind != "passage" and plate["floor_ft"] <= o.sill_ft + o.height_m / G.M_PER_FT / 2]
+        inner = unary_union(rings(plate["partitions"]) + [LineString(_pairs(w)).buffer(THIN_WALL_FT / 2) for w in plate["drawn_walls"]])
+        outer = unary_union(rings(plate["walls"]) + holes)
+        here = {marks[i]: outline(r) for i, r in enumerate(rooms) if str(r.level) == level}
+        within = {m: prep(inner.intersection(shape.buffer(-EDGE_WALL_FT))) for m, shape in here.items()}
+        shapes, inner, outer = {m: prep(shape) for m, shape in here.items()}, prep(inner), prep(outer)
+        room_at = [[next((m for m, shape in shapes.items() if shape.contains(Point(x0 + (i + 0.5) * cell, d0 + (j + 0.5) * cell))), NO_ROOM)
+                    for i in range(nx)] for j in range(nd)]
+
+        def wall(i, j, di, dj):
+            """What stands between a cell and the next one along (di, dj)."""
+            if i + di >= nx or j + dj >= nd or NO_ROOM in (room_at[j][i], room_at[j + dj][i + di]):
+                return OUTER
+            a, b = room_at[j][i], room_at[j + dj][i + di]
+            x, d, reach = x0 + (i + 0.5 + di / 2) * cell, d0 + (j + 0.5 + dj / 2) * cell, cell * (0.5 if a == b else CROSSING_CELLS)
+            line = LineString([(x - di * reach, d - dj * reach), (x + di * reach, d + dj * reach)])
+            if a == b:
+                return PARTITION if within[a].intersects(line) else OPEN
+            return OUTER if outer.intersects(line) else PARTITION if inner.intersects(line) else OPEN
+
+        levels[level] = dict(rooms=["".join(row) for row in room_at],
+                             right=["".join(wall(i, j, 1, 0) for i in range(nx)) for j in range(nd)],
+                             back=["".join(wall(i, j, 0, 1) for i in range(nx)) for j in range(nd)])
+    return dict(x0_ft=round(x0, PLAN_DECIMALS), d0_ft=round(d0, PLAN_DECIMALS), cell_ft=cell, levels=levels)
+
+
+def _pairs(flat):
+    return list(zip(flat[::2], flat[1::2]))
+
+
+def _plan_point(o, along_m: float) -> tuple[float, float]:
+    p = np.array(o.origin) + np.array(o.along) * along_m
+    return float(p[0] / G.M_PER_FT), float(-p[2] / G.M_PER_FT)
 
 
 # ----------------------------------------------------------------------------------------------- drawing
@@ -254,6 +393,25 @@ def _rings(geom) -> list[list[list[float]]]:
     return [[_flat(p.exterior.coords)] + [_flat(i.coords) for i in p.interiors] for p in polys if p.area > MIN_AREA_FT2]
 
 
+def _cut_doors(walls, doors) -> list[list[float]]:
+    from shapely.geometry import LineString
+    from shapely.ops import unary_union
+    gaps = unary_union([LineString([d[:2], d[2:]]).buffer(THIN_WALL_FT, cap_style="flat") for d in doors])
+    left = [LineString(w).difference(gaps) for w in walls]
+    return [_flat(line.coords) for g in left for line in getattr(g, "geoms", [g])]
+
+
+def _flight(rect) -> list[list[float]]:
+    x0, d0, x1, d1 = rect
+    return [[x0, d0, x1, d0, x1, d1, x0, d1, x0, d0]]
+
+
+def _treads(rect, tread_ft: float) -> list[list[float]]:
+    """Tread lines across a flight that climbs along x."""
+    x0, d0, x1, d1 = rect
+    return [_flat([(x, d0), (x, d1)]) for x in np.arange(x1 - tread_ft, x0, -tread_ft)]
+
+
 def _in_band(geom, band):
     from shapely.geometry import box
     return None if geom is None else geom.intersection(box(-BAND_REACH_FT, band[0], BAND_REACH_FT, band[1]))
@@ -293,7 +451,8 @@ def plan_drawing(hm: G.HouseModel, plan: RoomsPlan, phase: str, config_path=G.DE
                           for m in inside.node_meshes(name)]
         stair_meshes = [m for name in plan.plan.stairs for m in inside.node_meshes(name)]
         fixtures = _section_lines(fixture_meshes, low)
-        stairs = _hull(stair_meshes, floor - (floor - below) / 2 if below is not None else floor, cut)
+        drawn = [s.rect_ft for s in plan.plan.stair if s.level == level]
+        stairs = None if drawn else _hull(stair_meshes, floor - (floor - below) / 2 if below is not None else floor, cut)
         removed = []
         if not own_interior:
             bands = [r.d_ft for r in plan.plan.retained if r.level == level]
@@ -301,18 +460,22 @@ def plan_drawing(hm: G.HouseModel, plan: RoomsPlan, phase: str, config_path=G.DE
             keep = lambda g: unary_union([_in_band(g, band) for band in bands]) if g is not None and bands else None
             partitions = keep(partitions)
             fixtures = [f for f in fixtures if any(band[0] <= v <= band[1] for band in bands for v in f[1::2])]
-            removed = [_flat(w.points) for w in plan.plan.removed_walls if w.level == level]
+            removed = _cut_doors([w.points for w in plan.plan.removed_walls if w.level == level],
+                                 [d.line_ft for d in plan.plan.removed_doors if d.level == level])
         out[str(level)] = dict(floor_ft=round(floor, PLAN_DECIMALS), cut_ft=round(cut, PLAN_DECIMALS),
-                               walls=_rings(walls), partitions=_rings(partitions), stairs=_rings(stairs),
+                               walls=_rings(walls), partitions=_rings(partitions), stairs=_rings(stairs) + [_flight(r) for r in drawn],
+                               treads=[t for r in drawn for t in _treads(r, plan.plan.stair_tread_ft)],
                                glass=_section_lines(glass_meshes, cut), fixtures=fixtures, drawn_walls=removed)
     return out
 
 
 def rooms_for(plan: RoomsPlan, phase: str) -> list[dict]:
-    return [r.model_dump(exclude_none=True) for r in plan.room if r.phase == phase]
+    """Each room with its outline as one ring, so a room made of several rectangles draws without seams."""
+    return [r.model_dump(exclude_none=True, exclude_defaults=False) | dict(outline_ft=_flat(outline(r).exterior.coords))
+            for r in plan.room if r.phase == phase]
 
 
 def library(plan: RoomsPlan) -> dict:
     """What the page needs to rate emitters and size room loads, passed through unchanged."""
     return dict(source=plan.plan.source, loads=plan.loads.model_dump(), emitters=plan.emitters.model_dump(),
-                design=plan.design.model_dump())
+                design=plan.design.model_dump(), heat_map=plan.heat_map.model_dump())

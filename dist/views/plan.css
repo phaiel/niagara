@@ -1,10 +1,6 @@
-/* Plan, and the panel sections Analytics shares with it. A room colder than wanted is blue; dashed is hypothetical. */
+/* Plan. A room colder than wanted is blue; dashed is hypothetical. */
 .plan-mode {
   --plan-short: var(--cool-strong);
-  --plan-noheat: var(--cool-strong);
-  --plan-part-1: var(--wall);
-  --plan-part-2: var(--radiator);
-  --plan-part-3: var(--hair-strong);
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--panel);
   gap: var(--s2);
@@ -23,8 +19,7 @@
   min-height: 0;
 }
 .plan-stage,
-.plan-panel,
-.an-stage {
+.plan-panel {
   background: var(--paper);
   border: 1px solid var(--hair);
   border-radius: var(--r-lg);
@@ -77,6 +72,109 @@
   flex-direction: column;
   box-shadow: var(--shadow-2);
   white-space: nowrap;
+}
+/* The layer's scale, under the plan */
+.plan-end {
+  margin-left: auto;
+}
+.plan-outside {
+  color: var(--text-2);
+}
+.plan-scale {
+  position: absolute;
+  left: var(--s4);
+  bottom: var(--s3);
+  width: 180px;
+  font-size: var(--t-xs);
+  color: var(--text-2);
+}
+.plan-scale > i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.plan-scale > div {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+}
+
+/* Where a room's heat comes from and goes */
+.plan-flow-head,
+.plan-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px 52px;
+  gap: 10px;
+  align-items: center;
+  min-height: 24px;
+}
+.plan-flow-head {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 28px;
+}
+.plan-flow-head b {
+  font-weight: var(--w-strong);
+}
+.plan-flow span {
+  color: var(--text-2);
+}
+.plan-flow i {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--radiator);
+}
+.plan-flow.heat i {
+  background: var(--heat);
+}
+.plan-flow b {
+  text-align: right;
+  font-weight: var(--w-medium);
+}
+
+/* A space with no sensor: its color on the heat map, in place of a number. */
+.swatch.heat {
+  width: 24px;
+  height: 12px;
+  margin: 0;
+  box-shadow: inset 0 0 0 1px var(--hair-strong);
+}
+
+/* Sensors */
+.plan-sensor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 28px;
+  gap: var(--s2);
+  align-items: center;
+  min-height: 40px;
+}
+.plan-sensor > div {
+  display: flex;
+  flex-direction: column;
+}
+.plan-sensor small {
+  font-size: var(--t-sm);
+  color: var(--text-2);
+}
+.plan-sensor b {
+  font-weight: var(--w-medium);
+}
+.plan-sensor input {
+  width: 72px;
+  height: var(--control-h);
+  padding: 0 var(--s2);
+  text-align: right;
+  background: var(--fill);
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+}
+.plan-sensor .icon-btn.active {
+  background: var(--accent);
+  color: var(--on-dark);
+}
+.plan-stage.placing svg.fp,
+.plan-stage.placing .fp-room {
+  cursor: crosshair;
 }
 .plan-hover[hidden] {
   display: none;
@@ -181,55 +279,9 @@
   font-weight: var(--w-strong);
   letter-spacing: -0.02em;
 }
-.plan-load small,
-.plan-load-ua {
+.plan-load small {
   color: var(--text-2);
   font-size: var(--t-sm);
-}
-.plan-basis {
-  margin-left: auto;
-  font-size: var(--t-sm);
-  color: var(--text-2);
-  background: var(--fill);
-  padding: 1px var(--s2);
-  border-radius: var(--r-full);
-}
-.plan-stack {
-  display: flex;
-  height: 8px;
-  gap: 2px;
-  margin: var(--s2) 0 var(--s1);
-  border-radius: 3px;
-  overflow: hidden;
-}
-.plan-stack i {
-  display: block;
-  min-width: 2px;
-}
-.plan-stack .walls,
-.swatch.walls {
-  background: var(--plan-part-1);
-}
-.plan-stack .air,
-.swatch.air {
-  background: var(--plan-part-2);
-}
-.plan-stack .ceiling,
-.swatch.ceiling {
-  background: var(--plan-part-3);
-}
-.plan-assume {
-  display: flex;
-  gap: 6px;
-  margin-top: 6px;
-  flex-wrap: wrap;
-}
-.plan-chip {
-  font-size: var(--t-sm);
-  color: var(--accent);
-  background: var(--accent-tint);
-  border-radius: var(--r-full);
-  padding: 2px 10px;
 }
 .plan-emit {
   padding: 6px 0;
@@ -340,21 +392,6 @@
 .plan-group.active i {
   background: var(--accent);
 }
-.plan-ramp {
-  margin-top: var(--s2);
-  font-size: var(--t-xs);
-  color: var(--text-2);
-}
-.plan-ramp > i {
-  display: block;
-  height: 8px;
-  border-radius: 4px;
-}
-.plan-ramp > div {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 3px;
-}
 .sun-row {
   display: grid;
   grid-template-columns: 108px minmax(0, 1fr) 36px;
@@ -415,6 +452,10 @@
   display: inline-block;
 }
 @media (max-width: 1100px) {
+  .plan-bar {
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
   .plan-mode {
     grid-template-columns: minmax(0, 1fr);
     height: auto;

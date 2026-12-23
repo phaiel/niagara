@@ -1,5 +1,5 @@
-/* Analytics: the 3D stage and its floating tools. The panel sections come from plan.css. */
-.an-stage {
+/* The 3D house and its floating tools, and the learned rooms. The panel sections come from plan.css. */
+.plan-solid {
   padding: 0;
 }
 .house-canvas {
@@ -9,13 +9,6 @@
 .house-canvas canvas {
   display: block;
   touch-action: none;
-}
-.an-bar {
-  top: var(--s3);
-  left: var(--s3);
-  border: 0;
-  padding: 0;
-  box-shadow: none;
 }
 .house-views {
   right: var(--s3);
@@ -81,26 +74,26 @@
   font-weight: var(--w-strong);
   line-height: 1;
 }
-.an-room {
+.learned-room {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 36px 60px 84px;
   gap: var(--s2);
   align-items: center;
   min-height: 26px;
 }
-.an-room b {
+.learned-room b {
   text-align: right;
   font-weight: var(--w-medium);
 }
-.an-room small {
+.learned-room small {
   color: var(--text-2);
 }
-.an-room em {
+.learned-room em {
   font-style: normal;
   font-size: var(--t-sm);
   color: var(--text-2);
   text-align: right;
 }
-.an-room em.ok {
+.learned-room em.ok {
   color: var(--ink);
 }

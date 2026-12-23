@@ -11,18 +11,6 @@
   "niagara/living/end_switch": {
     "signal_id": "living.end_switch"
   },
-  "niagara/dining/temperature": {
-    "signal_id": "dining.temperature"
-  },
-  "niagara/dining/setpoint": {
-    "signal_id": "dining.setpoint"
-  },
-  "niagara/dining/call": {
-    "signal_id": "dining.call"
-  },
-  "niagara/dining/end_switch": {
-    "signal_id": "dining.end_switch"
-  },
   "niagara/bed1/temperature": {
     "signal_id": "bed1.temperature"
   },
