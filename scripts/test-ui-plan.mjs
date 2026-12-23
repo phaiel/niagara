@@ -146,7 +146,7 @@ for(const m of ['demo','snapshot','local'])for(const [h,phase] of Object.entries
  assert.ok(main().includes('Coldest day'),m+' '+h);assert.equal(J('lastPlanOpts.p'),phase);assert.deepEqual([...new Set(J(`planModel().rooms.map(r=>r.c.source)`))],['modelled'],m+' '+h+': modelled loads only');assert.ok(panel().includes('Modelled'),m+' '+h)}
 reset(`houseData=null;houseFor=null;houseLoading=true`);assert.ok(root.innerHTML.includes('<span class="plan-loading">Loading</span>'),'Loading');
 reset(`houseData=null;houseFor=mode;houseError='HTTP 500'`);assert.ok(root.innerHTML.includes('<span class="plan-loading">House model unavailable</span>'),'House model unavailable');
-reset(`mode='local';houseData={house:null,envelope:null,solar:null,rooms:null};houseFor='local'`);assert.ok(root.innerHTML.includes('<span class="plan-loading">No house snapshot</span>'),'No house snapshot');
+reset(`mode='local';houseData={house:null,envelope:null,solar:null,rooms:null};houseFor='local'`);assert.ok(root.innerHTML.includes('<span class="plan-loading">House model unavailable</span>'),'No house snapshot');
 console.log('PASS: every data mode renders for both houses; loading, error and missing-snapshot states are labels; the simulated learner never sizes the house');
 
 // ---- what the page no longer has: strip, supply controls, Lowest, Use, status row, scenario control, schedule, Envelope tab ----

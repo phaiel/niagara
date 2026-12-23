@@ -1,0 +1,6 @@
+line-length = 120
+target-version = "py312"
+
+[lint]
+# Real defects only: undefined or unused names, mutable defaults, syntax errors.
+select = ["F", "B006", "E9"]

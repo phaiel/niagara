@@ -1,0 +1,14 @@
+{
+  "name": "niagara-hydronics",
+  "private": true,
+  "type": "module",
+  "description": "Development tools only. The app itself has no build step and no runtime dependencies.",
+  "scripts": {
+    "check": "python3 scripts/check.py",
+    "sync": "python3 scripts/sync.py"
+  },
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "prettier": "3.10.3"
+  }
+}

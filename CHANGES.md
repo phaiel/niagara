@@ -4,6 +4,18 @@ This package was rebuilt from the v0.1 source zip, using the summary of commit `
 It was not produced from that commit itself, so expect differences if you merge it with
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
+## One source for each rule
+The quality audit's findings, fixed at their cause. The conventions and the check behind each one are in `docs/conventions.md`.
+- **One rule set**: `local/model_rules.py` and `worker/rules.js` validate a write, the whole model at start-up and the shipped seed. Their constants moved to `api-contract.json`. A connection can no longer join two ports of one asset, and views, circuits and source panels are checked for missing IDs.
+- **Databases** (NAS migration 005, hosted 0002): a good or estimated reading needs exactly one value, and a duplicate connection is refused. Both engines break ties for the latest reading the same way. Existing empty "good" rows become `invalid`. The unused `model_revision` table is dropped.
+- **Generated files** come from `scripts/sync.py`: `dist/system.json`, `mqtt-bindings.json`, `dist/lib/contract.js` and OpenAPI. `build_model.py` and `profiles.py` are gone; they would have overwritten the current screens.
+- **Escaping**: 227 values joined into markup now go through `esc()`, and `lint-html` keeps it that way. The rendered pages are byte-identical for the shipped model.
+- **Snapshots**: Live mode falls back to the bundled house model, and one missing snapshot no longer blanks the others. Simulated rooms still never appear in Live mode.
+- **Hosted**: a repeated poll timestamp is ignored. Writes and the sign-in callback work behind a proxy with `PUBLIC_ORIGIN`.
+- **Dry runs** return `configuration_simulation` from every path.
+- **Phone**: the header shows the collector status, and its controls fit.
+- **Dead code** removed: the four old House cards, 19 other unused names in the page scripts, and unused queries in the collector.
+
 ## Houses, Analytics back, Plan without the abstractions
 - **Houses**: the topbar selects the house. The renovation is its own planned house, not a toggle on today's; a planned house has no live pages.
 - **Analytics** is a rail destination again: the 3D heat-loss and sun model, heat loss by element with the what-ifs, sun by facade, and the learned rooms, which had dropped out of the redesign.
@@ -46,7 +58,7 @@ Built from `docs/design-reasoning.md`. Screens carry labels, values, units and i
 - **House page** in the app: the 3D model coloured by heat loss per square foot or by January sun, the basement below grade through a cut in the ground, neighbours as ghosted volumes, sun paths for the solstices and equinox, a compass that follows the camera, and view presets. Clicking a surface opens the inspector (area, U, UA, share, and solar for windows); clicking a group in the breakdown highlights it in 3D.
 - **What-if card:** every unknown, including basement insulation, with the resulting total beside each option; Today and After renovation switch phases.
 - **Sun by facade** with the shading losses, and **learned rooms** with intervals and what each needs before publishing. Simulated rooms show only in Simulation mode, labelled; Live mode says nothing has been learned yet.
-- **Data backend:** `niagara_analytics/snapshot.py` builds versioned snapshots (house, envelope, solar, rooms); `python -m niagara_analytics snapshot` writes them to files or to the new `analytics_snapshot` table (migration 004); `GET /api/analytics_snapshots[/{kind}]` serves them from the local server and the hosted worker, in the OpenAPI contract and validated against real responses. The browser computes nothing.
+- **Data backend:** `niagara_analytics/snapshot.py` builds versioned snapshots (house, envelope, solar, rooms); `python -m niagara_analytics snapshot` writes them to files or to the new `analytics_snapshot` table (migration 004); `GET /api/analytics_snapshots[/{kind}]` serves them from the local server and the hosted worker, in the OpenAPI contract and validated against real responses. The snapshots carry the heavy geometry and solar results; the browser still works out each room's held temperature and load from them.
 - **Fixed:** two envelope components shared a name when a wall faced both outdoors and the sunroom; names now carry the boundary, and components carry their side.
 - **Tests:** snapshot agreement with the geometry module (every case, every element lookup, dependencies), mesh-to-element mapping, solar ordering, the API with bundled and database snapshots, a TimescaleDB round trip, worker routes, and the House page in every data mode.
 

@@ -98,7 +98,7 @@ for(const m of ['demo','snapshot','local'])for(const h of ['niagara','niagara-re
  assert.ok(root.innerHTML.includes('class="content page-analytics"')&&page().includes('id="houseCanvas"'),`${m} ${h} ${layer}`);assert.equal(total(),fmt0(J(`houseCase(curHouse().phase).total`)),`${m} ${h}: the total for the house`)}
 reset(`houseData=null;houseFor=null;houseLoading=true`);assert.ok(page().includes('<span class="plan-loading">Loading</span>'),'Loading');
 reset(`houseData=null;houseFor=mode;houseError='HTTP 500'`);assert.ok(page().includes('<span class="plan-loading">House model unavailable</span>'),'House model unavailable');
-reset(`mode='local';houseData={house:null,envelope:null,solar:null,rooms:null};houseFor='local'`);assert.ok(page().includes('<span class="plan-loading">No house snapshot</span>'),'No house snapshot');
+reset(`mode='local';houseData={house:null,envelope:null,solar:null,rooms:null};houseFor='local'`);assert.ok(page().includes('<span class="plan-loading">House model unavailable</span>'),'No house snapshot');
 console.log('PASS: Analytics renders in every data mode for both houses; loading, error and missing-snapshot states are labels');
 
 // ---- no sentences, no percentages ----

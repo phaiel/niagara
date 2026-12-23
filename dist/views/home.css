@@ -164,7 +164,7 @@ button.hp-event:hover{background:#f3f6f7}
 /* below 1100 px the floors stack and the panel follows the plan as a sheet; on a phone, tap selects */
 .home-narrow{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;height:auto}
 .home-narrow .home-status{display:grid;grid-template-columns:1fr 1fr;row-gap:2px;padding:8px 14px}
-.home-narrow .hs-field{height:34px;padding:0;border-left:0!important}
+.home-narrow .hs-field{min-width:0;min-height:34px;height:auto;padding:0;border-left:0!important;white-space:normal}.home-narrow .hs-v{min-width:0}
 .home-narrow .home-figure-toggle{grid-column:1/-1;justify-self:start;margin:4px 0 2px}
 .home-narrow .home-figure{padding:8px 14px}
 .home-narrow svg.fp{height:auto}

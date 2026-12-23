@@ -36,8 +36,11 @@ old.prepare(INSERT).run(1, 'a', 's', 1, null, null, null, 'good');
 old.prepare(INSERT).run(2, 'a', 's', 2, 5, null, null, 'good');
 old.exec(files[2]);
 const kept = old.prepare('SELECT time,quality,value_number FROM observation ORDER BY time').all();
-assert.deepEqual(kept.map(r => ({...r})), [
-  {time: 1, quality: 'invalid', value_number: null},
-  {time: 2, quality: 'good', value_number: 5},
-]);
+assert.deepEqual(
+  kept.map(r => ({...r})),
+  [
+    {time: 1, quality: 'invalid', value_number: null},
+    {time: 2, quality: 'good', value_number: 5},
+  ],
+);
 console.log(`PASS: ${V.storage.length + V.latest.length} storage vectors and the hosted upgrade path`);

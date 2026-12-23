@@ -109,14 +109,17 @@ const CHECKS = {
   interval_profiles(model, id, data) {
     const expected = {state_signal_id: 'boolean', counter_signal_id: 'number', context_signal_id: 'number'};
     const wrong = ([k, type]) => data[k] && find(model, 'signals', data[k]).data_type !== type;
-    if (Object.entries(expected).some(wrong)) invalid('Interval state must be boolean; counter/context must be numeric.');
+    if (Object.entries(expected).some(wrong))
+      invalid('Interval state must be boolean; counter/context must be numeric.');
   },
 };
 
 // A stored record's writable fields under their API names.
 function fieldsOf(collection, record) {
   const names = Object.keys(CONTRACT.mutations[collection].fields);
-  return Object.fromEntries(names.filter(k => Object.hasOwn(record, storedName(k))).map(k => [k, record[storedName(k)]]));
+  return Object.fromEntries(
+    names.filter(k => Object.hasOwn(record, storedName(k))).map(k => [k, record[storedName(k)]]),
+  );
 }
 
 // Throws an ApiError unless `data` (API field names, defaults applied) is a valid record of `model`.
@@ -155,7 +158,9 @@ function modelProblems(model) {
       const where = `${collection}/${record.id}`;
       if (seen.has(record.id)) problems.push(`${where}: duplicate ID`);
       seen.add(record.id);
-      const unknown = Object.keys(record).filter(k => !known.has(k)).sort();
+      const unknown = Object.keys(record)
+        .filter(k => !known.has(k))
+        .sort();
       if (unknown.length) problems.push(`${where}: unknown fields [${unknown.join(', ')}]`);
       try {
         checkRecord(model, collection, record.id, {...definition.defaults, ...fieldsOf(collection, record)});

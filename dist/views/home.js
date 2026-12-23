@@ -91,13 +91,13 @@ const Home=(()=>{
  // ---- status readout ----
  function readout(S,c){const sm=summary(S),faults=systemFaults(),outAsset=signal(roleSignal('outdoor_temperature'))?.asset_id,heatF=faults.filter(f=>f.device!==outAsset),outF=faults.filter(f=>f.device===outAsset);
   const burner=val(roleSignal('burner_state')),supply=val(roleSignal('common_supply_temperature')),To=outdoorNow(),pop=items=>items.length?'<span class="hs-pop" role="tooltip">'+items.map(x=>'<span>'+esc(x)+'</span>').join('')+'</span>':'';
-  const source=heatF.length?alert(heatF[0].label):burner===true?burnerText(true)+(supply==null?'':' '+deg0(supply)):burnerText(burner);
-  const field=(k,label,value,extra='',tag='div',attrs='')=>'<'+tag+' class="hs-field hs-'+k+'" '+attrs+'><span class="hs-k">'+label+'</span><span class="hs-v">'+value+'</span>'+extra+'</'+tag+'>';
+  const source=heatF.length?alert(heatF[0].label):burner===true?esc(burnerText(true)+(supply==null?'':' '+deg0(supply))):esc(burnerText(burner));
+  const field=(k,label,value,extra='',tag='div',attrs='')=>'<'+esc(tag)+' class="hs-field hs-'+esc(k)+'" '+attrs+'><span class="hs-k">'+esc(label)+'</span><span class="hs-v">'+value+'</span>'+extra+'</'+esc(tag)+'>';
   return '<div class="home-status" role="group" aria-label="Status">'+
-   field('rooms','Rooms in range',sm.known?sm.n+' / '+sm.m:'– / '+sm.m,pop(sm.off.map(s=>roomName(s.r))),'button','type="button" data-home="step"'+(sm.off.length?'':' aria-disabled="true"'))+
+   field('rooms','Rooms in range',sm.known?esc(sm.n)+' / '+esc(sm.m):'– / '+esc(sm.m),pop(sm.off.map(s=>roomName(s.r))),'button','type="button" data-home="step"'+(sm.off.length?'':' aria-disabled="true"'))+
    field('source','Heat source',source,pop(heatF.map(f=>[asset(f.device)?.name||f.device,f.label].join(' · '))),'button','type="button" data-home="house"')+
-   field('outside','Outside',outF.length?alert(outF[0].label):deg0(To))+field('data','Data',dataAge(c))+
-   '<div class="home-figure-toggle">'+['plan','list'].map(k=>'<button type="button" data-home="figure:'+k+'" class="'+(figure===k?'active':'')+'" aria-pressed="'+(figure===k)+'">'+(k==='plan'?'Plan':'List')+'</button>').join('')+'</div></div>'}
+   field('outside','Outside',outF.length?alert(outF[0].label):esc(deg0(To)))+field('data','Data',dataAge(c))+
+   '<div class="home-figure-toggle">'+['plan','list'].map(k=>'<button type="button" data-home="figure:'+esc(k)+'" class="'+(figure===k?'active':'')+'" aria-pressed="'+(figure===k)+'">'+(k==='plan'?'Plan':'List')+'</button>').join('')+'</div></div>'}
  // Age of the newest reading: Now in Simulation, Recorded for the one recorded poll, stale past the limit.
  function dataAge(c){if(mode==='demo')return 'Now';if(mode==='snapshot')return 'Recorded';const roles=['temperature','setpoint','call','end_switch','burner_state','common_supply_temperature','outdoor_temperature'];
   const ages=model.signals.filter(s=>roles.includes(s.meta?.role)).map(s=>reading(s.id,c)).filter(r=>r.age!=null).map(r=>r.age);if(!ages.length)return 'No readings';const a=Math.min(...ages);return a>c.stale_s?alert('Stale · '+ago(a)):ago(a)}
@@ -108,8 +108,8 @@ const Home=(()=>{
  const sortVal=(s,k)=>k==='name'?roomName(s.r).toLowerCase():k==='since'?s.callSince:k==='call'||k==='valve'?(s[k]==null?null:s[k]?1:0):s[k]??null;
  function sorted(S){const {key,dir}=sort;return S.filter(s=>s.kind!=='unheated').sort((a,b)=>{const x=sortVal(a,key),y=sortVal(b,key);if(x==null||y==null)return x==null&&y==null?0:x==null?1:-1;return (x<y?-1:x>y?1:0)*dir||roomName(a.r).localeCompare(roomName(b.r))})}
  function listFigure(S,c,sel){const yes=(v,a,b)=>v==null?'–':v?a:b;
-  return '<div class="home-list"><table class="home-table"><thead><tr>'+COLS.map(([k,t])=>'<th aria-sort="'+(sort.key===k?(sort.dir>0?'ascending':'descending'):'none')+'"><button type="button" data-home="sort:'+k+'">'+t+(sort.key===k?'<i>'+(sort.dir>0?'▲':'▼')+'</i>':'')+'</button></th>').join('')+'</tr></thead><tbody>'+
-   sorted(S).map(s=>'<tr data-room="'+esc(s.id)+'" tabindex="0" class="'+(sel?.id===s.id?'selected':'')+(s.fault?' faulted':'')+'"><td>'+esc(roomName(s.r))+'</td><td>'+(s.fault==='stale'?alert('No reading'):deg1(s.T))+'</td><td>'+deg0(s.sp)+'</td><td><span class="home-off off-'+s.kind+'">'+(s.off==null?'–':signed(s.off))+'</span></td><td>'+yes(s.call,'On','Off')+'</td><td>'+(s.fault==='valve'?alert('Not open'):yes(s.valve,'Open','Closed'))+'</td><td>'+(s.callSince==null?'–':clock(s.callSince))+'</td></tr>').join('')+'</tbody></table></div>'}
+  return '<div class="home-list"><table class="home-table"><thead><tr>'+COLS.map(([k,t])=>'<th aria-sort="'+(sort.key===k?(sort.dir>0?'ascending':'descending'):'none')+'"><button type="button" data-home="sort:'+esc(k)+'">'+esc(t)+(sort.key===k?'<i>'+(sort.dir>0?'▲':'▼')+'</i>':'')+'</button></th>').join('')+'</tr></thead><tbody>'+
+   sorted(S).map(s=>'<tr data-room="'+esc(s.id)+'" tabindex="0" class="'+(sel?.id===s.id?'selected':'')+(s.fault?' faulted':'')+'"><td>'+esc(roomName(s.r))+'</td><td>'+(s.fault==='stale'?alert('No reading'):esc(deg1(s.T)))+'</td><td>'+esc(deg0(s.sp))+'</td><td><span class="home-off off-'+esc(s.kind)+'">'+(s.off==null?'–':esc(signed(s.off)))+'</span></td><td>'+esc(yes(s.call,'On','Off'))+'</td><td>'+(s.fault==='valve'?alert('Not open'):esc(yes(s.valve,'Open','Closed')))+'</td><td>'+(s.callSince==null?'–':esc(clock(s.callSince)))+'</td></tr>').join('')+'</tbody></table></div>'}
  // ---- charts ----
  const pathOf=(xs,ys)=>{let d='',pen=false;xs.forEach((x,i)=>{const y=ys[i];if(y==null||!Number.isFinite(y)){pen=false;return}d+=(pen?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);pen=true});return d};
  const niceStep=span=>[0.5,1,2,5,10].find(s=>span/s<=4)||10;
@@ -125,36 +125,36 @@ const Home=(()=>{
   const yt=[];for(let v=lo;v<=hi+1e-9;v+=step)yt.push(v);const ticks=[];const d0=new Date(t0);d0.setMinutes(0,0,0);for(let t=d0.getTime();t<=t1;t+=36e5){if(t>=t0&&new Date(t).getHours()%6===0)ticks.push(t)}
   const ov=s.out.map((v,i)=>[s.outT[i],v]).filter(([t,v])=>v!=null&&t>=t0),olo=ov.length?Math.min(...ov.map(q=>q[1])):0,ohi=ov.length?Math.max(...ov.map(q=>q[1])):0,oy=v=>sy+(ohi-v)/((ohi-olo)||1)*L.stripH;
   const H=sy+(ov.length?L.stripH+4:0);
-  return '<svg class="home-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Last '+c.chart_h+' h">'+'<g class="calls">'+calls+'</g>'+band+yt.map(v=>'<line class="grid" x1="'+pl+'" x2="'+(W-L.padR)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/><text class="ylab" x="'+(pl-6)+'" y="'+y(v).toFixed(1)+'">'+fmt(v,step<1?1:0)+'°</text>').join('')+
+  return '<svg class="home-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Last '+esc(c.chart_h)+' h">'+'<g class="calls">'+calls+'</g>'+band+yt.map(v=>'<line class="grid" x1="'+pl+'" x2="'+(W-L.padR)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/><text class="ylab" x="'+(pl-6)+'" y="'+y(v).toFixed(1)+'">'+esc(fmt(v,step<1?1:0))+'°</text>').join('')+
    '<path class="temp" d="'+pathOf(s.t.map(x),s.temp.map(v=>v==null?null:y(v)))+'"/>'+(s.temp.at(-1)!=null?'<circle class="end" cx="'+x(t1).toFixed(1)+'" cy="'+y(s.temp.at(-1)).toFixed(1)+'" r="4"/>':'')+
    ticks.map(t=>'<line class="tick" x1="'+x(t).toFixed(1)+'" x2="'+x(t).toFixed(1)+'" y1="'+(top+ph)+'" y2="'+(top+ph+4)+'"/><text class="xlab" x="'+x(t).toFixed(1)+'" y="'+(top+ph+L.axisH/2+4)+'">'+new Date(t).toLocaleTimeString('en-US',{hour:'numeric'})+'</text>').join('')+
-   (ov.length?'<text class="slab" x="'+(pl-6)+'" y="'+(sy+3)+'">'+deg0(ohi)+'</text><text class="slab" x="'+(pl-6)+'" y="'+(sy+L.stripH-3)+'">'+deg0(olo)+'</text><path class="out" d="'+pathOf(ov.map(q=>x(q[0])),ov.map(q=>oy(q[1])))+'"/>':'')+'</svg>'}
+   (ov.length?'<text class="slab" x="'+(pl-6)+'" y="'+(sy+3)+'">'+esc(deg0(ohi))+'</text><text class="slab" x="'+(pl-6)+'" y="'+(sy+L.stripH-3)+'">'+esc(deg0(olo))+'</text><path class="out" d="'+pathOf(ov.map(q=>x(q[0])),ov.map(q=>oy(q[1])))+'"/>':'')+'</svg>'}
  // ---- side panel ----
- const row=(k,v,attrs='')=>'<div class="hp-row" '+attrs+'><span>'+k+'</span><b>'+v+'</b></div>';
+ const row=(k,v,attrs='')=>'<div class="hp-row" '+esc(attrs)+'><span>'+k+'</span><b>'+v+'</b></div>';
  function houseSide(S,c){const faults=systemFaults(),outAsset=signal(roleSignal('outdoor_temperature'))?.asset_id,heatF=faults.filter(f=>f.device!==outAsset),burner=val(roleSignal('burner_state')),ev=recent(S,c);
-  const circuits=(model.circuits||[]).filter(x=>x.signals).map(x=>{const n=circuitNow(x);return row(esc(CIRCUIT_NAMES[x.id]||x.label),n.supply==null&&n.ret==null?'–':deg0(n.supply)+' → '+deg0(n.ret))}).join('');
-  return '<div class="hp-head"><h2>House</h2></div><section class="hp-sec"><h3>Heat source</h3>'+row(burnerAsset()?'<a href="'+systemHref(burnerAsset())+'">Boiler</a>':'Boiler',heatF.length?heatF.map(faultHtml).join(' '):burnerText(burner))+circuits+'</section>'+
+  const circuits=(model.circuits||[]).filter(x=>x.signals).map(x=>{const n=circuitNow(x);return row(esc(CIRCUIT_NAMES[x.id]||x.label),n.supply==null&&n.ret==null?'–':esc(deg0(n.supply))+' → '+esc(deg0(n.ret)))}).join('');
+  return '<div class="hp-head"><h2>House</h2></div><section class="hp-sec"><h3>Heat source</h3>'+row(burnerAsset()?'<a href="'+systemHref(burnerAsset())+'">Boiler</a>':'Boiler',heatF.length?heatF.map(faultHtml).join(' '):esc(burnerText(burner)))+circuits+'</section>'+
    '<section class="hp-sec"><h3>Recent</h3>'+(ev.length?'<div class="hp-events">'+ev.map(e=>{const tag=e.room?'button':e.device?'a':'div';return '<'+tag+(e.room?' type="button" data-room="'+esc(e.room)+'"':e.device?' href="'+systemHref(e.device)+'"':'')+' class="hp-event"><time>'+esc(clock(e.t))+'</time><span>'+esc(e.who)+'</span><b>'+esc(e.what)+'</b></'+tag+'>'}).join('')+'</div>':'<div class="home-state small">No events</div>')+'</section>'}
  function sizeOf(x){const r=x.unit.rating,t=lib()?.emitters.types[r?.type];if(!t)return null;const ref=radiatorRef(r);return t.basis==='edr_table'&&r.count&&r.height_in&&r.sections?r.count+(t.table==='column'?'-column ':'-tube ')+r.height_in+'″ × '+r.sections:ref?.edr?fmt(ref.edr,1)+' ft² EDR':t.label}
  function equipment(st,c){const rd=st.reading,age=rd.state==='stale'?alert('Stale · '+ago(rd.age)):rd.state==='ok'&&st.T!=null?(mode==='demo'?'Now':ago(rd.age)):'No reading';
   let h=row('Thermostat',age)+row('Valve',st.z.valve_id?'<a href="'+systemHref(st.z.valve_id)+'">'+esc(asset(st.z.valve_id)?.name||st.z.valve_id)+'</a>':'–');if(!hHouse()?.phases||!st.r.rects_ft?.length)return h;
   const ph=installedPhase(),rp=roomRadiant(st.r,ph),rads=rp?[]:radiatorsByRoom(ph).out[st.r.id]||[];
-  if(rp)h+=row('Floor',esc(rp.p.label)+' · '+fmt(rectArea(st.r.rects_ft)*rp.p.coverage,0)+' ft²');
-  const sized=rads.map((x,i)=>[i,sizeOf(x)]).filter(([,sz])=>sz);if(rads.length&&!sized.length)h+=row('Radiators',fmt(rads.length,0));else sized.forEach(([i,sz])=>{h+=row('Radiator '+(i+1),esc(sz))});return h}
+  if(rp)h+=row('Floor',esc(rp.p.label)+' · '+esc(fmt(rectArea(st.r.rects_ft)*rp.p.coverage,0))+' ft²');
+  const sized=rads.map((x,i)=>[i,sizeOf(x)]).filter(([,sz])=>sz);if(rads.length&&!sized.length)h+=row('Radiators',esc(fmt(rads.length,0)));else sized.forEach(([i,sz])=>{h+=row('Radiator '+(esc(i+1)),esc(sz))});return h}
  function heat(st){if(!(hHouse()?.phases&&lib())||!st.r.rects_ft?.length)return '';const d=roomDemand(st.r),sp=d.split,basisIn=sp?.basis==='emitter'?'Meter · by emitter':sp?'Meter · even split':null;
-  const basisLoss=d.source==='modelled'?'Modelled':d.source?(d.source==='learned'?'Learned':'Learning')+' · '+d.learned.nights+' nights':null,line=(k,v,b)=>'<div class="hp-row"><span>'+k+'</span><b>'+btu(v)+(v!=null&&b?'<small>'+esc(b)+'</small>':'')+'</b></div>';
+  const basisLoss=d.source==='modelled'?'Modelled':d.source?(d.source==='learned'?'Learned':'Learning')+' · '+d.learned.nights+' nights':null,line=(k,v,b)=>'<div class="hp-row"><span>'+esc(k)+'</span><b>'+esc(btu(v))+(v!=null&&b?'<small>'+esc(b)+'</small>':'')+'</b></div>';
   return '<details class="hp-sec hp-heat"><summary><h3>Heat</h3></summary>'+line('In now',d.heatIn,basisIn)+line('Loss now',d.lossNow,basisLoss)+'</details>'}
  function roomSide(st,c){const s=series(st.z,c.chart_h),tr=trend(s,c),e=eta(st,tr,c),kind=st.kind==='below'||st.kind==='above'?st.kind:'in';
-  const fields=row('Call',st.call==null?'–':(st.call?'On':'Off')+(st.callSince?' since '+clock(st.callSince):''))+row('Valve',st.fault==='valve'?alert('Not open'):st.valve==null?'–':st.valve?'Open, proven':'Closed')+
-   row('Trend',tr==null?'–':(r1(tr)>0?'▲ ':r1(tr)<0?'▼ ':'')+fmt(Math.abs(r1(tr)),1)+'°/h')+(e?row('To setpoint','≈ '+esc(clock(e))):'');
+  const fields=row('Call',st.call==null?'–':esc((st.call?'On':'Off')+(st.callSince?' since '+clock(st.callSince):'')))+row('Valve',st.fault==='valve'?alert('Not open'):st.valve==null?'–':st.valve?'Open, proven':'Closed')+
+   row('Trend',tr==null?'–':esc((r1(tr)>0?'▲ ':r1(tr)<0?'▼ ':'')+fmt(Math.abs(r1(tr)),1))+'°/h')+(e?row('To setpoint','≈ '+esc(clock(e))):'');
   return '<div class="hp-head"><div><h2>'+esc(roomName(st.r))+'</h2><span>'+esc(FLOOR_NAMES[st.r.level]||'')+'</span></div><button type="button" class="icon-btn" data-home="house" aria-label="Close">'+icon('close')+'</button></div>'+
-   '<section class="hp-now"><span class="hp-big'+(st.T==null?' none':'')+'">'+(st.fault==='stale'?alert('No reading'):st.T==null?'No reading':deg1(st.T))+'</span><span class="hp-set">Set '+deg0(st.sp)+'</span><span class="home-off hp-off off-'+kind+'">'+(st.off==null?'':signed(st.off))+'</span></section><section class="hp-sec hp-fields">'+fields+'</section>'+
-   '<section class="hp-sec"><div class="hp-chart-head"><h3>Last '+c.chart_h+' h</h3>'+(s&&s!=='none'?'<span>°F</span><span class="key call">Call</span><span class="key band">Set ±'+fmt(c.comfort_band_f,c.comfort_band_f%1?1:0)+'°</span><span class="key out">Outside</span>':'')+'</div>'+dayChart(s,c)+'</section>'+
+   '<section class="hp-now"><span class="hp-big'+(st.T==null?' none':'')+'">'+(st.fault==='stale'?alert('No reading'):st.T==null?'No reading':esc(deg1(st.T)))+'</span><span class="hp-set">Set '+esc(deg0(st.sp))+'</span><span class="home-off hp-off off-'+esc(kind)+'">'+(st.off==null?'':esc(signed(st.off)))+'</span></section><section class="hp-sec hp-fields">'+fields+'</section>'+
+   '<section class="hp-sec"><div class="hp-chart-head"><h3>Last '+esc(c.chart_h)+' h</h3>'+(s&&s!=='none'?'<span>°F</span><span class="key call">Call</span><span class="key band">Set ±'+esc(fmt(c.comfort_band_f,c.comfort_band_f%1?1:0))+'°</span><span class="key out">Outside</span>':'')+'</div>'+dayChart(s,c)+'</section>'+
    '<section class="hp-sec"><h3>Equipment</h3>'+equipment(st,c)+'</section>'+heat(st)+'<div class="hp-links"><a href="'+systemHref(st.z.valve_id||st.z.thermostat_id||'')+'">'+icon('topology')+'System</a><a href="#plan/'+esc(st.r.id)+'">'+icon('rooms')+'Plan</a></div>'}
  // ---- hover card ----
  function cardHtml(st,c){const sl=sparks(c),s=mode==='demo'?simSeries(st.z,c.sparkline_h):sl&&sl[zoneSignal(st.z,'temperature')]?{t:sl[zoneSignal(st.z,'temperature')].t,temp:sl[zoneSignal(st.z,'temperature')].v}:null;
-  return '<b class="hc-name">'+esc(roomName(st.r))+'</b><div class="hc-now"><span class="hc-t">'+(st.fault==='stale'?alert(stateLabel(st)):deg1(st.T))+'</span><span>Set '+deg0(st.sp)+'</span>'+(st.off!=null&&st.kind!=='ok'?'<span>'+signed(st.off)+'</span>':'')+'</div>'+
-   row('Call',st.call==null?'–':st.call?'On':'Off')+row('Valve',st.fault==='valve'?alert('Not open'):st.valve==null?'–':st.valve?'Open':'Closed')+(s?'<div class="hc-spark"><span>'+c.sparkline_h+' h</span>'+spark(s,c)+'</div>':'')}
+  return '<b class="hc-name">'+esc(roomName(st.r))+'</b><div class="hc-now"><span class="hc-t">'+(st.fault==='stale'?alert(stateLabel(st)):esc(deg1(st.T)))+'</span><span>Set '+esc(deg0(st.sp))+'</span>'+(st.off!=null&&st.kind!=='ok'?'<span>'+esc(signed(st.off))+'</span>':'')+'</div>'+
+   row('Call',st.call==null?'–':st.call?'On':'Off')+row('Valve',st.fault==='valve'?alert('Not open'):st.valve==null?'–':st.valve?'Open':'Closed')+(s?'<div class="hc-spark"><span>'+esc(c.sparkline_h)+' h</span>'+spark(s,c)+'</div>':'')}
  function showCard(id,anchor){const c=cfg(),fig=anchor.closest('.home-figure'),card=fig?.querySelector('.home-card'),st=c&&statuses(c).find(s=>s.id===id);if(!card||!st||st.kind==='unheated'){if(card)card.hidden=true;return}
   card.innerHTML=cardHtml(st,c);card.hidden=false;const F=fig.getBoundingClientRect(),R=(fig.querySelector('.fp-room[data-room="'+CSS.escape(id)+'"]')||anchor).getBoundingClientRect(),cw=card.offsetWidth,ch=card.offsetHeight,g=L.cardGap;
   let left=R.right-F.left+g,top=Math.min(Math.max(R.top-F.top,0),F.height-ch);if(left+cw>F.width){left=R.left-F.left-g-cw;if(left<0){left=Math.min(Math.max(R.left-F.left,0),F.width-cw);top=R.bottom-F.top+g+ch<=F.height?R.bottom-F.top+g:Math.max(0,R.top-F.top-g-ch)}}
@@ -164,14 +164,14 @@ const Home=(()=>{
  function selectable(id){const c=cfg();return !!c&&statuses(c).some(s=>s.id===id&&s.kind!=='unheated')}
  function step(){const c=cfg();if(!c)return;const off=summary(statuses(c)).off;if(!off.length)return;const i=off.findIndex(s=>s.id===roomSel);select(off[(i+1)%off.length].id)}
  function homeHtml(){const c=cfg();if(!c)return '<section class="home"><div class="home-state">No home config</div></section>';needHouse();const S=statuses(c),sel=S.find(s=>s.id===roomSel&&s.kind!=='unheated')||null;narrow=isNarrow();
-  return '<section class="home'+(narrow?' home-narrow':'')+'">'+readout(S,c)+'<div class="home-figure home-'+figure+'">'+(figure==='list'?listFigure(S,c,sel):planFigure(S,c,sel))+'</div><aside class="home-panel" aria-label="'+(sel?esc(roomName(sel.r)):'House')+'">'+(sel?roomSide(sel,c):houseSide(S,c))+'</aside></section>'}
+  return '<section class="home'+(narrow?' home-narrow':'')+'">'+readout(S,c)+'<div class="home-figure home-'+esc(figure)+'">'+(figure==='list'?listFigure(S,c,sel):planFigure(S,c,sel))+'</div><aside class="home-panel" aria-label="'+(sel?esc(roomName(sel.r)):'House')+'">'+(sel?roomSide(sel,c):houseSide(S,c))+'</aside></section>'}
  // Chart text stays at its pixel size however wide the panel is: --hc-u is chart units per screen pixel.
  function fitCharts(){if(typeof document==='undefined')return;for(const el of document.querySelectorAll('svg.home-chart')){const w=el.getBoundingClientRect?.().width;if(w)el.style.setProperty('--hc-u',(L.chartW/w).toFixed(4))}}
  let resizeHooked=false;
  function after(){const c=cfg(),S=c?statuses(c):[],valid=S.some(s=>s.id===roomSel&&s.kind!=='unheated');setRoute(valid?roomSel:'');hoverId=null;if(typeof document!=='undefined')FloorPlan.fit(document.querySelector('.home'));fitCharts();
   if(!resizeHooked&&typeof window!=='undefined'&&window.addEventListener){resizeHooked=true;window.addEventListener('resize',()=>{if(page!=='home')return;if(isNarrow()!==narrow)render();else fitCharts()})}}
  const noHover=()=>typeof matchMedia==='function'&&matchMedia('(hover: none)').matches;
- VIEWS.home={usesHouse:true,render:homeHtml,after,
+ VIEWS.home={snapshots:['house'],render:homeHtml,after,
   route(rest){try{roomSel=rest?decodeURIComponent(rest):null}catch{roomSel=null}},
   drawer(over,app){over.innerHTML='';app?.classList.remove('inspecting')},
   click(e){const t=e.target;if(!t?.closest?.('.home'))return false;const a=t.closest('[data-home]');

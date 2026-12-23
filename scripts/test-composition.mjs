@@ -2,6 +2,7 @@
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+import {appScripts, SIGNAL_FOR} from './ui-harness.mjs';
 
 const source = readFileSync('dist/app.js', 'utf8');
 const seed = JSON.parse(readFileSync('dist/system.json', 'utf8'));
@@ -11,7 +12,8 @@ function boot() {
   const document = {activeElement: null, body: {insertAdjacentHTML() {}, append(el) { calls.push({toast: el.innerHTML}) }}, querySelector(s) { return s === '#app' ? root : s === '#overlay' ? overlay : s === '.app' ? {classList: klass} : dom[s] ?? null }, querySelectorAll() { return [] }, addEventListener() {}, getElementById() { return null }, createElement() { return {remove() {}} }};
   const ctx = vm.createContext({document, window: {addEventListener() {}}, location: {hash: '', origin: 'https://example.com', search: ''}, localStorage: {getItem() { return null }, setItem() {}}, URL, URLSearchParams, structuredClone, requestAnimationFrame() {}, console, setTimeout, calls});
   ctx.fetch = async (url, opts = {}) => { calls.push({url: String(url), method: opts.method || 'GET', body: opts.body}); return ctx.respond(String(url), opts) };
-  vm.runInContext(source.replace(/init\(\)\.catch\(e=>\{.*$/s, ''), ctx);
+  for (const {filename, code} of appScripts()) vm.runInContext(code, ctx, {filename});
+  vm.runInContext(SIGNAL_FOR, ctx);
   ctx.seed = structuredClone(seed);
   vm.runInContext('model=structuredClone(seed);defaultModel=structuredClone(seed);rebuildStores()', ctx);
   return {ctx, root, overlay, calls, dom, run: code => vm.runInContext(code, ctx)};

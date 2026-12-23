@@ -36,9 +36,9 @@ for(const [from,to,tab] of [['overview','home'],['topology','system','map'],['eq
 evalCode(`navigate('equipment')`);assert.equal(evalCode('page+"/"+systemTab'),'system/devices');
 evalCode(`navigate('system/events')`);assert.equal(evalCode('page+"/"+systemTab'),'system/events');
 {const R=JSON.parse(evalCode('JSON.stringify(REDIRECTS)'));assert.equal(R.rooms,'home');assert.equal(R.house,'plan')}
-// selection rides in the address: #system/<tab>/<device>; showDevice() opens a device on the schematic
+// selection rides in the address: #system/<tab>/<device>
 evalCode(`page='system';routeRest='devices/boiler';selected=null;routePage();render()`);assert.equal(evalCode('systemTab'),'devices');assert.ok(overlay.innerHTML.includes('Vitodens 100-W'));assert.equal(evalCode('systemRest()'),'devices/boiler');
-evalCode(`showDevice('valve_living')`);assert.equal(evalCode('page+"/"+systemTab+"/"+selected'),'system/map/valve_living');assert.ok(overlay.innerHTML.includes('Living room valve'));
+evalCode(`navigate('system/map/valve_living')`);assert.equal(evalCode('page+"/"+systemTab+"/"+selected'),'system/map/valve_living');assert.ok(overlay.innerHTML.includes('Living room valve'));
 // without the Home view script (as in the composition test) the landing page falls back to System
 evalCode(`{const h=VIEWS.home;delete VIEWS.home;page='overview';selected=null;render();VIEWS.home=h}`);assert.equal(evalCode('page'),'system');
 console.log('PASS: old hashes redirect (overview, topology, equipment, events, analytics, integrations), System routes carry tab and selection');
