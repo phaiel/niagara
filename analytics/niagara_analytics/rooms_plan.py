@@ -143,10 +143,42 @@ class Emitters(G.Strict):
         return self
 
 
+class CoverWith(G.Strict):
+    type: str
+    count: str
+    height_in: str
+
+
+class PlanView(G.Strict):
+    supply_step_f: float
+    strip_tick_f: float
+    held_steps: int
+    held_tolerance_f: float
+    short_strong_f: float
+    cover_with: CoverWith
+
+    @model_validator(mode="after")
+    def _positive(self):
+        for k in ("supply_step_f", "strip_tick_f", "held_steps", "held_tolerance_f", "short_strong_f"):
+            if not getattr(self, k) > 0:
+                raise ValueError(f"design.view.{k} must be positive")
+        return self
+
+
 class Design(G.Strict):
     default_supply_f: dict[str, float]
     supply_range_f: tuple[float, float]
     margin_tight: float
+    view: PlanView
+
+    @model_validator(mode="after")
+    def _range(self):
+        lo, hi = self.supply_range_f
+        if not lo < hi:
+            raise ValueError("design.supply_range_f runs from the lower to the higher supply")
+        if any(not lo <= v <= hi for v in self.default_supply_f.values()):
+            raise ValueError("design.default_supply_f lies inside design.supply_range_f")
+        return self
 
 
 class RoomsPlan(G.Strict):
@@ -155,6 +187,14 @@ class RoomsPlan(G.Strict):
     loads: Loads
     emitters: Emitters
     design: Design
+
+    @model_validator(mode="after")
+    def _cover_with(self):
+        c = self.design.view.cover_with
+        t = self.emitters.types.get(c.type)
+        if not t or t.basis != "edr_table" or c.height_in not in self.emitters.edr_per_section[t.table].get(c.count, {}):
+            raise ValueError("design.view.cover_with names a section size the EDR tables do not have")
+        return self
 
     @model_validator(mode="after")
     def _rooms(self):
