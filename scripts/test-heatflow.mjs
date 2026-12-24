@@ -237,7 +237,7 @@ console.log('PASS: doors start as the plan says, and opening or closing one move
       settings: {...SETTINGS, ...feel},
     }),
     air = new Float64Array(net.cells).fill(70),
-    see = (outdoor, radiators = []) => net.felt({field: air, outdoor}, [], {radiators, floors: []}),
+    see = (outdoor, radiators = []) => net.felt({field: air, means: {a: 70}, outdoor}, [], {radiators, floors: []}),
     spot = (f, x, d) => net.read(f, 'a', {x, d});
   for (const v of see(70)) near(v, 70, 1e-9, 'with nothing cold or warm to see, a spot feels its air');
   const cold = see(0);
@@ -252,6 +252,38 @@ console.log('PASS: doors start as the plan says, and opening or closing one move
   assert.ok(
     spot(warm, 11, 6) > spot(warm, 6, 6) + 1 && spot(warm, 6, 6) > spot(warm, 1, 6),
     'a radiator warms what is near it most',
+  );
+  // Two rooms with an outer wall between them, as the living room and the sunroom: neither colors the other.
+  const half = N / 2,
+    apart = HeatFlow.network({
+      grid: {
+        ...grid,
+        levels: {
+          1: {
+            rooms: rows.map(() => '0'.repeat(half) + '1'.repeat(half)),
+            right: rows.map(() => '0'.repeat(half - 1) + '2' + '0'.repeat(half - 1) + '2'),
+            back: grid.levels[1].back,
+          },
+        },
+      },
+      rooms: [room('a'), room('b')],
+      losses: [
+        {room: 'a', side: 'right', u0: 0, u1: N, ua: 0.5 * 8 * N, part: 'walls', to: 'b'},
+        {room: 'b', side: 'right', u0: 0, u1: N, ua: 0.5 * 8 * N, part: 'walls'},
+      ],
+      settings: {...SETTINGS, ...feel},
+    }),
+    beside = b => {
+      const field = Float64Array.from({length: apart.cells}, (_, k) => (k % N < half ? 70 : b));
+      return apart.read(apart.felt({field, means: {a: 70, b}, outdoor: 0}, [], {radiators: [], floors: []}), 'a', {
+        x: half - 0.5,
+        d: 6,
+      });
+    };
+  near(beside(70), 70, 1e-9, 'a wall to a room as warm costs nothing, whatever it is outdoors');
+  assert.ok(
+    beside(30) > spot(cold, 0.5, 6) && beside(30) < 70,
+    'and a cool one is felt as a cold wall, milder than outdoors',
   );
 }
 reset();

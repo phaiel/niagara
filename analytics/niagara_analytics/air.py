@@ -136,22 +136,27 @@ def build(snapshot: dict, envelope: dict, plan: RP.RoomsPlan, units: dict, phase
         for d, x in cells:
             space.loss[[z0 + k for k in layers], d, x] += ua / len(cells) / len(layers)
 
+    def passed_on(into, out):
+        """The share of the heat entering an unheated space that goes on outdoors (ISO 13789's b)."""
+        ua = {b: sum(value(e)["ua"] for e in envelope["phases"][phase]["elements"] if e["boundary"] == b) for b in (into, out)}
+        return ua[out] / sum(ua.values())
+
+    behind = {boundary: passed_on(G.HOUSE_SUNROOM, G.SUNROOM_OUTDOORS) if boundary == G.HOUSE_SUNROOM else 1.0 for _, boundary in by_key}
     for lv, side, plane, u, key, area, boundary, room in p["wall_strips"]:
         if room is None or (key, boundary) not in by_key:
             continue
-        lose(index[room], side, u, u + 1, u_of(by_key[key, boundary]) * area)
+        lose(index[room], side, u, u + 1, u_of(by_key[key, boundary]) * area * behind[boundary])
     for o in p["openings"]:
         if not o["room"] or o["kind"] == "passage":
             continue
-        v = next((value(e) for e in envelope["phases"][phase]["elements"] if e["key"] == f"{o['kind']}:{o['name']}"), None)
-        if v is None:
+        e = next((e for e in envelope["phases"][phase]["elements"] if e["key"] == f"{o['kind']}:{o['name']}"), None)
+        if e is None:
             continue
         half, low = o["width_m"] / G.M_PER_FT / 2, o["sill_ft"] - floor_ft[str(o["level"])]
-        lose(index[o["room"]], o["side"], o["u_mid_ft"] - half, o["u_mid_ft"] + half, v["ua"] * factor, low, low + o["height_m"] / G.M_PER_FT)
+        lose(index[o["room"]], o["side"], o["u_mid_ft"] - half, o["u_mid_ft"] + half, value(e)["ua"] * factor * behind[e["boundary"]], low, low + o["height_m"] / G.M_PER_FT)
     leak = by_name["air leakage"]
     ground = by_name["first floor over the basement"]
-    into = {b: sum(value(e)["ua"] for e in envelope["phases"][phase]["elements"] if e["boundary"] == b) for b in (G.HOUSE_BASEMENT, G.BASEMENT_OUTDOORS)}
-    below = into[G.BASEMENT_OUTDOORS] / sum(into.values())
+    below = passed_on(G.HOUSE_BASEMENT, G.BASEMENT_OUTDOORS)
     for i, r in enumerate(rooms):
         z0 = levels.index(str(r["level"])) * nz
         here = space.room[z0] == i

@@ -298,12 +298,17 @@ const HeatFlow = (() => {
     // Half of what a person feels is the air; the other half is what the spot looks at (operative temperature). A window's
     // face is colder than the wall beside it, a radiator far warmer, and each counts by how much of the view it fills. So
     // the field runs on smoothly from a radiator to a cold corner, and through an open door into the next room.
-    // For every cell and side: the UA through the outer wall there, from the losses.
+    // For every cell and side: the UA through the outer wall there, from the losses. Behind it are the outdoors, or an
+    // unheated room such as the sunroom.
     const SIDES = {right: 0, back: 1, left: 2, front: 3},
-      outer = new Float64Array(n * 4);
+      outer = new Float64Array(n * 4),
+      behind = new Map();
     for (const w of losses) {
       const from = edge(byId[w.room], w.side, w.u0, w.u1);
-      for (const k of from) outer[k * 4 + SIDES[w.side]] += w.ua / from.length;
+      for (const k of from) {
+        outer[k * 4 + SIDES[w.side]] += w.ua / from.length;
+        if (w.to) behind.set(k * 4 + SIDES[w.side], w.to);
+      }
     }
     // The air at each cell at the height of a seated person: its room's average, plus how far the 3D air model puts that
     // spot from the average with the room's radiators on, or off (analytics/niagara_analytics/air.py). A house it has
@@ -322,7 +327,7 @@ const HeatFlow = (() => {
     }
     // warm: {radiators: [{room, side, u0, u1, temp}], floors: [{room, panels, temp}], off: rooms whose valve is shut}
     function felt(s, closed, warm) {
-      const outdoor = s.outdoor,
+      const {outdoor, means} = s,
         field = seatedAir(s, warm);
       const step = [
           [1, 0],
@@ -362,7 +367,10 @@ const HeatFlow = (() => {
             continue;
           }
           const u = outer[id] / area,
-            wall = u > 0 || q < 0 ? face(field[k], u, outdoor) : face(field[k], S.partition_u, field[q]);
+            wall =
+              u > 0 || q < 0
+                ? face(field[k], u, means[behind.get(id)] ?? outdoor)
+                : face(field[k], S.partition_u, field[q]);
           seen[id] = rad.has(id) ? S.radiator_height_share * rad.get(id) + (1 - S.radiator_height_share) * wall : wall;
         }
         const above = at(levels[levels.indexOf(c.l) + 1], c.i, c.j),
@@ -402,25 +410,52 @@ const HeatFlow = (() => {
         }
       }
       // Up and down: a surface at height h fills the view as h² / (r² + h²)², a bell around the spot.
-      const up = spread(lid, rooms[0].height_ft - S.seated_ft, true),
-        down = spread(floorAt, S.seated_ft, true);
+      const up = spread(lid, rooms[0].height_ft - S.seated_ft),
+        down = spread(floorAt, S.seated_ft);
       const out = new Float64Array(n);
       for (let k = 0; k < n; k++) {
         const view = (S.walls_share * around[k]) / S.sight_rays + ((1 - S.walls_share) * (up[k] + down[k])) / 2;
         out[k] = S.air_share * field[k] + (1 - S.air_share) * view;
       }
-      return spread(out, S.soften_ft, false);
+      return soften(out, through, next);
     }
-    // A weighted average around every cell on its own floor: a surface seen from a distance of `reach`, or a Gaussian.
-    function spread(values, reach, view) {
-      const far = Math.ceil(((view ? 2 : 3) * reach) / cell),
+    // Smoothing for the picture: each cell trades with the ones it is open to, over and over, which adds up to a Gaussian
+    // of soften_ft that goes through open doorways and stops at every wall.
+    function soften(values, through, next) {
+      const share = 0.2, // of a difference, per pass; a quarter or more would overshoot
+        passes = Math.round((S.soften_ft / cell) ** 2 / (2 * share));
+      let now = values;
+      for (let pass = 0; pass < passes; pass++) {
+        const traded = Float64Array.from(now);
+        for (let id = 0; id < through.length; id++)
+          if (through[id] >= 0) traded[id >> 2] += share * (now[through[id]] - now[id >> 2]);
+        now = traded;
+      }
+      const standing = k => [0, 1, 2, 3].some(s => through[k * 4 + s] >= 0);
+      // A cell shut in between two faces is the thickness of a partition, not a place to stand: it takes the average of
+      // the room on either side.
+      return now.map((v, k) => {
+        for (const [a, b] of [
+          [0, 2],
+          [1, 3],
+        ]) {
+          const [p, q] = [next(k, a), next(k, b)];
+          if (through[k * 4 + a] >= 0 || through[k * 4 + b] >= 0 || p < 0 || q < 0) continue;
+          if (![p, q].every(o => nodes[o].room === nodes[k].room && standing(o))) continue;
+          return (now[p] + now[q]) / 2;
+        }
+        return v;
+      });
+    }
+    // How a floor or ceiling fills the view from a height of `reach`: an average weighted by a bell, within the room.
+    function spread(values, reach) {
+      const far = Math.ceil((2 * reach) / cell),
         skip = Math.max(1, Math.round(reach / cell / 4)), // a wide bell needs only every few cells
         bell = [];
       for (let j = -far; j <= far; j += skip)
         for (let i = -far; i <= far; i += skip) {
           const r2 = (i * i + j * j) * cell * cell;
-          if (r2 <= (far * cell) ** 2)
-            bell.push([i, j, view ? (reach * reach + r2) ** -2 : Math.exp(-r2 / (2 * reach * reach))]);
+          if (r2 <= (far * cell) ** 2) bell.push([i, j, (reach * reach + r2) ** -2]);
         }
       const out = new Float64Array(n);
       nodes.forEach((c, k) => {
@@ -428,7 +463,7 @@ const HeatFlow = (() => {
           weight = 0;
         for (const [i, j, w] of bell) {
           const q = at(c.l, c.i + i, c.j + j);
-          if (q < 0 || (view && nodes[q].room !== c.room)) continue;
+          if (q < 0 || nodes[q].room !== c.room) continue;
           sum += w * values[q];
           weight += w;
         }

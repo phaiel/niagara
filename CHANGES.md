@@ -10,6 +10,7 @@ your deployed branch. Every change is in `git log`; the original upload is the `
 - **The vented attic is warmed by the bare ceilings under it.** It was taken at the outdoor temperature.
 - **Radiators have their real length, height and depth**: Baseray 10 ft by 9⅞ in, Regent 18½ by 59 in, dining radiator 8 sections by 38 in. They were all drawn 2 ft high. The bedroom and rear-room radiators were 3 to 3½ ft placeholders; until they are measured they are drawn at the smallest size that carries their room.
 - **Warm floors reach where the tubing does**: the laundry edge to edge, under cabinets and appliances, up to the stairs (133 ft², was 92), where the covered part gives less; the first-floor bath everywhere but the tub (42 ft²).
+- **Colors stop at walls.** The map's last smoothing ran through them, so the sunroom's cold colored the living room up to 4 ft in while the outdoors colored nothing. It now passes only through open doorways, and the wall to the sunroom has the sunroom's temperature behind it, not the outdoors'.
 - **The scale shows its white**: the bar under the temperature map is taller and outlined, so the middle color can be read against its degrees.
 - **People and appliances** heat the rooms.
 - **A 3D model of the air, conduction and radiation inside the house** (`analytics/niagara_analytics/air.py`, `python -m niagara_analytics air`) gives the heat map its pattern inside each room. It is for calculation only; no page draws it.
