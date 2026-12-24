@@ -219,7 +219,6 @@ class HeatMap(G.Strict):
     air_share: float
     air_exponent: float
     seated_ft: float
-    radiator_height_share: float
     inside_film_r: float
     soften_ft: float
     color_tail: float
@@ -228,7 +227,7 @@ class HeatMap(G.Strict):
 
     @model_validator(mode="after")
     def _positive(self):
-        shares = (self.spread_share, self.walls_share, self.air_share, self.radiator_height_share, self.color_by_rank)
+        shares = (self.spread_share, self.walls_share, self.air_share, self.color_by_rank)
         if min(self.model_dump().values()) <= 0 or max(shares) > 1 or self.color_tail >= 0.5:
             raise ValueError("every [heat_map] setting is positive, and a share is at most 1")
         return self

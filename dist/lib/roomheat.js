@@ -163,8 +163,8 @@ function heatSource(room, phase, rads, meanF) {
       const u = x.unit,
         across = u.wall === 'front' || u.wall === 'back',
         mid = across ? u.x_ft : u.d_ft,
-        length = radiatorFt(u).length;
-      return {side: u.wall, u0: mid - length / 2, u1: mid + length / 2, share: sized ? outs[i] : length};
+        {length, height} = radiatorFt(u);
+      return {side: u.wall, u0: mid - length / 2, u1: mid + length / 2, height, share: sized ? outs[i] : length};
     }),
   };
 }
@@ -222,9 +222,9 @@ function setDoor(phase, id, closed) {
   }
 }
 
-// The warm surfaces in each room: radiators at their water's temperature, floors at what the water under them makes
-// their face. onlyOpen: leave out a room whose valve is shut.
-function warmSurfaces(phase, onlyOpen) {
+// The warm surfaces in each room: radiators at their water's temperature, floors as warm as the heat their room is
+// getting (s) makes them, up to what the water could do. onlyOpen: leave out a room whose valve is shut.
+function warmSurfaces(phase, onlyOpen, s) {
   const by = radiatorsByRoom(phase),
     out = {radiators: [], floors: [], off: []},
     Tin = hEnv().design.indoor_f;
@@ -243,11 +243,14 @@ function warmSurfaces(phase, onlyOpen) {
       out.floors.push({
         room: r.id,
         panels: radiant.p.panels_ft || r.rects_ft,
-        temp: Tin + radiantFlux(radiant.p, water, Tin) * lib().emitters.surface_r,
+        temp:
+          s.means[r.id] +
+          Math.min(radiantFlux(radiant.p, water, s.means[r.id]), s.heat[r.id] / radiantArea(radiant.p, r)) *
+            lib().emitters.surface_r,
       });
     else
       for (const x of heatSource(r, phase, by.out[r.id] || [], water).radiators)
-        out.radiators.push({room: r.id, side: x.side, u0: x.u0, u1: x.u1, temp: water});
+        out.radiators.push({room: r.id, side: x.side, u0: x.u0, u1: x.u1, height_ft: x.height, temp: water});
   }
   return out;
 }
@@ -286,7 +289,8 @@ function coldestDay(phase, limited = false) {
           most: limited ? emitterOutput(r, phase, rads) : null,
         };
       });
-  return {net, warm: warmSurfaces(phase, false), ...net.steady(targets, d.outdoor_f, closedIn(phase))};
+  const s = net.steady(targets, d.outdoor_f, closedIn(phase));
+  return {net, warm: warmSurfaces(phase, false, s), ...s};
 }
 
 // Every reading, at its place. A room whose valve is open is heated at its emitters; otherwise what holds it up is the
@@ -314,7 +318,7 @@ function heatNow() {
     if (first) measured.set(r.id, val(s.signalId));
     targets.push({room: r.id, temp: val(s.signalId), source, at: placeOf(s)});
   }
-  return targets.length
-    ? {net, measured, warm: warmSurfaces(phase, true), ...net.steady(targets, outdoor, closedIn(phase))}
-    : null;
+  if (!targets.length) return null;
+  const s = net.steady(targets, outdoor, closedIn(phase));
+  return {net, measured, warm: warmSurfaces(phase, true, s), ...s};
 }

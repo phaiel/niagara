@@ -397,7 +397,7 @@ function radiatorRef(r){const E=lib()?.emitters,t=r&&E?.types[r.type];if(!t)retu
  else if(t.basis==='rated_btuh'){if(r.btuh>0&&r.at_mean_f>r.at_room_f){q=+r.btuh;dt=r.at_mean_f-r.at_room_f}}
  if(q==null)return null;const derate=(E.derate.paint[r.paint||'plain']??1)*(E.derate.cover[r.cover||'none']??1);return {q:q*derate,dt,n,edr,derate}}
 // A radiator's size on the plan: by its sections when they are known, else as recorded.
-function radiatorFt(u){const E=lib().emitters,r=u.rating;return {length:E.types[r?.type]?.basis==='edr_table'&&r.sections>0?r.sections*E.section_in/12:u.length_ft||RADIATOR_FT.length,depth:u.depth_ft||RADIATOR_FT.depth}}
+function radiatorFt(u){const E=lib().emitters,r=u.rating;return {height:u.height_ft||(r?.height_in>0?r.height_in/12:RADIATOR_FT.height),length:E.types[r?.type]?.basis==='edr_table'&&r.sections>0?r.sections*E.section_in/12:u.length_ft||RADIATOR_FT.length,depth:u.depth_ft||RADIATOR_FT.depth}}
 function radiatorOutput(r,meanF,roomF){const ref=radiatorRef(r);return ref?ref.q*Math.max(0,(meanF-roomF)/ref.dt)**ref.n:null}
 // The old straight-line rule for EDR: 150 Btu/h per EDR at 170 °F, 20 less for every 10 °F cooler.
 function oldRuleOutput(r,meanF,roomF){const E=lib()?.emitters,ref=radiatorRef(r);if(!ref?.edr)return null;const shift=(meanF-roomF)-(E.edr_mean_water_f-E.edr_room_f);return Math.max(0,ref.edr*(E.edr_btuh_per_ft2+E.old_rule_btuh_per_edr_per_f*shift))*ref.derate}
@@ -407,9 +407,8 @@ const panelArea=(p,room)=>p.panels_ft?rectArea(p.panels_ft):rectArea(room.rects_
 // What a warm floor gives the room. Panels under cabinets and appliances (outside p.open_ft) work through their base too.
 function radiantArea(p,room){const E=lib().emitters,all=panelArea(p,room),open=p.open_ft?rectArea(p.open_ft):all,r=p.panel_r+p.cover_r+E.surface_r;return open+(all-open)*r/(r+E.covered_r)}
 const radiantHeat=(p,room,meanF,roomF)=>radiantFlux(p,meanF,roomF)*radiantArea(p,room);
-// Radiant floors: Btu/h per square foot of panel, (mean water - room) over the resistances. The surface limit is for
-// comfort and the flooring; it caps the design (radiantMeanFor), not what warm water gives.
-function radiantFlux(p,meanF,roomF){return Math.max(0,(meanF-roomF)/(p.panel_r+p.cover_r+lib().emitters.surface_r))}
+// Radiant floors: Btu/h per square foot of panel, (mean water - room) over the resistances, up to the floor's surface limit.
+function radiantFlux(p,meanF,roomF){const r=lib().emitters.surface_r;return Math.max(0,Math.min((meanF-roomF)/(p.panel_r+p.cover_r+r),(p.max_floor_f-roomF)/r))}
 function radiantMeanFor(p,flux,roomF){const E=lib().emitters;return flux>(p.max_floor_f-roomF)/E.surface_r?null:roomF+flux*(p.panel_r+p.cover_r+E.surface_r)}
 const meanOf=(supply,radiant)=>supply-lib().emitters[radiant?'radiant_drop_f':'radiator_drop_f']/2;
 

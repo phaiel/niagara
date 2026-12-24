@@ -158,7 +158,7 @@ reset(`planLayer='supply'`);
 assert.equal(tile('front_bed').value, btu(J(`heatSplit().bed1.btuh`)), "now: the meter's heat by room");
 assert.equal(tile('living').value, '0');
 reset(`planLayer='supply';planWhen='coldest'`);
-assert.match(tile('laundry').label, /^Has 5,/, 'what the floor can give, against what the room needs');
+assert.match(tile('laundry').label, /^Has 3,/, 'what the floor can give, against what the room needs');
 reset(`planLayer='sun'`);
 const sun = J(`Object.fromEntries(phaseRooms('current').map(r=>[r.id,roomSun(r,'current')]))`);
 assert.equal(tile('living').value, J(`fmt(${sun.living},0)`));

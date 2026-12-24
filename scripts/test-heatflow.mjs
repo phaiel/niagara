@@ -211,7 +211,6 @@ console.log('PASS: doors start as the plan says, and opening or closing one move
       walls_share: 0.5,
       air_share: 0.5,
       seated_ft: 2,
-      radiator_height_share: 0.3,
       inside_film_r: 0.68,
       soften_ft: 0.5,
     },
@@ -248,7 +247,10 @@ console.log('PASS: doors start as the plan says, and opening or closing one move
   assert.ok(spot(cold, 1, 6) < spot(cold, 1, 11), 'and beside it less than in front of it');
   // By hand: half the view of a spot against the glass is a face at 70 − 0.5·0.68·70, a quarter of what it feels.
   assert.ok(spot(cold, 0.5, 6) > 70 - 0.25 * 0.34 * 70 && spot(cold, 0.5, 6) < 70 - 0.05 * 0.34 * 70);
-  const warm = see(70, [{room: 'a', side: 'right', u0: 4, u1: 8, temp: 150}]);
+  const radiator = height_ft => see(70, [{room: 'a', side: 'right', u0: 4, u1: 8, height_ft, temp: 150}]),
+    warm = radiator(2.4),
+    rise = f => spot(f, 11, 6) - 70;
+  near(rise(radiator(4.8)) / rise(warm), 2, 1e-6, 'a radiator twice as tall is felt twice as much');
   assert.ok(
     spot(warm, 11, 6) > spot(warm, 6, 6) + 1 && spot(warm, 6, 6) > spot(warm, 1, 6),
     'a radiator warms what is near it most',

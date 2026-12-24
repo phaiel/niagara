@@ -325,7 +325,7 @@ const HeatFlow = (() => {
         return mean + state[c.l][c.j * nx + c.i] * TENTH * drive;
       });
     }
-    // warm: {radiators: [{room, side, u0, u1, temp}], floors: [{room, panels, temp}], off: rooms whose valve is shut}
+    // warm: {radiators: [{room, side, u0, u1, height_ft, temp}], floors: [{room, panels, temp}], off: rooms whose valve is shut}
     function felt(s, closed, warm) {
       const {outdoor, means} = s,
         field = seatedAir(s, warm);
@@ -343,7 +343,7 @@ const HeatFlow = (() => {
         o.sides[0].forEach((k, i) => gap.add(k * n + o.sides[1][i]).add(o.sides[1][i] * n + k));
       }
       for (const r of warm.radiators)
-        for (const k of edge(byId[r.room], r.side, r.u0, r.u1)) rad.set(k * 4 + SIDES[r.side], r.temp);
+        for (const k of edge(byId[r.room], r.side, r.u0, r.u1)) rad.set(k * 4 + SIDES[r.side], r);
       // Faces: the air beside them, less what the still air on them holds back.
       const face = (air, u, other) => air - Math.min(1, u * S.inside_film_r) * (air - other),
         next = (k, s) => at(nodes[k].l, nodes[k].i + step[s][0], nodes[k].j + step[s][1]),
@@ -371,7 +371,10 @@ const HeatFlow = (() => {
               u > 0 || q < 0
                 ? face(field[k], u, means[behind.get(id)] ?? outdoor)
                 : face(field[k], S.partition_u, field[q]);
-          seen[id] = rad.has(id) ? S.radiator_height_share * rad.get(id) + (1 - S.radiator_height_share) * wall : wall;
+          // A radiator hides as much of the wall behind it as it is tall.
+          const hot = rad.get(id),
+            tall = hot ? Math.min(1, hot.height_ft / r.height_ft) : 0;
+          seen[id] = hot ? tall * hot.temp + (1 - tall) * wall : wall;
         }
         const above = at(levels[levels.indexOf(c.l) + 1], c.i, c.j),
           under = at(levels[levels.indexOf(c.l) - 1], c.i, c.j),

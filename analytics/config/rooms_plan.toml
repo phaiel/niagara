@@ -628,7 +628,6 @@ air_share = 0.5                       # and the air counts this much against wha
 air_exponent = 0.67                   # differences inside a room, which the 3D air model solved for the design day, shrink
                                       # with this power of the difference to outdoors: buoyant plumes go as heat^(2/3)
 seated_ft = 2.0                       # height of the body above the floor
-radiator_height_share = 0.3           # of the wall it hangs on
 inside_film_r = 0.68                  # still air against a wall: sets how cold its face gets
 soften_ft = 1.25                      # the picture is smoothed by a Gaussian this wide, which stops at walls
 color_tail = 0.06                     # colors run over the temperatures on show, less this share of the floor at either end
