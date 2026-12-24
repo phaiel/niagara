@@ -90,9 +90,9 @@
 }
 .plan-scale > i {
   display: block;
-  height: 6px;
+  height: 10px;
   border-radius: 3px;
-  box-shadow: inset 0 0 0 1px var(--hair);
+  box-shadow: inset 0 0 0 1px var(--hair-strong);
 }
 .plan-scale > div {
   display: flex;
