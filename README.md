@@ -105,20 +105,19 @@ The system map now defaults to conceptual primary/secondary circuits with paired
 
 The design and its reasoning are in `docs/design-reasoning.md` (copied from the master Claude Doc). Screens show labels, values, units and icons only, with no sentences, and colour marks only what is off target or faulted.
 
-The sidebar picks the house at the top and the data source at the bottom. In between, the live pages (Home, System, History) and the design pages (Plan, Analytics) are separate groups. The sidebar folds to icons (Ctrl/Cmd+B). On a narrow window the pages move to a tab bar at the bottom. Each house is its own model with its own rooms: today's house, and the renovation as a planned house (`houses` view in `system.json`, each item naming a phase of the house snapshot). A planned house has no live equipment, so it shows Plan, Analytics and Settings only.
+The sidebar picks the house at the top and the data source at the bottom. In between, the live pages (Home, System, History) and Plan are separate groups. The sidebar folds to icons (Ctrl/Cmd+B). On a narrow window the pages move to a tab bar at the bottom. Each house is its own model with its own rooms: today's house, and the renovation as a planned house (`houses` view in `system.json`, each item naming a phase of the house snapshot). A planned house has no live equipment, so it shows Plan and Settings only.
 
 | Rail | Answers | Holds |
 | --- | --- | --- |
 | Home (`#home`, default) | Is every room warm? Is the heat on? Is anything wrong? | A status readout (rooms in range, heat source, outside, data age); both floors' plans with each room's temperature against its setpoint; a side panel for the house or the selected room (last 24 hours, call, valve, trend, equipment, heat in Btu/h); a list view |
 | System (`#system`) | What is the equipment doing? | The schematic with the boiler card and circuits; Devices and Events tabs; faults that belong to no room, with a badge on the rail |
-| Analytics (`#analytics`) | What do the models and the learner say? | The 3D model coloured by heat loss or January sun; heat loss by element with the what-if assumptions; sun by facade; the rooms the learner has measured |
 | History (`#history`) | How did it go over days and weeks? | Burner cycles over the configured window; Grafana panels once Grafana is set up |
-| Plan (`#plan`) | Will each room stay warm on the coldest day? | The temperature each room would hold at 0 °F outside with the configured design supply; the selected room's design load, radiators and sizes, and what it still needs |
+| Plan (`#plan`) | Where is the heat, where does it go, and will each room stay warm? | The plan with one layer of the model at a time: temperature as a heat map, heat loss, heat supply, sun; now or on the coldest day; heat loss and sun also on the 3D house. The panel has the selected room's heat flow, radiators, sun and loss rate, or the house's what-ifs, learned rooms and sensors to place |
 | Settings (`#settings`) | Where does the data come from? | Data sources, OAuth, Grafana setup, the model with its radiators still missing sizes, export |
 
-Old addresses redirect (overview, rooms → Home; topology, equipment, events → System; house → Plan; integrations → Settings). A room selected on Home stays selected on Plan, and the address carries it (`#home/living`, `#plan/living`). Home's thresholds (comfort band, valve proving time, stale limit, chart windows) are in the `home` view of `system.json`; Plan's are in `[design.view]` of `analytics/config/rooms_plan.toml`, and its supply temperatures are `[design] default_supply_f`; fault thresholds are in the `system` view.
+Old addresses redirect (analytics → Plan's heat loss layer; overview, rooms → Home; topology, equipment, events → System; house → Plan; integrations → Settings). A room selected on Home stays selected on Plan, and the address carries it (`#home/living`, `#plan/living`, `#plan/loss/living`). Home's thresholds (comfort band, valve proving time, stale limit, chart windows) are in the `home` view of `system.json`; Plan's are in `[design.view]` and `[heat_map]` of `analytics/config/rooms_plan.toml`, and its supply temperatures are `[design] default_supply_f`; fault thresholds are in the `system` view.
 
-Pages that live in their own files register in `VIEWS` (contract at the top of `dist/app.js`): `dist/views/floorplan.js` draws the floor plan both Home and Plan use, and `dist/views/home.js`, `dist/views/plan.js` and `dist/views/analytics.js` are Home, Plan and Analytics.
+Pages that live in their own files register in `VIEWS` (contract at the top of `dist/app.js`): `dist/views/floorplan.js` draws the floor plan both Home and Plan use, and `dist/views/home.js`, `dist/views/plan.js` are Home and Plan. `dist/views/layers.js` holds Plan's layers, and `dist/lib/heatflow.js` with `dist/lib/roomheat.js` solves the heat flow.
 
 Per-room numbers, all computed in the page from the model, the live values and the snapshots (method and sources in `docs/rooms-design-notes.md`):
 
@@ -141,6 +140,7 @@ The physics stays in the analytics package. The page looks values up in versione
 - `GET /api/analytics_snapshots` lists the latest of each kind, and `GET /api/analytics_snapshots/{kind}` returns one with its data. Both are in the OpenAPI contract.
 - Migration `004_analytics.sql` adds the `analytics_snapshot` table. Rows are appended, so earlier results stay. `--database CONNINFO` writes there, and until it has a kind the API serves the copy bundled in `dist/analytics/`.
 - Simulated rooms (`dist/analytics/rooms.simulation.json`, the learner run on the realistic test house) appear only in Simulation mode and are labelled as such; the API and the database refuse them. In Live mode the rooms card says nothing has been learned until a real snapshot exists.
+- `python -m niagara_analytics air` (in `analytics/`, about ten minutes) solves the 3D air again after a wall or a radiator changes, before the snapshots are rebuilt. It writes `analytics/house_model/air/`, which only the calculation reads.
 - `python -m eval.build_app_snapshots --rooms` (in `analytics/`) rebuilds the bundled files. The 3D view uses a minified subset of three.js r188 in `dist/vendor/` (MIT, licence alongside), so it works without internet access.
 
 ## Composable API

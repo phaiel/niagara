@@ -34,7 +34,7 @@ class TestContracts(unittest.TestCase):
             self.assertIn(s["source_id"],sources)
             if s["asset_id"] is not None:self.assertIn(s["asset_id"],assets)
             if s["zone_id"] is not None:self.assertIn(s["zone_id"],zones)
-        self.assertEqual(sum(z["meta"]["emitter_count"] for z in m["zones"] if z["manifold_id"]=="radman"),8)
+        self.assertEqual(sum(z["meta"]["emitter_count"] for z in m["zones"] if z["manifold_id"]=="radman"),7)
         mappings=json.loads((ROOT/"config/mqtt-bindings.json").read_text())
         expected={s["id"] for s in m["signals"] if s["source_id"]=="mqtt"}
         self.assertEqual({v["signal_id"] for v in mappings.values()},expected)

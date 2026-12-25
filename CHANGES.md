@@ -4,6 +4,49 @@ This package was rebuilt from the v0.1 source zip, using the summary of commit `
 It was not produced from that commit itself, so expect differences if you merge it with
 your deployed branch. Every change is in `git log`; the original upload is the `baseline` commit.
 
+## Checked against the boiler, with the real radiators
+- **The house total now matches what the boiler delivers**: 527 Btu/h·°F, not 1,501. One reading (5.0 m³ of gas in 15 hours on 21 December) sets it, in `[calibration]` of `house_model.toml`; its range is 391 to 703, and a longer, colder record should replace it. Heat loss in Plan shows the check.
+- **The basement is an unheated space.** It was counted as heated to 68°. The first floor now loses heat into it through its own floor.
+- **The vented attic is warmed by the bare ceilings under it.** It was taken at the outdoor temperature.
+- **Radiators have their real length, height and depth**: Baseray 10 ft by 9⅞ in, Regent 18½ by 59 in, dining radiator 8 sections by 38 in. They were all drawn 2 ft high. The bedroom and rear-room radiators were 3 to 3½ ft placeholders; until they are measured they are drawn at the smallest size that carries their room.
+- **Warm floors reach where the tubing does**: the laundry edge to edge, under cabinets and appliances, up to the stairs (133 ft², was 92), where the covered part gives less; the first-floor bath everywhere but the tub (42 ft²).
+- **On the coldest day today's rooms hold their thermostats**, and Plan gives the heat each one takes. It used to let a room go cold when its emitters' estimated output fell short, which says nothing about the house's heat loss. Only the planned house is still checked that way.
+- **A room's color averages its temperature**, so a room at its setting is white. It averaged how the room feels, which cold walls pull lower.
+- **The coldest day is −10°F**, which the owner has seen, not 0°F.
+- **Colors go by the degree.** White is the target (the average setpoint now, 68° on the coldest day), and the scale runs 8° to either side. It used to stretch over whatever was on show and by how much floor was at each temperature, so half a degree could look like five.
+- **No heat inside walls.** Cells that are only a partition's thickness are not warm floor. A strip of the laundry's panels sat in the wall to the stairs.
+- **Radiators warm the map by their own height.** Every one was taken to cover 30% of its wall: the 59 in Regent covers 58% and the baseboard 10%.
+- **Warm floors stay within their surface limit** (Warmboard 85°F, bath 87°F), in output and on the map. The laundry floor came out at 91.5°F. A floor is also drawn only as warm as the heat its room is getting, not at full output.
+- **Colors stop at walls.** The map's last smoothing ran through them, so the sunroom's cold colored the living room up to 4 ft in while the outdoors colored nothing. It now passes only through open doorways, and the wall to the sunroom has the sunroom's temperature behind it, not the outdoors'.
+- **The scale shows its white**: the bar under the temperature map is taller and outlined, so the middle color can be read against its degrees.
+- **People and appliances** heat the rooms.
+- **A 3D model of the air, conduction and radiation inside the house** (`analytics/niagara_analytics/air.py`, `python -m niagara_analytics air`) gives the heat map its pattern inside each room. It is for calculation only; no page draws it.
+
+## The whole house loses heat, and doors open and close
+- **The house total now has its ceilings, knee walls and air leakage.** They were missing. Today's house goes from 936 to 1,501 Btu/h·°F, the renovated one from 933 to 1,127. `docs/house-model.md` has the methods and sources.
+- **First-floor ceilings under the roof count**, and so do the edges of second-floor rooms that face the attic.
+- **Two attics, as the owner describes them** (`[attic]` in `house_model.toml`): 5″ of spray foam between the rafters over the bedrooms and hallway; a vented attic with bare ceilings behind that wall; 12″ batts over part of the laundry only. Each room lists what is above it. Insulating the vented attic is a What if.
+- A blower-door result goes in `[air_leakage] blower_door`.
+- **Sun on brick, siding and shingles** joins the sun through the windows, on the Sun layer and in the learner's `house.solar` signal, where each wall's own mass holds it back.
+- **Doorways follow the measured law for air through a door**: heat grows with the 1.5 power of the difference. The old fixed rate was too low for a cold room beside a warm one.
+- **Doors open and close**, on the plan and in the room panel. Bedrooms and closets start closed, the rest open (`closed_uses` in `rooms_plan.toml`).
+- **Floors give what the water makes them give.** The 85° surface limit guides the design; it no longer caps the calculation.
+- **The heat map shows what each spot feels**, not one color per room: the air there and the windows, walls, ceiling, floor and radiators it can see, through open doors too (operative temperature, ASHRAE 55). Its colors come from the field: the temperatures on show set the scale, and the legend reads it back. The coldest-day map is color only.
+- **Rooms from A1**: the front bedroom's two closets and its true width, the rear room's closet, and the wall and door between the bedroom hallway and the rear hall. Closet 3 is the attic and has left the model. Closet 2 is the fridge.
+- **Radiators**: the dining room's American Radiator Co. unit has a size (tube or column still to confirm), and the second-floor bath has a radiator (`emit_bath2`, size and thermostat to come). An emitter without a zone names its room in `meta.plan.room`.
+- All thermal assumptions are in `house_model.toml`. The envelope snapshot lists elements only; the page adds them up for any What if.
+
+## Plan with layers, and the heat map
+- **Analytics is part of Plan.** One plan, one layer at a time: Temperature, Heat loss, Heat supply, Sun; now or on the coldest day. Heat loss and Sun also open in 3D. `#analytics` redirects.
+- **Heat map.** `dist/lib/heatflow.js` solves the steady heat flow between emitters, rooms, walls, windows and floors on a 6-inch grid. Every room's heat in equals its heat out. What a published learned room measured replaces the drawing's figure.
+- **A room's load includes the halls, closets and stairs it keeps warm**, so the coldest-day check asks more of the emitters than before.
+- **Every interior square foot belongs to a room**: halls, stairs, closets and the back entry are on the plan, and the config loader rejects a gap. A space without a sensor shows color, not a number.
+- **Sensors have places.** Put a thermostat or a new sensor on the plan, and its reading holds at that spot in the calculation.
+- **The living room, dining room and kitchen are one zone** with one thermostat and three radiators. The `dining` zone, its thermostat, valve, emitter, ports and signals are gone from `system.json`.
+- **Real emitters**: Burnham Baseray 9A, 10 ft (east wall, under the window); Hudson Reed Regent, 1355 W at ΔT50 (north wall, east corner). The first-floor stairs are where the owner's Warmboard plan has them.
+- Baseboard ratings drop the 15% "heating effect" that I=B=R figures include.
+- Walls are lighter, windows and doors close the wall at any height, and the dashed frames are gone.
+
 ## Sidebar
 - The icon rail and the top bar are one sidebar: the house at the top, pages as rows of icon and label, the data source and refresh at the bottom. Pages gain the 48 px the top bar took.
 - Pages are grouped in `NAV_GROUPS`: live (Home, System, History), design (Plan, Analytics), Settings. A planned house drops the live group.

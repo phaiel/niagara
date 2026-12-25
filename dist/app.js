@@ -68,14 +68,14 @@ function setRoute(rest){routeRest=rest||'';const h='#'+page+(routeRest?'/'+route
 // readings; a planned house has none, so it opens on Plan. Old hashes redirect to where their content went.
 const NAV_GROUPS=[
  {live:true,items:[['home','Home','home'],['system','System','topology'],['history','History','clock']]},
- {items:[['plan','Plan','plan'],['analytics','Analytics','analytics']]},
+ {items:[['plan','Plan','plan']]},
  {items:[['settings','Settings','settings']]}];
 const nav=NAV_GROUPS.flatMap(g=>g.items),LIVE_PAGES=NAV_GROUPS.filter(g=>g.live).flatMap(g=>g.items.map(n=>n[0]));
 // Houses from config (view 'houses'): each is its own house with its own rooms (a phase of the house snapshot).
 const houseList=()=>view('houses')?.items||[{id:'house',name:'House',phase:'current',live:true}];
 let houseId=(()=>{try{return localStorage.getItem('niagara-house')}catch{return null}})();
 const curHouse=()=>houseList().find(h=>h.id===houseId)||houseList()[0];
-const REDIRECTS={overview:'home',topology:'system',equipment:'system/devices',events:'system/events',rooms:'home',house:'plan',integrations:'settings'};
+const REDIRECTS={overview:'home',topology:'system',equipment:'system/devices',events:'system/events',rooms:'home',house:'plan',analytics:'plan/loss',integrations:'settings'};
 const PAGES={system:systemPage,history:historyPage,settings:settingsPage};
 const SYSTEM_TABS=[['map','Schematic'],['devices','Devices'],['events','Events']];
 const pageKnown=p=>Object.hasOwn(PAGES,p)||Object.hasOwn(VIEWS,p);
@@ -319,23 +319,34 @@ const houseRamp=layer=>{const r=HOUSE_RAMP[layer];return resolvedTheme()==='dark
 const HOUSE_NEUTRAL={roof:'#d9dadf',context:'#e9e9ed',wall:'#f4f4f6',neighbour:'#d0d1d7',ground:'#ececef'};
 const HOUSE_NEUTRAL_DARK={roof:'#3a3b40',context:'#2a2b2e',wall:'#303134',neighbour:'#4a4b50',ground:'#28292c'};
 const houseNeutral=()=>resolvedTheme()==='dark'?HOUSE_NEUTRAL_DARK:HOUSE_NEUTRAL;
-const HOUSE_UNKNOWNS={basement_insulation:['Basement insulation',{none:'None',spray_foam_2in:'2″ closed-cell foam',spray_foam_2in_rockwool_2x4:'2″ foam + Rockwool 2×4'}],foundation_wall:['Foundation',{concrete_block_8in:'8″ hollow block',poured_concrete_8in:'8″ poured concrete',brick_12in:'12″ brick'}],basement_depth_ft:['Basement floor',{model_stair:'3 ft below grade',seven_foot_ceiling:'4¾ ft below grade'}],windows:['Windows',{single:'Single pane',single_with_storm:'Single + storm',double_clear:'Double, clear',double_low_e:'Double, low-e'}],existing_cavity:['Wood-wall cavity',{empty:'Empty',partial_fill:'Partly filled',r11_batt:'R-11 batts',r13_dense_pack:'R-13 dense-pack'}]};
+const HOUSE_UNKNOWNS={basement_insulation:['Basement insulation',{none:'None',spray_foam_2in:'2″ closed-cell foam',spray_foam_2in_rockwool_2x4:'2″ foam + Rockwool 2×4'}],foundation_wall:['Foundation',{concrete_block_8in:'8″ hollow block',poured_concrete_8in:'8″ poured concrete',brick_12in:'12″ brick'}],basement_depth_ft:['Basement floor',{model_stair:'3 ft below grade',seven_foot_ceiling:'4¾ ft below grade'}],windows:['Windows',{single:'Single pane',single_with_storm:'Single + storm',double_clear:'Double, clear',double_low_e:'Double, low-e'}],vented_attic_insulation:['Vented attic insulation',{none:'None',r19:'R-19',r38:'R-38',r49:'R-49'}],existing_cavity:['Wood-wall cavity',{empty:'Empty',partial_fill:'Partly filled',r11_batt:'R-11 batts',r13_dense_pack:'R-13 dense-pack'}]};
 const compass=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(((d%360)+360)%360/45)%8];
 const unknownLabel=(k,o)=>HOUSE_UNKNOWNS[k]?.[1]?.[o]||kindLabel(o);
 const hEnv=()=>houseData?.envelope?.data,hHouse=()=>houseData?.house?.data,hSolar=()=>houseData?.solar?.data;
 const designDelta=()=>hEnv()?(hEnv().design.indoor_f-hEnv().design.outdoor_f):0;
-const pickValue=(el,choice=houseChoice)=>el.values[el.depends.map(d=>choice[d]).join('|')];
-function houseCase(phase=housePhase,choice=houseChoice){return hEnv()?.phases[phase]?.cases.find(c=>Object.keys(c.choice).every(k=>c.choice[k]===choice[k]))}
+// An element's area, U and UA for a choice of the unknowns, as measured: what the drawings give, times the ratio of the heat
+// the boiler makes to the heat the drawings add up to.
+const pickValue=(el,choice=houseChoice)=>{const v=el.values[el.depends.map(d=>choice[d]).join('|')],k=hEnv().calibration.factor;return v&&{...v,ua:v.ua*k,u:v.u==null?null:v.u*k}};
+// The house for one choice of the unknowns: heat loss by group and in total. An unheated space counts through ISO 13789's
+// b, the share of what the house loses into it that goes on outdoors.
+const BUFFERS={sunroom:['house_sunroom','sunroom_outdoors'],basement:['house_basement','basement_outdoors']};
+function houseCase(phase=housePhase,choice=houseChoice){const els=hEnv()?.phases[phase]?.elements;if(!els||!choice)return null;const by={},b={},groups=Object.fromEntries(Object.keys(hEnv().groups).map(g=>[g,0]));
+ for(const el of els){const v=pickValue(el,choice);if(!v)return null;by[el.boundary]=(by[el.boundary]||0)+v.ua;if(el.boundary==='outdoors')groups[el.group]+=v.ua}
+ for(const [name,[into,out]] of Object.entries(BUFFERS)){const i=by[into]||0,o=by[out]||0;b[name]=i?o/(i+o):0;groups[name]+=i*b[name]}
+ return {groups,b,total:Object.values(groups).reduce((a,x)=>a+x,0)}}
 function houseElements(key,phase=housePhase){return (hEnv()?.phases[phase]?.elements||[]).filter(e=>e.key===key)}
-function elementLabel(key){const [kind,rest]=key.split(/:(.*)/s);const side=rest&&hHouse()?.facades[rest];
- return ({masonry:'Brick wall',wood:'Wood wall',sunroom:'Sunroom wall'}[kind]?({masonry:'Brick wall',wood:'Wood wall',sunroom:'Sunroom wall'}[kind]+' · '+(side?.label||rest)):kind==='window'?'Window · '+rest:kind==='door'?'Door · '+rest:{basement_above:'Basement wall · above grade',basement_below:'Basement wall · below grade',basement_floor:'Basement floor',sunroom_roof:'Sunroom roof',sunroom_floor:'Sunroom floor',sunroom_air_leakage:'Sunroom air leakage',roof:'Roof'}[key]||kindLabel(key))}
+function elementLabel(key){const [kind,rest]=key.split(/:(.*)/s);if(kind==='roof'||kind==='knee_walls')return (kind==='roof'?'Roof · ':'Knee walls · ')+(hEnv()?.phases[housePhase||installedPhase()]?.roof['roof:'+rest]?.name||rest);const side=rest&&hHouse()?.facades[rest];
+ return ({masonry:'Brick wall',wood:'Wood wall',sunroom:'Sunroom wall'}[kind]?({masonry:'Brick wall',wood:'Wood wall',sunroom:'Sunroom wall'}[kind]+' · '+(side?.label||rest)):kind==='window'?'Window · '+rest:kind==='door'?'Door · '+rest:{basement_above:'Basement wall · above grade',basement_below:'Basement wall · below grade',basement_floor:'Basement floor',first_floor:'First floor over the basement',basement_air_leakage:'Basement air leakage',sunroom_roof:'Sunroom roof',sunroom_floor:'Sunroom floor',sunroom_air_leakage:'Sunroom air leakage',air_leakage:'Air leakage'}[key]||kindLabel(key))}
+// The part of the envelope a room's ceiling or knee wall belongs to, by its name.
+const coverElement=(name,phase)=>hEnv().phases[phase].elements.find(e=>e.name===name),coverUA=(name,ft2,phase,choice=houseChoice)=>{const v=pickValue(coverElement(name,phase),choice);return ft2*v.ua/v.area_ft2};
 function elementFlux(key){const els=houseElements(key);if(!els.length)return null;const v=pickValue(els[0]);return v&&v.u!=null?v.u*designDelta():null}
+const solarSurfaces=(phase=housePhase)=>hSolar()?.phases[phase]?.surfaces||{};
 function solarWindows(phase=housePhase){return hSolar()?.phases[phase]?.windows||{}}
 function ramp(layer,t){const r=houseRamp(layer),x=Math.max(0,Math.min(1,t))*(r.length-1),i=Math.min(r.length-2,Math.floor(x)),f=x-i;const a=parseInt(r[i].slice(1),16),b=parseInt(r[i+1].slice(1),16);const ch=s=>Math.round(((a>>s)&255)*(1-f)+((b>>s)&255)*f);return '#'+[16,8,0].map(s=>ch(s).toString(16).padStart(2,'0')).join('')}
 function sunScaleMax(){const w=Object.values(solarWindows());return Math.max(1,Math.ceil(Math.max(...w.map(x=>x.glass_ft2?x.kwh.with_neighbours/x.glass_ft2:0))))}
-const LOSS_MAX=60;
-function surfaceColor(key){const kind=key.split(':')[0],n=houseNeutral();if(kind==='roof')return n.roof;if(kind==='context')return n.context;
- if(houseLayer==='sun'){if(kind!=='window')return n.wall;const w=solarWindows()[key.slice(7)];return w&&w.glass_ft2?ramp('sun',w.kwh.with_neighbours/w.glass_ft2/sunScaleMax()):n.wall}
+const LOSS_MAX=60,SENSOR_3D={radius_m:0.16,height_ft:4.5};   // thermostat height
+function surfaceColor(key){const kind=key.split(':')[0],n=houseNeutral();if(kind==='context')return n.context;
+ if(houseLayer==='sun'){const s=solarSurfaces()[key];if(s)return ramp('sun',s.kwh.with_neighbours/s.area_ft2/sunScaleMax());if(kind!=='window')return n.wall;const w=solarWindows()[key.slice(7)];return w&&w.glass_ft2?ramp('sun',w.kwh.with_neighbours/w.glass_ft2/sunScaleMax()):n.wall}
  const f=elementFlux(key);return f==null?n.wall:ramp('loss',f/LOSS_MAX)}
 function keyGroup(key){return houseElements(key)[0]?.group||null}
 
@@ -346,16 +357,20 @@ function keyGroup(key){return houseElements(key)[0]?.group||null}
 // floor. Radiators live on the zone's emitter asset (where each hangs and its size). Every emitter gives
 // output = Q_ref × (ΔT / ΔT_ref)^n, with ΔT the mean water temperature less the room's, and the reference ratings,
 // exponents, room-load assumptions and design defaults read from the snapshot's library.
-const FT_M=0.3048,ROOM_WALL_TOLERANCE_FT=2,RADIATOR_INSET_FT=0.5,RADIATOR_FT={length:3,height:2,depth:0.6},RADIANT_PITCH_FT=0.9,LABEL_FIT_FRAME=0.96,LABEL_FIT_GROWTH=1.06,LABEL_FIT_TRIES=12,SOLVE_STEPS=40,MOVES_KEY='niagara-renovation-moves';
+const FT_M=0.3048,RADIATOR_INSET_FT=0.5,RADIATOR_FT={length:3,height:2,depth:0.6},RADIANT_PITCH_FT=1,LABEL_FIT_FRAME=0.96,LABEL_FIT_GROWTH=1.06,LABEL_FIT_TRIES=12,SOLVE_STEPS=40,MOVES_KEY='niagara-renovation-moves';
 const PLAN={x0:-1.2,width:31,gap:2.5,top:52,bottom:-2.2,pad:0.7,glyph:0.56,font:0.95,minFont:0.5,valueScale:1.75,subScale:0.78};   // feet; label sizes in feet of text   // feet: each floor's panel, front (street) at the bottom
-const ROOM_SOURCES={learned:'Learned',learning:'Learning',modelled:'Modelled'};
+
 const FLOOR_NAMES={1:'First floor',2:'Second floor'};
-const SIDE_NAME={front:'front',back:'back',left:'left',right:'right'};
+// A wall by the direction it faces, as people name it.
+const COMPASS_WALLS={N:'North',NE:'Northeast',E:'East',SE:'Southeast',S:'South',SW:'Southwest',W:'West',NW:'Northwest'};
+const wallName=side=>hHouse()?.facades[side]?COMPASS_WALLS[compass(hHouse().facades[side].faces_deg)]+' wall':'';
 const PAINT_NAMES={plain:'Plain paint',metallic:'Metallic paint'},COVER_NAMES={none:'No cover',open_top:'Open-top cover',enclosed:'Enclosed cabinet'};
 let emitterDraft=null,placing=false,roomToken='',houseSupply=null,renoMoves=(()=>{try{return JSON.parse(localStorage.getItem(MOVES_KEY)||'{}')||{}}catch{return {}}})();
 const lib=()=>hHouse()?.rooms_library;
 const installedPhase=()=>hHouse()?.installed||'current';
 const phaseRooms=phase=>hHouse()?.phases[phase]?.rooms||[];
+// The rooms of the house proper: the attic is drawn on the plan but has no temperature or load of its own.
+const roomsInside=phase=>phaseRooms(phase).filter(r=>!r.attic);
 const roomById=(id,phase=installedPhase())=>phaseRooms(phase).find(r=>r.id===id)||null;
 const roomOfZone=(zid,phase=installedPhase())=>phaseRooms(phase).find(r=>r.zone===zid)||null;
 const roomName=r=>r.name||zone(r.zone)?.name||r.id;
@@ -364,26 +379,17 @@ const outdoorNow=()=>val(model.signals.find(s=>s.meta?.role==='outdoor_temperatu
 const normRect=([a,b,c,d])=>[Math.min(a,c),Math.min(b,d),Math.max(a,c),Math.max(b,d)];
 const rectArea=rects=>rects.map(normRect).reduce((a,[x0,d0,x1,d1])=>a+(x1-x0)*(d1-d0),0);
 const supplies=()=>houseSupply||(houseSupply={...lib()?.design.default_supply_f});
-function floorLevel(ft,phase=installedPhase()){let level=0;for(const f of hHouse()?.phases[phase]?.floors||[])if(ft>=f.floor_ft)level=f.level;return level}
-// A wall or opening belongs to a room when it lies on the room's edge for that side (within the tolerance, since dormers
-// sit in from the wall) and its position along the wall falls inside the room.
-function rectTouches(side,plane,u,rect){const [x0,d0,x1,d1]=normRect(rect),across=side==='front'||side==='back',edge={front:d0,back:d1,left:x0,right:x1}[side];
- return edge!=null&&Math.abs(plane-edge)<=ROOM_WALL_TOLERANCE_FT&&u>=(across?x0:d0)&&u<(across?x1:d1)}
-function roomEnvelope(plan,phase=installedPhase(),choice=houseChoice){const ph=hHouse()?.phases[phase],c=houseCase(phase,choice);if(!plan||!plan.rects_ft?.length||!ph?.wall_strips||!c)return null;
- const rects=plan.rects_ft,parts={},add=(key,label,area,ua)=>{const p=parts[key]||(parts[key]={key,label,area:0,ua:0});p.area+=area;p.ua+=ua};
- const factor=b=>b==='outdoors'?1:b==='house_sunroom'?c.b:0;   // into an unheated sunroom only b of the flow leaves the house (ISO 13789)
- for(const [f,side,plane,u,key,area,boundary] of ph.wall_strips){if(f!==plan.floor||!rects.some(r=>rectTouches(side,plane,u+0.5,r)))continue;
-  const els=houseElements(key,phase),el=els.find(e=>e.boundary===boundary)||els[0],v=el&&pickValue(el,choice);if(!v||v.u==null)continue;
-  add(key+'|'+boundary,elementLabel(key)+(boundary==='house_sunroom'?' · to the sunroom':''),area,area*v.u*factor(boundary))}
- for(const o of ph.openings){if(o.kind==='passage'||floorLevel(o.sill_ft+o.height_m/FT_M/2,phase)!==plan.floor||!rects.some(r=>rectTouches(o.side,o.plane_ft,o.u_mid_ft,r)))continue;
-  const key=(o.kind==='window'?'window:':'door:')+o.name,el=houseElements(key,phase)[0],v=el&&pickValue(el,choice);if(v)add(key,elementLabel(key),o.area_ft2,v.ua*factor(el.boundary))}
+// A room's outer walls and openings, as the snapshot assigns them. Into an unheated sunroom only b of the flow leaves the
+// house (ISO 13789), and the sunroom's own walls are not the house's loss.
+function roomEnvelope(room,phase=installedPhase(),choice=houseChoice){const c=houseCase(phase,choice);if(!room?.rects_ft?.length||!c)return null;const parts={},factor=b=>b==='outdoors'?1:b==='house_sunroom'?c.b.sunroom:0;
+ for(const w of envelopeParts(phase,choice)){if(w.room!==room.id)continue;const k=w.key+'|'+w.boundary,p=parts[k]||(parts[k]={key:w.key,label:elementLabel(w.key)+(w.boundary==='house_sunroom'?' · to the sunroom':''),area:0,ua:0});p.area+=w.area;p.ua+=w.ua*factor(w.boundary)}
  const list=Object.values(parts).filter(p=>p.ua>0).sort((a,b)=>b.ua-a.ua),sum=f=>list.filter(f).reduce((a,p)=>a+p.area,0);
- return {ua:list.reduce((a,p)=>a+p.ua,0),wall_ft2:sum(p=>!/^(window|door):/.test(p.key)),glass_ft2:sum(p=>p.key.startsWith('window:')),floor_ft2:rectArea(rects),parts:list}}
-// A room's heat loss coefficient: the walls and openings its outline touches, air leakage by volume, and the ceiling
-// for rooms on a top floor, with the phase's assumptions.
-function roomLoad(room,phase){const L=lib()?.loads,P=L?.[phase],env=roomEnvelope({floor:room.level,rects_ft:room.rects_ft},phase);if(!P||!env)return null;
- const area=env.floor_ft2,air=L.air_btu_per_ft3_f*P.air_changes_per_hour*area*(L.ceiling_height_ft[String(room.level)]||0),ceiling=L.ceiling_levels.includes(room.level)?P.ceiling_u*area:0;
- return {ua:env.ua+air+ceiling,walls:env.ua,air,ceiling,area,env}}
+ return {ua:list.reduce((a,p)=>a+p.ua,0),wall_ft2:sum(p=>!/^(window|door):/.test(p.key)),glass_ft2:sum(p=>p.key.startsWith('window:')),floor_ft2:rectArea(room.rects_ft),parts:list}}
+// A room's heat loss coefficient: the walls and openings its outline touches, its share of the house's air leakage by
+// volume, its ceiling where the attic is above, and its floor where that is over the open porch void.
+function roomLoad(room,phase){const L=lib()?.loads,env=roomEnvelope(room,phase);if(!L||!env)return null;const at=key=>{const el=houseElements(key,phase)[0];return el&&pickValue(el)};
+ const leak=at('air_leakage'),air=leak.ua/leak.volume_ft3*env.floor_ft2*L.ceiling_height_ft[String(room.level)],per=v=>v.ua/v.area_ft2,ceiling=room.ceilings.reduce((a,c)=>a+coverUA('ceilings: '+c.cover,c.area_ft2,phase),0),floor=(room.open_floor_ft2?per(at('sunroom_floor'))*room.open_floor_ft2:0)+(room.basement_ft2?per(at('first_floor'))*room.basement_ft2*houseCase(phase).b.basement:0);
+ return {ua:env.ua+air+ceiling+floor,walls:env.ua,air,ceiling,floor,area:env.floor_ft2,env}}
 function roomNow(z){if(!z)return {state:'unzoned'};const T=val(zoneSignal(z,'temperature')),setpoint=val(zoneSignal(z,'setpoint')),call=val(zoneSignal(z,'call')),valve=val(zoneSignal(z,'end_switch'));
  return {T,setpoint,call,valve,state:valve===true?'heating':call===true?'calling':call===false?'satisfied':'unknown'}}
 function emitterK(x){const e=x?.emitter_output_btuh,n=x?.emitter_exponent;return e&&n?{K:e.mean/e.at_delta_t_f**n,n}:null}
@@ -396,15 +402,22 @@ function radiatorRef(r){const E=lib()?.emitters,t=r&&E?.types[r.type];if(!t)retu
  if(t.basis==='edr_table'){const per=E.edr_per_section[t.table]?.[String(r.count)]?.[String(r.height_in)];if(per&&r.sections>0){edr=per*r.sections;q=edr*E.edr_btuh_per_ft2;dt=edrDt}}
  else if(t.basis==='edr'){if(r.edr>0){edr=+r.edr;q=edr*E.edr_btuh_per_ft2;dt=edrDt}}
  else if(t.basis==='rated_w_dt50'){if(r.watts_dt50>0){q=r.watts_dt50*P.watts_to_btuh;dt=P.dt50_mean_water_f-P.dt50_room_f}}
- else if(t.basis==='per_ft_180'){if(r.btuh_per_ft>0&&r.length_ft>0){q=r.btuh_per_ft*r.length_ft;dt=P.per_ft_mean_water_f-P.per_ft_room_f}}
+ else if(t.basis==='per_ft_180'){if(r.btuh_per_ft>0&&r.length_ft>0){q=r.btuh_per_ft/P.per_ft_heating_effect*r.length_ft;dt=P.per_ft_mean_water_f-P.per_ft_room_f}}
  else if(t.basis==='rated_btuh'){if(r.btuh>0&&r.at_mean_f>r.at_room_f){q=+r.btuh;dt=r.at_mean_f-r.at_room_f}}
  if(q==null)return null;const derate=(E.derate.paint[r.paint||'plain']??1)*(E.derate.cover[r.cover||'none']??1);return {q:q*derate,dt,n,edr,derate}}
+// A radiator's size on the plan: by its sections when they are known, else as recorded.
+function radiatorFt(u){const E=lib().emitters,r=u.rating;return {height:u.height_ft||(r?.height_in>0?r.height_in/12:RADIATOR_FT.height),length:E.types[r?.type]?.basis==='edr_table'&&r.sections>0?r.sections*E.section_in/12:u.length_ft||RADIATOR_FT.length,depth:u.depth_ft||RADIATOR_FT.depth}}
 function radiatorOutput(r,meanF,roomF){const ref=radiatorRef(r);return ref?ref.q*Math.max(0,(meanF-roomF)/ref.dt)**ref.n:null}
 // The old straight-line rule for EDR: 150 Btu/h per EDR at 170 °F, 20 less for every 10 °F cooler.
 function oldRuleOutput(r,meanF,roomF){const E=lib()?.emitters,ref=radiatorRef(r);if(!ref?.edr)return null;const shift=(meanF-roomF)-(E.edr_mean_water_f-E.edr_room_f);return Math.max(0,ref.edr*(E.edr_btuh_per_ft2+E.old_rule_btuh_per_edr_per_f*shift))*ref.derate}
-function radiantProduct(p){const base=lib()?.emitters.radiant[p?.product];if(!base)return null;const own=Object.fromEntries(Object.entries(p).filter(([k,v])=>k!=='product'&&v!==''&&v!=null).map(([k,v])=>[k,+v]));return {...base,...own,product:p.product}}
-// Radiant floors: Btu/h per square foot of panel, (mean water - room) over the resistances, held to the surface limit.
-function radiantFlux(p,meanF,roomF){const E=lib().emitters;return Math.max(0,Math.min((meanF-roomF)/(p.panel_r+p.cover_r+E.surface_r),(p.max_floor_f-roomF)/E.surface_r))}
+function radiantProduct(p){const base=lib()?.emitters.radiant[p?.product];if(!base)return null;const own=Object.fromEntries(Object.entries(p).filter(([k,v])=>k!=='product'&&v!==''&&v!=null).map(([k,v])=>[k,typeof v==='string'&&v.trim()!==''&&Number.isFinite(+v)?+v:v]));return {...base,...own,product:p.product}}
+// The floor with tubing under it: the panels as installed, or the product's usual share of the room.
+const panelArea=(p,room)=>p.panels_ft?rectArea(p.panels_ft):rectArea(room.rects_ft)*p.coverage;
+// What a warm floor gives the room. Panels under cabinets and appliances (outside p.open_ft) work through their base too.
+function radiantArea(p,room){const E=lib().emitters,all=panelArea(p,room),open=p.open_ft?rectArea(p.open_ft):all,r=p.panel_r+p.cover_r+E.surface_r;return open+(all-open)*r/(r+E.covered_r)}
+const radiantHeat=(p,room,meanF,roomF)=>radiantFlux(p,meanF,roomF)*radiantArea(p,room);
+// Radiant floors: Btu/h per square foot of panel, (mean water - room) over the resistances, up to the floor's surface limit.
+function radiantFlux(p,meanF,roomF){const r=lib().emitters.surface_r;return Math.max(0,Math.min((meanF-roomF)/(p.panel_r+p.cover_r+r),(p.max_floor_f-roomF)/r))}
 function radiantMeanFor(p,flux,roomF){const E=lib().emitters;return flux>(p.max_floor_f-roomF)/E.surface_r?null:roomF+flux*(p.panel_r+p.cover_r+E.surface_r)}
 const meanOf=(supply,radiant)=>supply-lib().emitters[radiant?'radiant_drop_f':'radiator_drop_f']/2;
 
@@ -413,11 +426,14 @@ const meanOf=(supply,radiant)=>supply-lib().emitters[radiant?'radiant_drop_f':'r
 // zone's radiators; a radiator can be moved to another room as a what-if (kept in this browser), and radiators of
 // zones with no room left are spare.
 function zoneEmitter(zid){return asset(zone(zid)?.meta?.emitter_id)||null}
+// The emitter that heats a room: its zone's, or one placed in the room whose thermostat is not known yet.
+const roomEmitter=r=>r?.zone?zoneEmitter(r.zone):model.assets.find(a=>a.kind==='emitter'&&r&&a.meta?.plan?.room===r.id)||null;
 function emitterUnits(em){return emitterDraft?.emitter===em?.id?emitterDraft.units:em?.meta?.plan?.units||[]}
 function emitterRadiant(em){const p=emitterDraft?.emitter===em?.id?emitterDraft.radiant:em?.meta?.plan?.radiant;return p?radiantProduct(p):null}
 function radiatorsByRoom(phase){const rooms=phaseRooms(phase),today=phase===installedPhase(),out=Object.fromEntries(rooms.map(r=>[r.id,[]])),spare=[];
  for(const z of model.zones){const em=zoneEmitter(z.id);if(!em||emitterRadiant(em))continue;const home=rooms.find(r=>r.zone===z.id&&(today||r.emitters==='zone'));
   emitterUnits(em).forEach((u,i)=>{const key=em.id+'#'+(u.id||i),moved=today?null:renoMoves[key],target=moved?rooms.find(r=>r.id===moved):home;(target?out[target.id]:spare).push({key,unit:u,index:i,emitter:em,zone:z,home,moved:!!target&&target!==home})})}
+ if(today)for(const r of rooms){const em=r.zone?null:roomEmitter(r);if(em)emitterUnits(em).forEach((u,i)=>out[r.id].push({key:em.id+'#'+(u.id||i),unit:u,index:i,emitter:em,zone:null,home:r,moved:false}))}
  for(const r of rooms){const moved=out[r.id].filter(x=>x.moved);if(!moved.length)continue;const [x0,d0,x1]=normRect(r.rects_ft[0]);moved.forEach((x,j)=>{x.unit={...x.unit,floor:r.level,wall:'front',x_ft:x0+(x1-x0)*(j+1)/(moved.length+1),d_ft:d0+RADIATOR_INSET_FT}})}
  return {out,spare}}
 function roomRadiant(room,phase){if(room.radiant)return {p:radiantProduct({product:room.radiant}),planned:true};const em=room.zone&&(phase===installedPhase()||room.emitters==='zone')?zoneEmitter(room.zone):null;const p=em&&emitterRadiant(em);return p?{p,emitter:em}:null}
@@ -426,7 +442,7 @@ function roomRadiant(room,phase){if(room.radiant)return {p:radiantProduct({produ
 // The meter's heat is shared among the rooms whose valves are proven open: by each room's emitter output at the
 // current mean water temperature when every open room's emitters are known (rated, or learned), otherwise evenly.
 function emitterCapacity(z,meanF,roomF){const em=zoneEmitter(z.id),room=roomOfZone(z.id);const rp=em&&emitterRadiant(em);
- if(rp&&room)return radiantFlux(rp,meanF,roomF)*rectArea(room.rects_ft)*rp.coverage;
+ if(rp&&room)return radiantHeat(rp,room,meanF,roomF);
  const units=emitterUnits(em),outs=units.map(u=>radiatorOutput(u.rating,meanF,roomF));if(units.length&&outs.every(v=>v!=null))return outs.reduce((a,b)=>a+b,0);
  const k=emitterK(learnedRoom(z.id));return k?k.K*Math.max(0,meanF-roomF)**k.n:null}
 function heatSplit(){const out={};for(const c of model.circuits||[]){if(!c.signals)continue;const now=circuitNow(c),zs=model.zones.filter(z=>z.manifold_id===c.asset_id);
@@ -436,24 +452,25 @@ function heatSplit(){const out={};for(const c of model.circuits||[]){if(!c.signa
  return out}
 function roomDemand(room,split=heatSplit()){const z=zone(room.zone),phase=installedPhase(),load=roomLoad(room,phase),learned=z?learnedRoom(z.id):null,now=roomNow(z),outdoor=outdoorNow(),e=hEnv(),k=emitterK(learned);
  const ua=learned?learned.ua.mean:load?load.ua:null,design=ua!=null&&e?ua*designDelta():null;
- return {room,z,plan:{floor:room.level,rects_ft:room.rects_ft},env:load?.env||null,load,learned,now,outdoor,ua,k,design,source:learned?(learned.published?'learned':'learning'):load?'modelled':null,
+ return {room,z,env:load?.env||null,load,learned,now,outdoor,ua,k,design,source:learned?(learned.published?'learned':'learning'):load?'modeled':null,
   lossNow:ua!=null&&now.T!=null&&outdoor!=null?ua*(now.T-outdoor):null,split:z?split[z.id]||null:null,heatIn:z?split[z.id]?.btuh??null:null,
   waterAtDesign:k&&design!=null?e.design.indoor_f+(design/k.K)**(1/k.n):null}}
 
 // ---- design-day check: does each room's emitter cover its load at the chosen supply temperatures? ----
-function roomCheck(room,phase,byRoom=radiatorsByRoom(phase)){const e=hEnv(),L=lib(),Tin=e.design.indoor_f,sup=supplies(),range=L.design.supply_range_f;
+// heat: what the room's emitters give on the coldest day, its share of the spaces without emitters included.
+function roomCheck(room,phase,byRoom=radiatorsByRoom(phase),heat=coldestDay(phase)?.heat[room.id]){const e=hEnv(),L=lib(),Tin=e.design.indoor_f,sup=supplies(),range=L.design.supply_range_f;
  const learned=phase===installedPhase()&&room.zone&&houseData?.rooms?.source==='live'?learnedRoom(room.zone):null,load=roomLoad(room,phase),ua=learned?learned.ua.mean:load?.ua??null;
- const need=room.heated===false||ua==null?null:ua*designDelta(),radiant=roomRadiant(room,phase),rads=radiant?[]:byRoom.out[room.id]||[],circuit=radiant?'radiant':'radiators',mean=meanOf(sup[circuit],!!radiant);
- const area=rectArea(room.rects_ft),outs=rads.map(x=>radiatorOutput(x.unit.rating,mean,Tin)),rated=outs.every(v=>v!=null);
- const have=radiant?radiantFlux(radiant.p,mean,Tin)*area*radiant.p.coverage:rads.length?outs.reduce((a,b)=>a+(b||0),0):null;
+ const need=room.heated===false||ua==null?null:!learned&&heat!=null?heat:ua*designDelta(),radiant=roomRadiant(room,phase),rads=radiant?[]:byRoom.out[room.id]||[],circuit=radiant?'radiant':'radiators',mean=meanOf(sup[circuit],!!radiant);
+ const area=rectArea(room.rects_ft),warm=radiant?panelArea(radiant.p,room):null,outs=rads.map(x=>radiatorOutput(x.unit.rating,mean,Tin)),rated=outs.every(v=>v!=null);
+ const have=radiant?radiantHeat(radiant.p,room,mean,Tin):rads.length?outs.reduce((a,b)=>a+(b||0),0):null;
  let minSupply=null;
- if(need!=null&&radiant){const m=radiantMeanFor(radiant.p,need/(area*radiant.p.coverage),Tin);minSupply=m==null?Infinity:m+L.emitters.radiant_drop_f/2}
+ if(need!=null&&radiant){const m=radiantMeanFor(radiant.p,need/radiantArea(radiant.p,room),Tin);minSupply=m==null?Infinity:m+L.emitters.radiant_drop_f/2}
  else if(need!=null&&rads.length&&rated){const give=m=>rads.reduce((a,x)=>a+radiatorOutput(x.unit.rating,m,Tin),0);let lo=Tin,hi=meanOf(range[1],false);
   if(give(hi)<need)minSupply=Infinity;else{for(let i=0;i<SOLVE_STEPS;i++){const mid=(lo+hi)/2;if(give(mid)>=need)hi=mid;else lo=mid}minSupply=hi+L.emitters.radiator_drop_f/2}}
  const status=room.heated===false?'unheated':need==null?'unrated':!radiant&&!rads.length?'none':!rated?'unrated':have>=need*(1+L.design.margin_tight)?'ok':have>=need?'tight':'short';
- const floorF=radiant&&need!=null?Tin+Math.min(need/(area*radiant.p.coverage),(radiant.p.max_floor_f-Tin)/L.emitters.surface_r)*L.emitters.surface_r:null;
- return {room,need,have,mean,circuit,radiant,rads,outs,rated,minSupply,status,learned,load,ua,area,floorF,source:learned?(learned.published?'learned':'learning'):'modelled'}}
-function phaseChecks(phase){const by=radiatorsByRoom(phase);return {checks:phaseRooms(phase).map(r=>roomCheck(r,phase,by)),spare:by.spare}}
+ const floorF=radiant?Tin+radiantFlux(radiant.p,mean,Tin)*L.emitters.surface_r:null;
+ return {room,need,have,mean,circuit,radiant,rads,outs,rated,minSupply,status,learned,load,ua,area,warm,floorF,source:learned?(learned.published?'learned':'learning'):'modeled'}}
+function phaseChecks(phase){const by=radiatorsByRoom(phase),heat=coldestDay(phase)?.heat||{};return {checks:roomsInside(phase).map(r=>roomCheck(r,phase,by,heat[r.id])),spare:by.spare}}
 function circuitNeeds(checks){const out={};for(const c of checks){if(c.minSupply==null||c.room.heated===false)continue;const k=c.circuit;if(!out[k]||c.minSupply>out[k].minSupply)out[k]={minSupply:c.minSupply,room:c.room}}return out}
 const CIRCUIT_NAMES={radiators:'Radiators',radiant:'Floors'};
 
@@ -471,7 +488,7 @@ function ratingForm(u,i){const E=lib().emitters,r=u.rating||{},t=E.types[r.type]
  if(t?.basis==='rated_btuh')h+=num('btuh','Rated Btu/h',r.btuh)+num('at_mean_f','At mean water, °F',r.at_mean_f)+num('at_room_f','In a room at, °F',r.at_room_f);
  if(t)h+=num('exponent','Exponent n',r.exponent,'placeholder="'+esc(t.exponent)+'"')+sel('paint','Finish',Object.entries(PAINT_NAMES),r.paint||'plain')+sel('cover','Cover',Object.entries(COVER_NAMES),r.cover||'none');
  return '<div class="rating-form">'+h+'</div>'}
-function startEmitterDraft(roomId){const r=roomById(roomId,installedPhase())||roomById(roomId);const em=r?.zone&&zoneEmitter(r.zone);if(!em){toast('This room has no emitter on record');return}
+function startEmitterDraft(roomId){const r=roomById(roomId,installedPhase())||roomById(roomId);const em=roomEmitter(r);if(!em){toast('This room has no emitter on record');return}
  const plan=em.meta?.plan||{};emitterDraft={emitter:em.id,room:r.id,units:(plan.units||[]).map(u=>({...u,rating:u.rating?{...u.rating}:null})),radiant:plan.radiant?{...plan.radiant}:null};render()}
 function placeUnitAt(q){const d=emitterDraft,r=d&&roomById(d.room,installedPhase());if(!r||q.level!==r.level){toast('Click inside '+(r?roomName(r):'the room'));return false}
  const rects=r.rects_ft.map(normRect);let best=null;for(const [x0,d0,x1,d1] of rects){if(q.x<x0-1||q.x>x1+1||q.d<d0-1||q.d>d1+1)continue;for(const [wall,dist] of [['front',Math.abs(q.d-d0)],['back',Math.abs(q.d-d1)],['left',Math.abs(q.x-x0)],['right',Math.abs(q.x-x1)]])if(!best||dist<best.dist)best={wall,dist,r:[x0,d0,x1,d1]}}
@@ -479,7 +496,7 @@ function placeUnitAt(q){const d=emitterDraft,r=d&&roomById(d.room,installedPhase
  const unit={...(d.units[i]||{id:'r'+(Math.max(0,...d.units.map(u=>+String(u.id||'').replace(/\D/g,'')||0))+1),length_ft:RADIATOR_FT.length,rating:null}),floor:r.level,wall:w,x_ft:+(w==='left'?x0+RADIATOR_INSET_FT:w==='right'?x1-RADIATOR_INSET_FT:clamp(q.x,x0+1,x1-1)).toFixed(2),d_ft:+(w==='front'?d0+RADIATOR_INSET_FT:w==='back'?d1-RADIATOR_INSET_FT:clamp(q.d,d0+1,d1-1)).toFixed(2)};
  d.units[i]=unit;return true}
 async function saveEmitterDraft(){const d=emitterDraft,em=asset(d.emitter);if(!em)return;const plan={...(em.meta?.plan||{}),provisional:em.meta?.plan?.provisional??true};
- if(d.radiant)plan.radiant=Object.fromEntries(Object.entries(d.radiant).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>[k,k==='product'?v:+v]));else plan.units=d.units.map(u=>({...u,rating:u.rating&&u.rating.type?Object.fromEntries(Object.entries(u.rating).filter(([,v])=>v!==''&&v!=null)):null}));
+ if(d.radiant)plan.radiant=Object.fromEntries(Object.entries(d.radiant).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>[k,Number.isFinite(+v)&&typeof v!=='object'?+v:v]));else plan.units=d.units.map(u=>({...u,rating:u.rating&&u.rating.type?Object.fromEntries(Object.entries(u.rating).filter(([,v])=>v!==''&&v!=null)):null}));
  const body={metadata:{...em.meta,plan}},token=$('#roomToken')?.value||roomToken,headers={'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},dry=mode!=='local';
  try{const res=await getJSON('/api/assets/'+encodeURIComponent(em.id)+(dry?'?simulate=true':''),{method:'PATCH',headers,body:JSON.stringify(body)});
   if(dry){const rec=modelRecord('assets',res.resource);model.assets=model.assets.map(x=>x.id===rec.id?rec:x)}else{defaultModel=await api.resources();model=structuredClone(defaultModel)}}
@@ -499,9 +516,9 @@ function createHouse3D(T){const renderer=new T.WebGLRenderer({antialias:true,alp
  const meshFrom=(positions,key,opts={})=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshLambertMaterial({color:0xffffff,side:T.DoubleSide,...opts}));m.userData.key=key;return m};
  const label=(text,size=1)=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=512;c.height=96;x.font='600 44px Inter,-apple-system,Segoe UI,Arial,sans-serif';x.fillStyle=themeColor('--paper')||'#ffffff';const w=Math.min(500,x.measureText(text).width+40);x.beginPath();x.roundRect((512-w)/2,14,w,68,12);x.fill();x.fillStyle=themeColor('--text-2')||'#5b5e68';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,49);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:true,depthWrite:false,transparent:true}));s.scale.set(6*size,1.125*size,1);s.renderOrder=10;s.userData.halfW=w/512*s.scale.x/2;return s};
  const toModel=(alt,az)=>{const f=hHouse().site.front_azimuth_deg*Math.PI/180,a=alt*Math.PI/180,z=az*Math.PI/180,e=Math.cos(a)*Math.sin(z),n=Math.cos(a)*Math.cos(z);return new T.Vector3(n*Math.sin(f)-e*Math.cos(f),Math.sin(a),e*Math.sin(f)+n*Math.cos(f))};
- S.build=()=>{const h=hHouse(),phase=housePhase,ph=h.phases[phase],depth=h.basement_depth_m[houseChoice.basement_depth_ft];const sig=phase+'|'+depth+'|'+houseLayer+'|'+resolvedTheme();if(S.built===sig)return;const fresh=!S.built;S.built=sig;
+ S.build=()=>{const h=hHouse(),phase=housePhase,ph=h.phases[phase],depth=h.basement_depth_m[houseChoice.basement_depth_ft];const sig=phase+'|'+depth+'|'+houseLayer+'|'+resolvedTheme()+'|'+JSON.stringify(temperatureSensors().map(q=>q.plan));if(S.built===sig)return;const fresh=!S.built;S.built=sig;
   for(const g of [root,overlay])while(g.children.length){const c=g.children.pop();c.geometry?.dispose();c.material?.map?.dispose();c.material?.dispose()}S.pick=[];
-  for(const [key,pos] of Object.entries(ph.meshes)){const m=meshFrom(fromCm(pos),key,key==='roof'?{transparent:true,opacity:0.94}:{});root.add(m);if(key!=='context')S.pick.push(m);if(!key.startsWith('window')&&!key.startsWith('door')&&key!=='context'){const ed=new T.LineSegments(new T.EdgesGeometry(m.geometry,28),new T.LineBasicMaterial({color:themeColor('--wire')||'#868892',transparent:true,opacity:0.32}));ed.userData.edge=true;root.add(ed)}}
+  for(const [key,pos] of Object.entries(ph.meshes)){const m=meshFrom(fromCm(pos),key,key.startsWith('roof:')?{transparent:true,opacity:0.94}:{});root.add(m);if(key!=='context')S.pick.push(m);if(!key.startsWith('window')&&!key.startsWith('door')&&key!=='context'){const ed=new T.LineSegments(new T.EdgesGeometry(m.geometry,28),new T.LineBasicMaterial({color:themeColor('--wire')||'#868892',transparent:true,opacity:0.32}));ed.userData.edge=true;root.add(ed)}}
   const [[x0,z0],[x1,z1]]=ph.basement.footprint_m,y=-depth;const quad=(a,b,c,d)=>[...a,...b,...c,...a,...c,...d];
   const walls=[].concat(quad([x0,0,z0],[x1,0,z0],[x1,y,z0],[x0,y,z0]),quad([x1,0,z0],[x1,0,z1],[x1,y,z1],[x1,y,z0]),quad([x1,0,z1],[x0,0,z1],[x0,y,z1],[x1,y,z1]),quad([x0,0,z1],[x0,0,z0],[x0,y,z0],[x0,y,z1]));
   for(const [key,pos] of [['basement_below',walls],['basement_floor',quad([x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1])]]){const m=meshFrom(new Float32Array(pos),key);S.pick.push(m);root.add(m)}
@@ -510,6 +527,7 @@ function createHouse3D(T){const renderer=new T.WebGLRenderer({antialias:true,alp
   const pit=new T.Mesh(new T.PlaneGeometry(x1-x0+2*gap,z1-z0+2*gap),new T.MeshBasicMaterial({color:themeColor('--fill-strong')||'#d8d9de'}));pit.rotation.x=-Math.PI/2;pit.position.set(cxm,y-0.02,czm);overlay.add(pit);
   const cut=new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(x1-x0+2*gap,z1-z0+2*gap)),new T.LineBasicMaterial({color:themeColor('--partition')||'#a7a9b2'}));cut.rotation.x=-Math.PI/2;cut.position.set(cxm,0.01,czm);overlay.add(cut);
   if(h.neighbours.length){const n=meshFrom(fromCm(h.neighbours),'neighbour',{color:houseNeutral().neighbour,transparent:true,opacity:0.16,depthWrite:false});overlay.add(n);const ne=new T.LineSegments(new T.EdgesGeometry(n.geometry,25),new T.LineBasicMaterial({color:themeColor('--hair-strong')||'#bfc0c7',transparent:true,opacity:0.45}));overlay.add(ne)}
+  if(phase===installedPhase())for(const q of temperatureSensors()){if(!q.plan)continue;const base=ph.floors.find(f=>f.level===q.plan.floor).floor_ft,dot=new T.Mesh(new T.SphereGeometry(SENSOR_3D.radius_m,16,12),new T.MeshBasicMaterial({color:themeColor('--ink'),depthTest:false,transparent:true}));dot.position.set(q.plan.x_ft*FT_M,(base+SENSOR_3D.height_ft)*FT_M,-q.plan.d_ft*FT_M);dot.renderOrder=11;overlay.add(dot)}
   const c=S.centre.set((x0+x1)/2,1.6,(z0+z1)/2),north=new T.Vector3(...h.site.north_model).normalize();
   S.north=north;
   S.facadeLabels=[];
@@ -517,7 +535,7 @@ function createHouse3D(T){const renderer=new T.WebGLRenderer({antialias:true,alp
   if(houseLayer==='sun'){const colours=[themeColor('--heat-strong')||'#963a10',themeColor('--sun-3')||'#d49506',themeColor('--warn')||'#a87300'];h.sun_paths.forEach((p,i)=>{const pts=p.points.map(q=>c.clone().addScaledVector(toModel(q.altitude,q.azimuth),12));if(pts.length<2)return;overlay.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:colours[i%3],transparent:true,opacity:0.85})));const hourly=p.points.filter(q=>new Date(q.time).getUTCMinutes()===0).map(q=>c.clone().addScaledVector(toModel(q.altitude,q.azimuth),12));overlay.add(new T.Points(new T.BufferGeometry().setFromPoints(hourly),new T.PointsMaterial({color:colours[i%3],size:7,sizeAttenuation:false})));const top=p.points.reduce((a,q)=>q.altitude>a.altitude?q:a);const l=label(new Date(p.date+'T12:00:00Z').toLocaleString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})+' · '+Math.round(top.altitude)+'°',0.5);l.position.copy(c).addScaledVector(toModel(top.altitude,top.azimuth),13.4);overlay.add(l)})}
   if(fresh)S.view('iso',false)};
 
- S.recolor=()=>{const sel=selected?.startsWith('el:')?selected.slice(3):null;for(const m of root.children){if(!m.userData.key)continue;const key=m.userData.key,g=keyGroup(key),dim=houseGroup&&g!==houseGroup&&key!=='roof';const col=new T.Color(surfaceColor(key));if(dim)col.lerp(new T.Color(themeColor('--fill')||'#f4f4f6'),0.78);m.material.color.copy(col);m.material.emissive?.set(key===sel?themeColor('--accent'):key===S.hover?(themeColor('--wall')||'#35373f'):0x000000);m.material.emissiveIntensity=key===sel?0.55:0.22}
+ S.recolor=()=>{const sel=selected?.startsWith('el:')?selected.slice(3):null;for(const m of root.children){if(!m.userData.key)continue;const key=m.userData.key,g=keyGroup(key),dim=houseGroup&&g!==houseGroup&&!key.startsWith('roof:');const col=new T.Color(surfaceColor(key));if(dim)col.lerp(new T.Color(themeColor('--fill')||'#f4f4f6'),0.78);m.material.color.copy(col);m.material.emissive?.set(key===sel?themeColor('--accent'):key===S.hover?(themeColor('--wall')||'#35373f'):0x000000);m.material.emissiveIntensity=key===sel?0.55:0.22}
   for(const c of root.children)if(c.userData.edge)c.material.opacity=houseGroup?0.12:0.32};
  S.update=()=>{if(!S.host)return;S.build();S.recolor();draw()};
  S.view=(v,animate=true)=>{const c=S.centre,dir={sun:[-1.1,1.55,0.75],iso:[-1.05,0.72,1],front:[0,0.32,1],left:[-1,0.32,0],back:[0,0.32,-1],top:[0,1,0.012]}[v]||[-1.05,0.72,1];const d=new T.Vector3(...dir).normalize();let dist=v==='top'?40:v==='sun'?46:31;controls.target.copy(c);
@@ -526,8 +544,8 @@ function createHouse3D(T){const renderer=new T.WebGLRenderer({antialias:true,alp
   controls.update();draw()};
  S.labelsInFrame=()=>{const right=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,0),p=new T.Vector3();return (S.facadeLabels||[]).every(l=>[-1,1].every(sg=>{p.copy(l.position).addScaledVector(right,sg*l.userData.halfW).project(camera);return Math.abs(p.x)<=LABEL_FIT_FRAME&&Math.abs(p.y)<=LABEL_FIT_FRAME}))};
  const hit=ev=>{const r=renderer.domElement.getBoundingClientRect();pointer.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);const h=ray.intersectObjects(S.pick,false)[0];return h?h.object.userData.key:null};
- let down=null;renderer.domElement.addEventListener('pointerdown',ev=>{down=[ev.clientX,ev.clientY]});renderer.domElement.addEventListener('pointerup',ev=>{if(!down||Math.hypot(ev.clientX-down[0],ev.clientY-down[1])>4)return;const key=hit(ev);if(key&&key!=='roof'){selected='el:'+key;renderDrawer()}else if(selected?.startsWith('el:')){selected=null;renderDrawer()}S.update()});
- renderer.domElement.addEventListener('pointermove',ev=>{if(ev.buttons)return;const key=hit(ev),tip=$('#houseTip');if(key!==S.hover){S.hover=key;S.recolor();draw()}if(!tip)return;if(!key){tip.hidden=true;renderer.domElement.style.cursor='';return}renderer.domElement.style.cursor='pointer';const r=S.host.getBoundingClientRect(),f=elementFlux(key),w=solarWindows()[key.startsWith('window:')?key.slice(7):''];tip.hidden=false;tip.innerHTML='<b>'+esc(key==='roof'?'Roof · not in the model':elementLabel(key))+'</b>'+(key==='roof'?'':houseLayer==='sun'&&w?'<span>'+esc(fmt(w.kwh.with_neighbours,1))+' kWh in January</span>':f!=null?'<span>'+esc(fmt(f,1))+' Btu/h·ft² at design</span>':'');tip.style.left=Math.min(ev.clientX-r.left+14,r.width-220)+'px';tip.style.top=(ev.clientY-r.top+14)+'px'});
+ let down=null;renderer.domElement.addEventListener('pointerdown',ev=>{down=[ev.clientX,ev.clientY]});renderer.domElement.addEventListener('pointerup',ev=>{if(!down||Math.hypot(ev.clientX-down[0],ev.clientY-down[1])>4)return;const key=hit(ev);if(key&&!key.startsWith('roof:')){selected='el:'+key;renderDrawer()}else if(selected?.startsWith('el:')){selected=null;renderDrawer()}S.update()});
+ renderer.domElement.addEventListener('pointermove',ev=>{if(ev.buttons)return;const key=hit(ev),tip=$('#houseTip');if(key!==S.hover){S.hover=key;S.recolor();draw()}if(!tip)return;if(!key){tip.hidden=true;renderer.domElement.style.cursor='';return}renderer.domElement.style.cursor='pointer';const r=S.host.getBoundingClientRect(),f=elementFlux(key),w=solarWindows()[key.startsWith('window:')?key.slice(7):''],s=solarSurfaces()[key];tip.hidden=false;tip.innerHTML='<b>'+esc(elementLabel(key))+'</b>'+(houseLayer==='sun'&&(s||w)?'<span>'+esc(fmt((s||w).kwh.with_neighbours,1))+' kWh in January</span>':f!=null?'<span>'+esc(fmt(f,1))+' Btu/h·ft² at design</span>':'');tip.style.left=Math.min(ev.clientX-r.left+14,r.width-220)+'px';tip.style.top=(ev.clientY-r.top+14)+'px'});
  renderer.domElement.addEventListener('pointerleave',()=>{S.hover=null;const tip=$('#houseTip');if(tip)tip.hidden=true;S.recolor();draw()});
  const ro=new ResizeObserver(()=>{if(!S.host)return;const w=S.host.clientWidth,h=S.host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();draw()});
  S.attach=host=>{if(S.host!==host){ro.disconnect();S.host=host;host.appendChild(renderer.domElement);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';ro.observe(host)}const w=host.clientWidth,h=host.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}S.update()};

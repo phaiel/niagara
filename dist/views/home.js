@@ -36,7 +36,8 @@ const Home=(()=>{
  const fillOf=(s,c)=>s.kind==='unheated'?'blank':s.kind==='none'||s.kind==='stale'?'hatch':s.kind==='below'?(-s.off>=c.tint_step2_f?'below2':'below1'):s.kind==='above'?(s.off>=c.tint_step2_f?'above2':'above1'):'none';
  function stateLabel(s){if(s.kind==='unheated')return '';if(s.fault==='stale')return STATUSES.stale.word+' · '+span(s.reading.age);if(s.kind==='none')return 'No reading';if(s.fault==='valve')return 'Valve not open';if(s.sp==null)return '';
   return 'Set '+degrees(s.sp)}
- function tile(s,c){if(!s||s.kind==='unheated')return {fill:'blank',value:'',label:''};const lab=stateLabel(s),value=s.T==null?NONE:roomTemp(s.T),off=s.kind==='below'||s.kind==='above'?offset(s.off):null;
+ // A space without a sensor shows its name; Plan's heat map gives its color.
+ function tile(s,c){if(!s||s.kind==='unheated')return {fill:'none',value:'',label:'',inert:true};const lab=stateLabel(s),value=s.T==null?NONE:roomTemp(s.T),off=s.kind==='below'||s.kind==='above'?offset(s.off):null;
   return {fill:fillOf(s,c),value,label:lab,mark:off,fault:!!s.fault,level:s.fault==='stale'?'warn':'fault',glyph:s.valve===true?'heat':null,title:[roomName(s.r),s.T==null?null:value,lab,s.valve===true?'Heating':null].filter(Boolean).join(' · ')}}
  // A valve that should be open and is not is a fault; otherwise its own state.
  const valveHtml=s=>s.fault==='valve'?statusHtml('fault','Not open'):stateHtml('end_switch',s.valve);
@@ -133,10 +134,10 @@ const Home=(()=>{
  function equipment(st,c){const rd=st.reading,age=rd.state==='stale'?statusHtml('stale',STATUSES.stale.word+' · '+span(rd.age)):rd.state==='ok'&&st.T!=null?(mode==='demo'?'Now':span(rd.age)):NONE;
   let h=row('Thermostat',age)+row('Valve',st.z.valve_id?'<a href="'+systemHref(st.z.valve_id)+'">'+esc(asset(st.z.valve_id)?.name||st.z.valve_id)+'</a>':NONE);if(!hHouse()?.phases||!st.r.rects_ft?.length)return h;
   const ph=installedPhase(),rp=roomRadiant(st.r,ph),rads=rp?[]:radiatorsByRoom(ph).out[st.r.id]||[];
-  if(rp)h+=row('Floor',esc(rp.p.label)+' · '+esc(fmt(rectArea(st.r.rects_ft)*rp.p.coverage,0))+' ft²');
-  const sized=rads.map((x,i)=>[i,sizeOf(x)]).filter(([,sz])=>sz);if(rads.length&&!sized.length)h+=row('Radiators',esc(fmt(rads.length,0)));else sized.forEach(([i,sz])=>{h+=row('Radiator '+(esc(i+1)),esc(sz))});return h}
+  if(rp)h+=row('Floor',esc(rp.p.label)+' · '+esc(fmt(panelArea(rp.p,st.r),0))+' ft²');
+  const sized=rads.map((x,i)=>[x.unit.name||'Radiator '+(i+1),sizeOf(x)]).filter(([,sz])=>sz);if(rads.length)h+=row('Radiators',esc(fmt(rads.length,0)));sized.forEach(([name,sz])=>{h+=row(esc(name),esc(sz))});return h}
  function heat(st){if(!(hHouse()?.phases&&lib())||!st.r.rects_ft?.length)return '';const d=roomDemand(st.r),sp=d.split,basisIn=sp?.basis==='emitter'?'Meter · by emitter':sp?'Meter · even split':null;
-  const basisLoss=d.source==='modelled'?'Modelled':d.source?(d.source==='learned'?'Learned':'Learning')+' · '+d.learned.nights+' nights':null,line=(k,v,b)=>row(esc(k),esc(amount(v,'BTU/h'))+(v!=null&&b?'<small>'+esc(b)+'</small>':''));
+  const basisLoss=d.source==='modeled'?'Modeled':d.source?(d.source==='learned'?'Learned':'Learning')+' · '+d.learned.nights+' nights':null,line=(k,v,b)=>row(esc(k),esc(amount(v,'BTU/h'))+(v!=null&&b?'<small>'+esc(b)+'</small>':''));
   return '<details class="hp-sec hp-heat"><summary><h3>Heat</h3></summary>'+line('In now',d.heatIn,basisIn)+line('Loss now',d.lossNow,basisLoss)+'</details>'}
  function roomSide(st,c){const s=series(st.z,c.chart_h),tr=trend(s,c),e=eta(st,tr,c),kind=st.kind==='below'||st.kind==='above'?st.kind:'in';
   const fields=row('Call',stateHtml('call',st.call,st.callSince))+row('Valve',valveHtml(st))+

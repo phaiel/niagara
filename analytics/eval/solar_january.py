@@ -53,7 +53,9 @@ def main():
         wrong = G.load(site={"front_azimuth_deg": 138.0}, shading={"include_surroundings": False})
         sides, total = by_side(wrong, G.solar_gains(wrong, weather, phase), phase)
         rows["house shades itself, front at 138°"] = dict(by_side=sides, total=total)
-        peak = G.house_solar(cfg, full, phase)
+        solid = G.opaque_gains(cfg, weather, phase, table=table)
+        rows["walls and roof"] = {k: round(float(v), 1) for k, v in (solid.sum() / G.BTUH_PER_W / 1000).items()}
+        peak = G.house_solar(cfg, full, phase, opaque=G.delayed(cfg, solid, phase))
         rows["peak hour BTU/h"] = round(float(peak.max()))
         rows["mean daytime BTU/h"] = round(float(peak[weather.ghi > 0].mean()))
         out[phase] = rows

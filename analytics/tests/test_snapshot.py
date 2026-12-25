@@ -15,17 +15,21 @@ class EnvelopeSnapshotTests(unittest.TestCase):
         cls.data = S.envelope_snapshot(cls.hm)
 
     def test_every_combination_is_tabulated_and_groups_add_up(self):
-        n = np.prod([len(v) for v in self.data["unknowns"].values()])
+        """The page adds the elements up for any choice of the unknowns; the base case is written out to check it against."""
         for phase, p in self.data["phases"].items():
-            self.assertEqual(len(p["cases"]), n)
-            for c in p["cases"]:
-                self.assertAlmostEqual(sum(c["groups"].values()), c["total"], delta=0.01)
+            for el in p["elements"]:
+                self.assertEqual(len(el["values"]), np.prod([len(self.data["unknowns"][d]) for d in el["depends"]], dtype=int), el["name"])
+                self.assertIn(el["group"], self.data["groups"])
+            parts = G.breakdown(self.hm, phase)
+            self.assertAlmostEqual(sum(v for k, v in parts.items() if k != "total"), p["total"], places=2)
+            self.assertAlmostEqual(parts["total"], p["total"], places=2)
 
-    def test_cases_match_the_geometry_module(self):
+    def test_the_ceilings_and_the_air_are_in_the_total(self):
         table = G.compare(self.hm)
-        for phase, p in self.data["phases"].items():
-            base = next(c for c in p["cases"] if c["choice"] == self.data["base"])
-            self.assertAlmostEqual(base["total"], table[(table.case == "base") & (table.phase == phase)].total.iloc[0], places=2)
+        for phase in self.data["phases"]:
+            base = table[(table.case == "base") & (table.phase == phase)].iloc[0]
+            for part in ("ceilings", "knee walls", "air leakage"):
+                self.assertGreater(base[part], 0, f"{phase} {part}")
 
     def test_element_lookups_reproduce_the_components(self):
         rng = random.Random(7)
@@ -43,6 +47,10 @@ class EnvelopeSnapshotTests(unittest.TestCase):
         self.assertEqual(els["masonry:left"]["depends"], [])
         self.assertEqual(els["window:left3"]["depends"], ["windows"])
         self.assertEqual(sorted(els["basement_below"]["depends"]), ["basement_depth_ft", "basement_insulation", "foundation_wall"])
+        self.assertEqual([els["roof:front"]["depends"], els["knee_walls:rear"]["depends"]], [[], ["vented_attic_insulation"]])
+        self.assertEqual(els["air_leakage"]["depends"], [])
+        self.assertEqual(els["basement_air_leakage"]["depends"], ["basement_depth_ft"])
+        self.assertEqual(els["first_floor"]["depends"], [])
         self.assertEqual(els["basement_floor"]["depends"], ["basement_depth_ft"])
 
 
@@ -52,7 +60,7 @@ class HouseSnapshotTests(unittest.TestCase):
         house, env = S.house_snapshot(hm), S.envelope_snapshot(hm)
         for phase, p in house["phases"].items():
             keys = {e["key"] for e in env["phases"][phase]["elements"]}
-            shown = set(p["meshes"]) - {"roof", "context"}
+            shown = set(p["meshes"]) - {"context"}
             self.assertEqual(shown - keys, set(), phase)
             windows = {f"window:{o['name']}" for o in p["openings"] if o["kind"] == "window"}
             self.assertEqual(windows - set(p["meshes"]), set(), phase)
@@ -71,7 +79,7 @@ class HouseSnapshotTests(unittest.TestCase):
         tolerance, one_strip_ft2 = 0.04, 8.0
         for phase, p in house["phases"].items():
             strips = {}
-            for floor, side, plane, u, key, area, boundary in p["wall_strips"]:
+            for floor, side, plane, u, key, area, boundary, _room in p["wall_strips"]:
                 self.assertIn(floor, (1, 2))
                 self.assertEqual(side, key.split(":")[1])
                 strips[key, boundary] = strips.get((key, boundary), 0.0) + area
@@ -96,10 +104,14 @@ class SolarAndRoomsTests(unittest.TestCase):
     def test_shipped_solar_is_ordered_by_shading(self):
         doc = json.loads((DIST / "solar.json").read_text())
         for phase, p in doc["data"]["phases"].items():
-            for name, w in p["windows"].items():
+            for name, w in [*p["windows"].items(), *p["surfaces"].items()]:
                 k = w["kwh"]
                 self.assertGreaterEqual(k["open_sky"] + 1e-6, k["self_shaded"], name)
                 self.assertGreaterEqual(k["self_shaded"] + 1e-6, k["with_neighbours"], name)
+            self.assertLessEqual({"roof:front", "roof:rear"}, set(p["surfaces"]))
+            glass = sum(w["kwh"]["with_neighbours"] for w in p["windows"].values() if w["boundary"] in ("outdoors", "basement"))
+            solid = sum(x["kwh"]["with_neighbours"] for x in p["surfaces"].values())
+            self.assertAlmostEqual(p["into_house_kwh"]["with_neighbours"], glass + solid, delta=0.1)
 
     def test_shipped_rooms_are_a_labelled_simulation_and_needs_explain_publishing(self):
         doc = json.loads((DIST / "rooms.simulation.json").read_text())

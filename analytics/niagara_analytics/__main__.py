@@ -8,6 +8,7 @@
 House model (config/house_model.toml and house_model/<phase>/):
   python -m niagara_analytics openings [--phase renovated]        # every window and door, to fill in [zones]
   python -m niagara_analytics envelope                            # wall, window, door and sunroom UA, current vs renovated
+  python -m niagara_analytics air                                 # solve the air in 3D again; then rebuild the app snapshots
   python -m niagara_analytics solar --weather weather.csv --to solar.csv   # per-zone solar gain signals for the learner
 
 App snapshots (served at /api/analytics_snapshots/{kind}):
@@ -35,7 +36,7 @@ def parse_set(pairs):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="niagara_analytics")
-    ap.add_argument("command", choices=["backtest", "tune", "export", "openings", "envelope", "solar", "snapshot"])
+    ap.add_argument("command", choices=["backtest", "tune", "export", "openings", "envelope", "solar", "snapshot", "air"])
     ap.add_argument("--source", help="csv:PATH or timescale:CONNINFO")
     ap.add_argument("--start", type=dt.date.fromisoformat, help="first local day")
     ap.add_argument("--days", type=int)
@@ -56,6 +57,8 @@ def main(argv=None):
         return house_model(a)
     if a.command == "snapshot":
         return snapshots(a)
+    if a.command == "air":
+        return solve_air(a)
     if not (a.source and a.start and a.days):
         ap.error(f"{a.command} needs --source, --start and --days")
     cfg = config.load(a.config, overrides_path=a.overrides)
@@ -106,6 +109,14 @@ def snapshots(a):
         print(f"stored {len(docs)} snapshots")
 
 
+def solve_air(a):
+    from . import air, rooms_plan, snapshot as S
+    hm, cfg = GEO.load(a.house_model), config.load(a.config, overrides_path=a.overrides)
+    system = json.loads(config.resolve(cfg, cfg.house.system_json).read_text())
+    print("wrote", air.rebuild(system, S.house_snapshot(hm, a.house_model, air=False), S.envelope_snapshot(hm, a.house_model), rooms_plan.load(),
+                               hm.calibration.people_btuh, print))
+
+
 def house_model(a):
     hm = GEO.load(a.house_model)
     if a.command == "openings":
@@ -116,11 +127,13 @@ def house_model(a):
         if not (a.weather and a.to):
             raise SystemExit("solar needs --weather and --to")
         learning = config.load(a.config, overrides_path=a.overrides)
-        per_window = GEO.solar_gains(hm, GEO.read_weather_csv(a.weather), a.phase, a.house_model)
+        weather = GEO.read_weather_csv(a.weather)
+        per_window = GEO.solar_gains(hm, weather, a.phase, a.house_model)
         zones = GEO.zone_solar(hm, per_window)
         if zones.empty:
             print("No zones mapped in [zones] of the house model; writing the house total only.")
-        zones[learning.house.solar_signal_template.format(zone="house")] = GEO.house_solar(hm, per_window, a.phase, a.house_model)
+        zones[learning.house.solar_signal_template.format(zone="house")] = GEO.house_solar(
+            hm, per_window, a.phase, a.house_model, GEO.delayed(hm, GEO.opaque_gains(hm, weather, a.phase, a.house_model), a.phase, a.house_model))
         zones = zones.rename(columns=lambda z: z if z.endswith(".solar") else learning.house.solar_signal_template.format(zone=z))
         zones.index = GEO.interval_start(hm, zones.index)      # hourly buckets are labelled by their start
         long = zones.rename_axis("time").reset_index().melt(id_vars="time", var_name="signal_id", value_name="value")

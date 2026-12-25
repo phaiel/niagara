@@ -93,10 +93,10 @@ sleep_start_hour = 22
 sleep_end_hour = 7
 presence_probability = 0.95
 day_people_btuh = 300.0
-day_rooms = ["living", "dining"]
+day_rooms = ["living"]
 day_start_hour = 7
 day_end_hour = 22
-cooking_room = "dining"
+cooking_room = "living"
 cooking_btuh = 1000.0
 cooking_start_hour = 17
 cooking_end_hour = 19
@@ -104,7 +104,7 @@ base_gain_btuh = 50.0                # electronics, every room, all hours
 
 [events]
 party_every_days = 14
-party_rooms = ["living", "dining"]
+party_rooms = ["living"]
 party_btuh = 2000.0
 party_start_hour = 18
 party_end_hour = 23
@@ -137,25 +137,15 @@ solar_error_sd = 0.2                 # per-room error of the geometry-computed s
 solar_to_air_fraction = 0.4
 
 # Rooms keyed by zone id. UA in BTU/h·°F, capacities in BTU/°F.
+# Living room, dining room and kitchen: one open space on one thermostat.
 [rooms.living]
-ua_air = 120.0
-ua_mass = 260.0
-h_air_mass = 900.0
-c_air = 900.0
-c_mass = 7000.0
-solar_aperture_ft2 = 14.0
-facade_share = 1.0
-setpoint_f = 68.0
-sleepers = 0
-
-[rooms.dining]
-ua_air = 80.0
-ua_mass = 150.0
-h_air_mass = 600.0
-c_air = 600.0
-c_mass = 4500.0
-solar_aperture_ft2 = 8.0
-facade_share = 0.7
+ua_air = 200.0
+ua_mass = 410.0
+h_air_mass = 1500.0
+c_air = 1500.0
+c_mass = 11500.0
+solar_aperture_ft2 = 22.0
+facade_share = 0.89
 setpoint_f = 68.0
 sleepers = 0
 
@@ -227,5 +217,5 @@ sleepers = 0
 
 [coupling]
 # Heat flow between neighbouring rooms, BTU/h·°F (the learner doesn't model this).
-pairs = [["living", "dining", 80.0], ["bed1", "bed2", 40.0], ["bed2", "bed3", 40.0], ["living", "other_ci", 50.0],
+pairs = [["bed1", "bed2", 40.0], ["bed2", "bed3", 40.0], ["living", "other_ci", 50.0],
          ["warmboard", "living", 60.0], ["bath", "bed1", 30.0]]

@@ -166,7 +166,7 @@
     },
     {
       "id": "therm_living",
-      "name": "Living room thermostat",
+      "name": "Living area thermostat",
       "kind": "thermostat",
       "provisional": true,
       "meta": {
@@ -177,7 +177,7 @@
     },
     {
       "id": "valve_living",
-      "name": "Living room valve",
+      "name": "Living area valve",
       "kind": "valve",
       "provisional": true,
       "meta": {
@@ -188,93 +188,70 @@
     },
     {
       "id": "emit_living",
-      "name": "Living room radiators",
+      "name": "Living area radiators",
       "kind": "emitter",
       "provisional": true,
       "meta": {
         "x": 810,
         "y": 51,
-        "description": "3 cast-iron radiator(s)",
+        "description": "3 radiators on one thermostat",
         "count": 3,
         "manifold": "radman",
         "plan": {
           "units": [
             {
               "id": "r1",
+              "name": "Burnham Baseray 9A",
               "floor": 1,
               "wall": "front",
-              "x_ft": 8.5,
+              "x_ft": 7.75,
               "d_ft": 10.0,
-              "length_ft": 3.5
+              "length_ft": 10.0,
+              "rating": {
+                "type": "cast_iron_baseboard",
+                "btuh_per_ft": 480,
+                "length_ft": 10,
+                "exponent": 1.24
+              },
+              "height_ft": 0.82,
+              "depth_ft": 0.21
             },
             {
               "id": "r2",
+              "name": "Hudson Reed Regent",
               "floor": 1,
               "wall": "right",
-              "x_ft": 27.4,
-              "d_ft": 14.5,
-              "length_ft": 3.0
+              "x_ft": 27.55,
+              "d_ft": 10.5,
+              "length_ft": 1.54,
+              "rating": {
+                "type": "panel",
+                "watts_dt50": 1355,
+                "exponent": 1.35
+              },
+              "height_ft": 4.92,
+              "depth_ft": 0.33
             },
             {
               "id": "r3",
               "floor": 1,
-              "wall": "front",
-              "x_ft": 23.8,
-              "d_ft": 10.0,
-              "length_ft": 3.0
+              "wall": "back",
+              "x_ft": 4.3,
+              "d_ft": 34.1,
+              "length_ft": 1.67,
+              "name": "American Radiator Co.",
+              "rating": {
+                "type": "cast_iron_column",
+                "count": 4,
+                "height_in": 38,
+                "sections": 8
+              },
+              "height_ft": 3.17,
+              "depth_ft": 0.96
             }
           ],
           "provisional": true,
-          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
-        }
-      }
-    },
-    {
-      "id": "therm_dining",
-      "name": "Dining room thermostat",
-      "kind": "thermostat",
-      "provisional": true,
-      "meta": {
-        "x": 995,
-        "y": 99,
-        "description": "Provisional room assignment; Nest/Ecobee/web integration to confirm."
-      }
-    },
-    {
-      "id": "valve_dining",
-      "name": "Dining room valve",
-      "kind": "valve",
-      "provisional": true,
-      "meta": {
-        "x": 810,
-        "y": 99,
-        "description": "Zone actuator with end-switch indication."
-      }
-    },
-    {
-      "id": "emit_dining",
-      "name": "Dining room radiator",
-      "kind": "emitter",
-      "provisional": true,
-      "meta": {
-        "x": 810,
-        "y": 130,
-        "description": "1 cast-iron radiator(s)",
-        "count": 1,
-        "manifold": "radman",
-        "plan": {
-          "units": [
-            {
-              "id": "r1",
-              "floor": 1,
-              "wall": "left",
-              "x_ft": 1.35,
-              "d_ft": 33.08,
-              "length_ft": 2.0
-            }
-          ],
-          "provisional": true,
-          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
+          "basis": "Owner: dining room west wall; north wall of the living room, east corner; under the large front window. r1 from the Burnham data sheet (500 lb/h, 180 °F), exponent fitted to its 150-230 °F ratings; r2 from its published 1355 W at ΔT50 and 679 W at ΔT30. r3 from the owner: American Radiator Co., original to the house, 8 sections of 4, 38 in tall; entered as columns (64 ft², about 11.5 in deep): the owner reports the room held on -10 °F days with 140 to 160 °F water, which tubes (34 ft²) could not do. Confirm by its depth. Dimensions: Baseray 9 7/8 by 2 1/2 in from its data sheet; Regent 59 by 18.5 by 4 in from Hudson Reed; the dining radiator at 2 1/2 in a section."
         }
       }
     },
@@ -319,11 +296,13 @@
               "wall": "front",
               "x_ft": 14.4,
               "d_ft": 10.2,
-              "length_ft": 3.5
+              "length_ft": 1.5,
+              "height_ft": 2.17,
+              "depth_ft": 0.6
             }
           ],
           "provisional": true,
-          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
+          "basis": "Not measured. Placed under a window on the drawings, and drawn at the smallest 4-tube, 26 in cast iron that carries the room's own modeled loss at 0 °F with 160 °F water. Replace with the real radiator."
         }
       }
     },
@@ -368,11 +347,13 @@
               "wall": "left",
               "x_ft": 2.6,
               "d_ft": 30.5,
-              "length_ft": 3.5
+              "length_ft": 1.9,
+              "height_ft": 2.17,
+              "depth_ft": 0.6
             }
           ],
           "provisional": true,
-          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
+          "basis": "Not measured. Placed under a window on the drawings, and drawn at the smallest 4-tube, 26 in cast iron that carries the room's own modeled loss at 0 °F with 160 °F water. Replace with the real radiator."
         }
       }
     },
@@ -417,11 +398,13 @@
               "wall": "right",
               "x_ft": 26.2,
               "d_ft": 30.0,
-              "length_ft": 3.5
+              "length_ft": 1.5,
+              "height_ft": 2.17,
+              "depth_ft": 0.6
             }
           ],
           "provisional": true,
-          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
+          "basis": "Not measured. Placed under a window on the drawings, and drawn at the smallest 4-tube, 26 in cast iron that carries the room's own modeled loss at 0 °F with 160 °F water. Replace with the real radiator."
         }
       }
     },
@@ -466,11 +449,13 @@
               "wall": "right",
               "x_ft": 27.4,
               "d_ft": 43.0,
-              "length_ft": 3.0
+              "length_ft": 2.7,
+              "height_ft": 2.17,
+              "depth_ft": 0.6
             }
           ],
           "provisional": true,
-          "basis": "Provisional: placed under windows on the drawings; confirm where each radiator hangs and enter its size."
+          "basis": "Not measured. Placed under a window on the drawings, and drawn at the smallest 4-tube, 26 in cast iron that carries the room's own modeled loss at 0 °F with 160 °F water. Replace with the real radiator."
         }
       }
     },
@@ -509,9 +494,87 @@
         "manifold": "ufman",
         "plan": {
           "radiant": {
-            "product": "warmboard"
+            "product": "warmboard",
+            "panels_ft": [
+              [
+                0.74,
+                34.6,
+                11.65,
+                43.35
+              ],
+              [
+                11.65,
+                40.7,
+                12.6,
+                43.35
+              ],
+              [
+                0.74,
+                43.35,
+                12.6,
+                43.65
+              ],
+              [
+                6.65,
+                43.65,
+                12.6,
+                46.67
+              ],
+              [
+                8.28,
+                46.67,
+                12.6,
+                49.77
+              ]
+            ],
+            "open_ft": [
+              [
+                3.02,
+                35.41,
+                11.64,
+                40.13
+              ],
+              [
+                7.77,
+                34.8,
+                11.64,
+                35.41
+              ],
+              [
+                7.34,
+                40.13,
+                11.64,
+                43.3
+              ],
+              [
+                11.64,
+                40.89,
+                12.59,
+                43.3
+              ],
+              [
+                8.28,
+                43.3,
+                12.59,
+                43.65
+              ],
+              [
+                6.65,
+                43.65,
+                12.59,
+                46.67
+              ],
+              [
+                8.28,
+                46.67,
+                12.59,
+                49.77
+              ]
+            ],
+            "tubes_along": "depth"
           },
-          "provisional": true
+          "provisional": true,
+          "basis": "Edge to edge, under the cabinets, washer and dryer, up to the stairs (owner). open_ft is the walking floor on the owner's laundry floor plan. Warmboard-S, sales order 50405.10: 2 left, 1 right, 2 double panels, 160 ft² before trimming; one loop, tubes parallel to the walkway."
         }
       }
     },
@@ -550,9 +613,45 @@
         "manifold": "ufman",
         "plan": {
           "radiant": {
-            "product": "mortar_bed"
+            "product": "mortar_bed",
+            "panels_ft": [
+              [
+                12.6,
+                40.45,
+                18.5,
+                47.64
+              ]
+            ]
           },
-          "provisional": true
+          "provisional": true,
+          "basis": "Everywhere but the tub (owner). The tub's front edge is from the 3D model."
+        }
+      }
+    },
+    {
+      "id": "emit_bath2",
+      "name": "Second-floor bath radiator",
+      "kind": "emitter",
+      "provisional": true,
+      "meta": {
+        "description": "1 short cast-iron radiator",
+        "count": 1,
+        "plan": {
+          "room": "bath2",
+          "units": [
+            {
+              "id": "r1",
+              "floor": 2,
+              "wall": "back",
+              "x_ft": 16.9,
+              "d_ft": 49.3,
+              "length_ft": 2.0,
+              "height_ft": 1.5,
+              "depth_ft": 0.6
+            }
+          ],
+          "provisional": true,
+          "basis": "Owner: a short radiator. Its size, its place and the thermostat that runs it are still to come. Its dimensions here are stand-ins."
         }
       }
     }
@@ -891,90 +990,6 @@
       "id": "zvc.proof_living",
       "asset_id": "zvc",
       "name": "Proof Living",
-      "medium": "control",
-      "direction": "in"
-    },
-    {
-      "id": "radman.supply_dining",
-      "asset_id": "radman",
-      "name": "Supply Dining",
-      "medium": "water",
-      "direction": "out"
-    },
-    {
-      "id": "valve_dining.in",
-      "asset_id": "valve_dining",
-      "name": "In",
-      "medium": "water",
-      "direction": "in"
-    },
-    {
-      "id": "valve_dining.out",
-      "asset_id": "valve_dining",
-      "name": "Out",
-      "medium": "water",
-      "direction": "out"
-    },
-    {
-      "id": "emit_dining.in",
-      "asset_id": "emit_dining",
-      "name": "In",
-      "medium": "water",
-      "direction": "in"
-    },
-    {
-      "id": "emit_dining.out",
-      "asset_id": "emit_dining",
-      "name": "Out",
-      "medium": "water",
-      "direction": "out"
-    },
-    {
-      "id": "radman.return_dining",
-      "asset_id": "radman",
-      "name": "Return Dining",
-      "medium": "water",
-      "direction": "in"
-    },
-    {
-      "id": "therm_dining.demand",
-      "asset_id": "therm_dining",
-      "name": "Demand",
-      "medium": "control",
-      "direction": "out"
-    },
-    {
-      "id": "zvc.call_dining",
-      "asset_id": "zvc",
-      "name": "Call Dining",
-      "medium": "control",
-      "direction": "in"
-    },
-    {
-      "id": "zvc.actuator_dining",
-      "asset_id": "zvc",
-      "name": "Actuator Dining",
-      "medium": "control",
-      "direction": "out"
-    },
-    {
-      "id": "valve_dining.actuator",
-      "asset_id": "valve_dining",
-      "name": "Actuator",
-      "medium": "control",
-      "direction": "in"
-    },
-    {
-      "id": "valve_dining.end_switch",
-      "asset_id": "valve_dining",
-      "name": "End Switch",
-      "medium": "control",
-      "direction": "out"
-    },
-    {
-      "id": "zvc.proof_dining",
-      "asset_id": "zvc",
-      "name": "Proof Dining",
       "medium": "control",
       "direction": "in"
     },
@@ -1677,54 +1692,6 @@
       "meta": {}
     },
     {
-      "id": "radman.supply_dining>valve_dining.in",
-      "from_port": "radman.supply_dining",
-      "to_port": "valve_dining.in",
-      "kind": "supply",
-      "provisional": true,
-      "meta": {}
-    },
-    {
-      "id": "valve_dining.out>emit_dining.in",
-      "from_port": "valve_dining.out",
-      "to_port": "emit_dining.in",
-      "kind": "supply",
-      "provisional": true,
-      "meta": {}
-    },
-    {
-      "id": "emit_dining.out>radman.return_dining",
-      "from_port": "emit_dining.out",
-      "to_port": "radman.return_dining",
-      "kind": "return",
-      "provisional": true,
-      "meta": {}
-    },
-    {
-      "id": "therm_dining.demand>zvc.call_dining",
-      "from_port": "therm_dining.demand",
-      "to_port": "zvc.call_dining",
-      "kind": "control",
-      "provisional": true,
-      "meta": {}
-    },
-    {
-      "id": "zvc.actuator_dining>valve_dining.actuator",
-      "from_port": "zvc.actuator_dining",
-      "to_port": "valve_dining.actuator",
-      "kind": "control",
-      "provisional": true,
-      "meta": {}
-    },
-    {
-      "id": "valve_dining.end_switch>zvc.proof_dining",
-      "from_port": "valve_dining.end_switch",
-      "to_port": "zvc.proof_dining",
-      "kind": "control",
-      "provisional": true,
-      "meta": {}
-    },
-    {
       "id": "radman.supply_bed1>valve_bed1.in",
       "from_port": "radman.supply_bed1",
       "to_port": "valve_bed1.in",
@@ -2016,14 +1983,7 @@
   "rooms": [
     {
       "id": "room_living",
-      "name": "Living room",
-      "floor": "First floor",
-      "meta": {},
-      "provisional": true
-    },
-    {
-      "id": "room_dining",
-      "name": "Dining room",
+      "name": "Living, dining, kitchen",
       "floor": "First floor",
       "meta": {},
       "provisional": true
@@ -2074,7 +2034,7 @@
   "zones": [
     {
       "id": "living",
-      "name": "Living room",
+      "name": "Living, dining, kitchen",
       "room_id": "room_living",
       "manifold_id": "radman",
       "thermostat_id": "therm_living",
@@ -2082,19 +2042,6 @@
       "meta": {
         "emitter_id": "emit_living",
         "emitter_count": 3
-      },
-      "provisional": true
-    },
-    {
-      "id": "dining",
-      "name": "Dining room",
-      "room_id": "room_dining",
-      "manifold_id": "radman",
-      "thermostat_id": "therm_dining",
-      "valve_id": "valve_dining",
-      "meta": {
-        "emitter_id": "emit_dining",
-        "emitter_count": 1
       },
       "provisional": true
     },
@@ -2240,74 +2187,6 @@
       "source_id": "mqtt",
       "binding": {
         "topic": "niagara/living/end_switch",
-        "encoding": "scalar"
-      },
-      "meta": {
-        "role": "end_switch"
-      }
-    },
-    {
-      "id": "dining.temperature",
-      "label": "Room temperature",
-      "asset_id": "therm_dining",
-      "zone_id": "dining",
-      "data_type": "number",
-      "unit": "°F",
-      "expected_seconds": 180,
-      "source_id": "mqtt",
-      "binding": {
-        "topic": "niagara/dining/temperature",
-        "encoding": "scalar"
-      },
-      "meta": {
-        "role": "temperature"
-      }
-    },
-    {
-      "id": "dining.setpoint",
-      "label": "Thermostat setpoint",
-      "asset_id": "therm_dining",
-      "zone_id": "dining",
-      "data_type": "number",
-      "unit": "°F",
-      "expected_seconds": 180,
-      "source_id": "mqtt",
-      "binding": {
-        "topic": "niagara/dining/setpoint",
-        "encoding": "scalar"
-      },
-      "meta": {
-        "role": "setpoint"
-      }
-    },
-    {
-      "id": "dining.call",
-      "label": "Thermostat heat call",
-      "asset_id": "therm_dining",
-      "zone_id": "dining",
-      "data_type": "boolean",
-      "unit": "",
-      "expected_seconds": 120,
-      "source_id": "mqtt",
-      "binding": {
-        "topic": "niagara/dining/call",
-        "encoding": "scalar"
-      },
-      "meta": {
-        "role": "call"
-      }
-    },
-    {
-      "id": "dining.end_switch",
-      "label": "Valve end switch",
-      "asset_id": "valve_dining",
-      "zone_id": "dining",
-      "data_type": "boolean",
-      "unit": "",
-      "expected_seconds": 120,
-      "source_id": "mqtt",
-      "binding": {
-        "topic": "niagara/dining/end_switch",
         "encoding": "scalar"
       },
       "meta": {

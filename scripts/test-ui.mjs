@@ -17,32 +17,32 @@ const show=(p,extra='')=>{evalCode(`page=${JSON.stringify(p)};routeRest='';selec
 assert.equal(loadApp().evalCode('page'),'home','Home is the default route');
 evalCode(`${LIVE0};houseData={...houseSnaps};houseFor='demo';housePhase='current';houseChoice={...houseSnaps.envelope.data.base}`);
 for(const m of ['demo','snapshot','local']){evalCode(`mode=${JSON.stringify(m)};houseFor=mode`);
- for(const p of ['home','system','analytics','history','plan','settings']){const html=show(p);assert.ok(html.includes('class="content page-'+p),m+' '+p);
-  assert.deepEqual(railOf(html),[['home','Home'],['system','System'],['history','History'],['plan','Plan'],['analytics','Analytics'],['settings','Settings']],m+' '+p+' rail');
+ for(const p of ['home','system','history','plan','settings']){const html=show(p);assert.ok(html.includes('class="content page-'+p),m+' '+p);
+  assert.deepEqual(railOf(html),[['home','Home'],['system','System'],['history','History'],['plan','Plan'],['settings','Settings']],m+' '+p+' rail');
   assert.ok(html.includes('data-nav="'+p+'" title="'),p+' is on the rail');assert.match(html,new RegExp('class="nav active" data-nav="'+p+'"'),p+' is the active rail item');
   assert.equal((html.match(/class="nav-group"/g)||[]).length,3,'live pages, design pages and settings are separate groups');assert.ok(html.includes('id="modeSelect"'),'the data-mode select sits in the sidebar');
   for(const gone of ['overview','topology','equipment','rooms','house','events','integrations'])assert.ok(!html.includes('data-nav="'+gone+'"'),m+' '+p+' rail has no '+gone)}
  for(const [p,to] of [['house','plan'],['rooms','home']]){assert.ok(show(p).includes('class="content page-'+to),m+' '+p+' lands on '+to);assert.equal(evalCode('page'),to)}}
-// a planned house (the renovation) has no live equipment: its rail is Analytics, Plan and Settings, and live pages land on Plan
-evalCode(`houseId='niagara-renovation';mode='demo'`);for(const p of ['home','system','history']){const html=show(p);assert.equal(evalCode('page'),'plan',p+' on a planned house');assert.deepEqual(railOf(html),[['plan','Plan'],['analytics','Analytics'],['settings','Settings']])}
+// a planned house (the renovation) has no live equipment: its rail is Plan and Settings, and live pages land on Plan
+evalCode(`houseId='niagara-renovation';mode='demo'`);for(const p of ['home','system','history']){const html=show(p);assert.equal(evalCode('page'),'plan',p+' on a planned house');assert.deepEqual(railOf(html),[['plan','Plan'],['settings','Settings']])}
 {const html=show('plan');assert.match(html,/<select id="houseSelect"[^>]*>.*<option value="niagara-renovation" selected>Niagara renovation<\/option>/,'the sidebar names the selected house');assert.equal(evalCode('curHouse().phase'),'renovated')}
 evalCode(`houseId='niagara'`);assert.equal(evalCode('curHouse().live'),true);
 assert.ok(!show('home').includes('side-collapsed'),'the sidebar starts open');
 evalCode('toggleSidebar()');assert.equal(evalCode(`localStorage.getItem('niagara-sidebar')`),'collapsed');
 {const html=show('home');assert.match(html,/class="app side-collapsed"/,'a new render keeps it folded');assert.match(html,/side-toggle"[^>]*aria-label="Expand sidebar" aria-expanded="false"/);for(const id of ['houseSelect','modeSelect'])assert.ok(html.includes('id="'+id+'"'),id+' is still there when folded')}
 evalCode('toggleSidebar()');assert.equal(evalCode(`localStorage.getItem('niagara-sidebar')`),'open');
-console.log('PASS: rail of six labelled destinations in every data mode, Home by default, old House and Rooms hashes land on Plan and Home; a planned house shows Analytics, Plan and Settings');
+console.log('PASS: rail of five labelled destinations in every data mode, Home by default, old House and Rooms hashes land on Plan and Home; a planned house shows Plan and Settings');
 
 // 2. Old hashes redirect to where their content went, with the matching System sub-view; unknown pages go Home.
 evalCode('mode="demo"');
-for(const [from,to,tab] of [['overview','home'],['topology','system','map'],['equipment','system','devices'],['events','system','events'],['analytics','analytics'],['history','history'],['integrations','settings'],['nonsense','home']]){
+for(const [from,to,tab] of [['overview','home'],['topology','system','map'],['equipment','system','devices'],['events','system','events'],['analytics','plan'],['history','history'],['integrations','settings'],['nonsense','home']]){
  const html=show(from);assert.equal(evalCode('page'),to,from);if(tab)assert.equal(evalCode('systemTab'),tab,from);assert.ok(html.includes('class="content page-'+to),from+' renders '+to)}
 evalCode(`navigate('equipment')`);assert.equal(evalCode('page+"/"+systemTab'),'system/devices');
 evalCode(`navigate('system/events')`);assert.equal(evalCode('page+"/"+systemTab'),'system/events');
 {const R=JSON.parse(evalCode('JSON.stringify(REDIRECTS)'));assert.equal(R.rooms,'home');assert.equal(R.house,'plan')}
 // selection rides in the address: #system/<tab>/<device>
 evalCode(`page='system';routeRest='devices/boiler';selected=null;routePage();render()`);assert.equal(evalCode('systemTab'),'devices');assert.ok(overlay.innerHTML.includes('Vitodens 100-W'));assert.equal(evalCode('systemRest()'),'devices/boiler');
-evalCode(`navigate('system/map/valve_living')`);assert.equal(evalCode('page+"/"+systemTab+"/"+selected'),'system/map/valve_living');assert.ok(overlay.innerHTML.includes('Living room valve'));
+evalCode(`navigate('system/map/valve_living')`);assert.equal(evalCode('page+"/"+systemTab+"/"+selected'),'system/map/valve_living');assert.ok(overlay.innerHTML.includes('Living area valve'));
 // without the Home view script (as in the composition test) the landing page falls back to System
 evalCode(`{const h=VIEWS.home;delete VIEWS.home;page='overview';selected=null;render();VIEWS.home=h}`);assert.equal(evalCode('page'),'system');
 console.log('PASS: old hashes redirect (overview, topology, equipment, events, analytics, integrations), System routes carry tab and selection');
@@ -50,7 +50,7 @@ console.log('PASS: old hashes redirect (overview, topology, equipment, events, a
 // 3. System: the schematic with the boiler card and circuits table beside it, each number once; Devices and Events as
 //    sub-views; selecting a device opens its side detail.
 let html=show('system',"systemTab='map'");
-for(const t of ['id="hydronicSvg"','>Schematic<','>Devices<','>Events<','Vitodens 100-W','<i class="light on"></i>On</span>','Operating hours','>471 h<','Burner starts','>778<','>Outside<','>46°<','>13%<','>Circuits<','>Cast iron<','>10,730<','>4,400<','>13.0°<','>2 / 6<','>1 / 2<','Btu/h','>110°<','>99°<','>1.7 gpm<','Water °F','Add connection'])assert.ok(html.includes(t),'System shows '+t);
+for(const t of ['id="hydronicSvg"','>Schematic<','>Devices<','>Events<','Vitodens 100-W','<i class="light on"></i>On</span>','Operating hours','>471 h<','Burner starts','>778<','>Outside<','>46°<','>13%<','>Circuits<','>Cast iron<','>10,730<','>4,400<','>13.0°<','>1 / 5<','>2 / 2<','Btu/h','>110°<','>99°<','>1.7 gpm<','Water °F','Add connection'])assert.ok(html.includes(t),'System shows '+t);
 assert.match(html,/role="tab" aria-selected="true" data-action="system-tab:map"/);
 for(const t of ['71.2','72.7','98.8','109.1','10,725','BTU/h','°F</text>'])assert.ok(!html.includes(t),'System does not show '+t);
 {const nums=texts(html.slice(html.indexOf('class="content'))).filter(t=>/^[-−+]?\d/.test(t)),dup=nums.filter((t,i)=>nums.indexOf(t)!==i);assert.deepEqual(dup,[],'no number appears twice on the System page')}
@@ -59,13 +59,13 @@ evalCode('const edge=model.connections.find(e=>e.id==="boiler.supply>separator.p
 evalCode('model=structuredClone(seed);rebuildStores();show.control=false;show.measurement=false');
 // in Recorded mode only the Viessmann poll exists: the boiler supply annotation falls back to the common supply
 evalCode(`mode='snapshot';render()`);assert.ok(root.innerHTML.includes('>109°<'),'recorded common supply on the boiler outlet');evalCode(`mode='demo'`);
-html=show('system',"systemTab='devices'");for(const t of ['Search devices','>Reading<','Vitodens 100-W','1-38 of 38 devices'])assert.ok(html.includes(t),'Devices shows '+t);assert.ok(!html.includes('<canvas'));
+html=show('system',"systemTab='devices'");for(const t of ['Search devices','>Reading<','Vitodens 100-W','1-36 of 36 devices'])assert.ok(html.includes(t),'Devices shows '+t);assert.ok(!html.includes('<canvas'));
 evalCode('query="vitodens";typeFilter="all";stateFilter="all"');assert.equal(evalCode('equipmentList().length'),1);evalCode('query=""');
 evalCode('systemTab="devices";selected="boiler";drawerTab="ports";render()');assert.ok(overlay.innerHTML.includes('Edit connection'));assert.ok(overlay.innerHTML.includes('Ports'));
 evalCode('drawerTab="signals";renderDrawer()');assert.ok(overlay.innerHTML.includes('Burner'));
 evalCode('drawerTab="overview";renderDrawer()');assert.ok(overlay.innerHTML.includes('Recent events'),'device detail lists its recent events');assert.ok(overlay.innerHTML.includes('13%'),'Devices: the detail lists every reading');
 evalCode('systemTab="map";render()');assert.ok(overlay.innerHTML.includes('Heating gas year')&&!overlay.innerHTML.includes('13%')&&!overlay.innerHTML.includes('109.7'),'Schematic: the detail leaves out readings already on the page');
-html=show('system',"systemTab='events'");for(const t of ['>Device<','>Living room<','>Thermostat heat call<','1-4 of 4 events','data-zone="living"'])assert.ok(html.includes(t),'Events shows '+t);
+html=show('system',"systemTab='events'");for(const t of ['>Device<','>Living, dining, kitchen<','>Thermostat heat call<','1-4 of 4 events','data-zone="living"'])assert.ok(html.includes(t),'Events shows '+t);
 evalCode('page="system";routeRest="";routePage();selected="zone:living";drawerTab="overview";render()');assert.ok(overlay.innerHTML.includes('<span>Valve</span><b><span class="state">'));
 console.log('PASS: System schematic with boiler card and circuits table (each number once), every map edge, edited endpoint, Devices and Events sub-views, device and room detail');
 
@@ -130,7 +130,7 @@ html=show('settings',"sourceSelection='model'");for(const t of ['data-action="ex
 // radiators with no rating are configuration still to enter: counted here, per room, and nowhere on Home or Plan
 {const n=evalCode('unsizedRadiators().length'),rooms=JSON.parse(evalCode('JSON.stringify([...new Set(unsizedRadiators().map(x=>x.zone.name))])'));assert.ok(n>0,'the seed has radiators without sizes');
  assert.ok(html.includes('<span>Radiators without size</span><b>'+n+'</b>'));for(const r of rooms)assert.ok(html.includes('>'+r+'</a>'),'Settings lists '+r);
- evalCode(`asset('emit_dining').meta.plan.units.forEach(u=>u.rating={type:'cast_iron_column',count:3,height_in:26,sections:10})`);assert.equal(evalCode('unsizedRadiators().length'),n-JSON.parse(evalCode(`JSON.stringify(asset('emit_dining').meta.plan.units.length)`)),'sizing a room takes it off the list');
+ evalCode(`asset('emit_bed2').meta.plan.units.forEach(u=>u.rating={type:'cast_iron_column',count:3,height_in:26,sections:10})`);assert.equal(evalCode('unsizedRadiators().length'),n-JSON.parse(evalCode(`JSON.stringify(asset('emit_bed2').meta.plan.units.length)`)),'sizing a room takes it off the list');
  evalCode('model=structuredClone(seed);rebuildStores()')}
 evalCode(`page='settings';routeRest='model';routePage();render()`);assert.equal(evalCode('sourceSelection'),'model');
 evalCode(`location.search='?oauth=failed';live={backend:'hosted-sqlite',collector:{connected:false},sources:[],values:{}};sourceSelection='viessmann';render();location.search=''`);assert.ok(root.innerHTML.includes('OAuth exchange failed'));

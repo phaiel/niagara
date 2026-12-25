@@ -9,8 +9,8 @@ from niagara_analytics import geometry as G, rooms_plan as RP, snapshot as S
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SYSTEM = json.loads((ROOT / "local" / "config" / "system.json").read_text())
-# The page: app.js and the view scripts index.html loads after it (Plan mode reads the design.view settings).
-APP = "\n".join((ROOT / "dist" / f).read_text() for f in ["app.js"] + re.findall(r'<script src="\./(views/[^"]+\.js)"', (ROOT / "dist" / "index.html").read_text()))
+# Every script index.html loads.
+APP = "\n".join((ROOT / "dist" / f).read_text() for f in re.findall(r'<script src="\./([^"]+\.js)"', (ROOT / "dist" / "index.html").read_text()))
 
 
 class RoomsPlanTests(unittest.TestCase):
@@ -29,21 +29,59 @@ class RoomsPlanTests(unittest.TestCase):
         today = {r.zone for r in self.plan.room if r.phase == self.hm.phase.installed and r.zone}
         self.assertEqual(today, set(zones), "every zone heats a room on today's plan")
 
-    def test_each_floor_has_walls_and_rooms_sit_inside_them_without_overlap(self):
-        from shapely.geometry import box, Polygon
+    def test_each_floor_has_walls_and_rooms_sit_inside_the_house(self):
+        from shapely.geometry import Polygon
         from shapely.ops import unary_union
         for phase, levels in self.drawings.items():
+            footprint = unary_union([Polygon(list(zip(p[0][::2], p[0][1::2]))) for d in levels.values() for p in d["walls"]]).envelope
             for level, d in levels.items():
                 self.assertTrue(d["walls"], f"{phase} {level}")
-                footprint = unary_union([Polygon(list(zip(p[0][::2], p[0][1::2]))) for p in d["walls"]]).envelope
-                rooms = [r for r in self.plan.room if r.phase == phase and str(r.level) == level]
-                shapes = {r.id: unary_union([box(*rect) for rect in r.rects_ft]) for r in rooms}
-                for rid, shape in shapes.items():
-                    self.assertTrue(footprint.contains(shape), f"{phase} {rid} outside the walls")
-                ids = sorted(shapes)
-                for i, a in enumerate(ids):
-                    for b in ids[i + 1:]:
-                        self.assertLess(shapes[a].intersection(shapes[b]).area, 0.01, f"{phase}: {a} overlaps {b}")
+            for r in self.plan.room:
+                if r.phase == phase:
+                    self.assertTrue(footprint.contains(RP.outline(r)), f"{phase} {r.id} outside the walls")
+
+    def test_rooms_cover_each_floor(self):
+        """A gap or an overlap between rooms is an error, so no interior space goes without a temperature."""
+        for edge, error in ((21.0, "belongs to no room"), (23.0, "overlap")):
+            data = self.plan.model_dump()
+            closet = next(r for r in data["room"] if r["id"] == "closet1")
+            x0, d0, _, d1 = closet["rects_ft"][0]
+            closet["rects_ft"] = [(x0, d0, edge, d1)]
+            with self.assertRaisesRegex(ValueError, error):
+                RP.RoomsPlan.model_validate(data)
+
+    def test_a_wall_belongs_to_the_room_behind_it(self):
+        rooms = [r for r in self.plan.room if r.phase == "current"]
+        for level, side, plane, u, want in ((1, "left", 0.0, 29.0, "living"), (1, "back", 50.5, 20.0, "rear"),
+                                            (1, "front", 8.833, 24.0, "living"), (1, "back", 50.5, 9.5, "laundry"),
+                                            (2, "back", 50.5, 26.0, None)):     # the gable over the eaves has none
+            self.assertEqual(RP.owner(rooms, level, side, plane, u), want, (level, side, u))
+
+    def test_heat_grid_holds_every_room_with_its_walls_and_doorways(self):
+        house = S.house_snapshot(self.hm)
+        marks = "0123456789abcdefghijklmnopqrstuvwxyz"
+        for phase, p in house["phases"].items():
+            grid, rooms = p["heat_grid"], [r for r in self.plan.room if r.phase == phase]
+            for i, room in enumerate(rooms):
+                if room.attic:
+                    self.assertNotIn(marks[i], "".join(grid["levels"][str(room.level)]["rooms"]), "the attic is not part of the house")
+                    continue
+                cells = sum(row.count(marks[i]) for row in grid["levels"][str(room.level)]["rooms"])
+                self.assertAlmostEqual(cells * grid["cell_ft"] ** 2, RP.outline(room).area, delta=RP.outline(room).length * grid["cell_ft"] / 2, msg=f"{phase} {room.id}")
+        rooms = [r.id for r in self.plan.room if r.phase == "current"]
+        bed, hall = marks[rooms.index("left_bed")], marks[rooms.index("hallway")]
+        level = house["phases"]["current"]["heat_grid"]["levels"]["2"]
+        between = {level["right"][j][i] for j, row in enumerate(level["rooms"]) for i in range(len(row) - 1) if row[i] + row[i + 1] == bed + hall}
+        self.assertEqual(between, {RP.PARTITION}, "a wall right across; the doorway in it is listed on its own")
+        doors = {frozenset(o["rooms"]): o for o in house["phases"]["current"]["heat_grid"]["doorways"]}
+        door = doors[frozenset(("left_bed", "hallway"))]
+        self.assertAlmostEqual(door["width_ft"], 2.7, delta=0.2)
+        self.assertEqual(door["axis"], "right")
+        self.assertFalse(doors[frozenset(("hallway", "hall2"))]["closed"], "the hallway door stands open")
+        shut = {tuple(sorted(k)) for k, o in doors.items() if o["closed"]}
+        self.assertEqual(shut, {("hall1", "rear"), ("hallway", "left_bed"), ("hallway", "right_bed"), ("front_bed", "hallway"),
+                                ("closet1", "living"), ("closet4", "left_bed"), ("rear", "rear_closet"),
+                                ("front_bed", "front_closet_n"), ("front_bed", "front_closet_s")}, "bedrooms and closets; baths and the fridge stand open")
 
     def test_todays_plan_borrows_only_the_walls_the_renovation_keeps(self):
         today, renovated = self.drawings["current"], self.drawings["renovated"]
@@ -69,8 +107,7 @@ class RoomsPlanTests(unittest.TestCase):
 
     def test_config_rejects_bad_plan_view_settings(self):
         data = self.plan.model_dump()
-        for path, value in ((("view", "held_steps"), 0), (("view", "held_tolerance_f"), 0), (("view", "short_strong_f"), 0),
-                            (("view", "cover_with", "height_in"), "99"), (("view", "cover_with", "type"), "panel"),
+        for path, value in ((("view", "cover_with", "height_in"), "99"), (("view", "cover_with", "type"), "panel"),
                             (("supply_range_f",), (190, 90)), (("default_supply_f", "radiators"), 200)):
             bad = json.loads(json.dumps(data))
             node = bad["design"]
@@ -80,6 +117,13 @@ class RoomsPlanTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=str(path)):
                 RP.RoomsPlan.model_validate(bad)
 
+    def test_heat_map_settings_are_checked(self):
+        for name, value in (("color_tail", 0.6), ("sight_rays", 0), ("air_share", 1.5), ("cell_ft", 0.0), ("closed_door_btuh_per_f", 0.0), ("spread_share", 1.5)):
+            data = self.plan.model_dump()
+            data["heat_map"][name] = value
+            with self.assertRaises(ValueError, msg=name):
+                RP.RoomsPlan.model_validate(data)
+
     def test_the_page_reads_every_setting_in_the_library(self):
         lib = RP.library(self.plan)
         names = set()
@@ -87,7 +131,7 @@ class RoomsPlanTests(unittest.TestCase):
             for k, v in d.items():
                 if not skip:
                     names.add(k)
-                walk(v, skip=k in ("types", "edr_per_section", "derate", "radiant", "ceiling_height_ft", "default_supply_f",
+                walk(v, skip=k in ("types", "edr_per_section", "derate", "radiant", "ceiling_height_ft", "people_share", "default_supply_f",
                                    "current", "renovated", "column", "tube")) if isinstance(v, dict) else None
         walk({k: v for k, v in lib.items() if k != "source"})
         unread = sorted(n for n in names if not re.search(r"\b" + re.escape(n) + r"\b", APP))

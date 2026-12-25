@@ -1,9 +1,14 @@
 # Rooms, emitters and room-load assumptions for the House page.
 #
+# Rooms cover every interior square foot: each floor's outlines meet at the middle of the wall between them, with no
+# gap and no overlap (rooms_plan.py checks). A space with no emitter says heated = false; its temperature is modeled
+# from its neighbours. Rooms open to each other on one thermostat are one room with named areas. The eaves behind the
+# second floor's knee walls are not interior.
+#
 # Outlines come from the Beegan Architectural Design drawings for 2166 Niagara Drive (project 25-051): A1 demo
 # plans for the house as it is, A2 floor plans rev 3 (08.25.26) for the renovation. Interior walls the renovation
 # keeps are taken from the renovated design model, which was drawn from A2. All positions are in feet in the opening
-# schedule's frame: x from the outer face of the left (south) wall, d back from the street face. Outlines follow the
+# schedule's frame: x from the outer face of the left (south) wall, d back from the street face. Outer edges follow the
 # inside faces of the walls.
 #
 # Each room names the phase it belongs to and, if it has one, the zone in system.json that heats it today. A room
@@ -16,6 +21,23 @@ cut_above_floor_ft = 3.5              # walls are cut this far above the floor: 
 fixtures_above_floor_ft = 1.25        # fixtures (cabinets, tubs, beds) are cut this far above the floor
 stairs = ["Turning upstairs stair and intermediate landing", "Grade entry landing and split basement stair"]
 fixtures = ["cabinet with toe kick", "toilet", "bathtub", "tub bowl", "shower recessed pan", "range body", "mattress"]
+
+# Rooms the drawings leave open to each other at a slanted or sloped wall, with no doorway between them.
+no_doorway = [["closet4", "hall2"]]
+
+# Doors to rooms of these uses normally stand closed, every other one open; the owner's habits. Clicking a door on the
+# plan changes it for that browser.
+closed_uses = ["bedroom", "closet"]
+
+# First-floor stairs, from the owner's laundry floor plan (Warmboard install): down to the side door, and along the rear
+# wall. They replace the model's, which it places too far toward the bath.
+stair_tread_ft = 0.88                 # tread spacing drawn on these flights (10.56 in, stair schedule)
+[[plan.stair]]
+level = 1
+rect_ft = [0.74, 43.65, 6.65, 46.67]
+[[plan.stair]]
+level = 1
+rect_ft = [0.74, 46.67, 8.28, 49.77]
 
 # Today's interior: the renovation keeps these bands of interior walls (level, d from, d to), so today's plan takes
 # them from the renovated model. Walls the renovation removes are drawn below from A1.
@@ -41,65 +63,153 @@ level = 2
 points = [[6.5, 43.2], [6.5, 37.4]]
 [[plan.removed_walls]]
 level = 2
-points = [[6.4, 9.5], [6.4, 23.3]]
+points = [[7.3, 9.5], [7.3, 18.4]]
 [[plan.removed_walls]]
 level = 2
-points = [[22.4, 9.5], [22.4, 23.3]]
+points = [[5.3, 23.3], [5.3, 18.4], [11.7, 18.4], [11.7, 23.3]]
+[[plan.removed_walls]]
+level = 2
+points = [[21.5, 9.5], [21.5, 23.3]]
+[[plan.removed_walls]]
+level = 2
+points = [[21.5, 14.1], [24.4, 14.1], [24.4, 23.3]]
+
+# The wall with the door between the bedroom hallway and the rear hall, from the owner; it is not in the model.
+[[plan.removed_walls]]
+level = 2
+points = [[14.6, 37.2], [18.6, 37.2]]
+
+# Doorways in those walls. A1's door positions are not in the model, so these are assumed: into the bath from the hall, and the
+# middle of the hallway.
+[[plan.removed_doors]]
+level = 2
+line_ft = [14.0, 43.9, 16.5, 43.9]
+[[plan.removed_doors]]
+level = 2
+line_ft = [15.35, 37.2, 17.85, 37.2]
+[[plan.removed_doors]]                # the front bedroom's closets: a hinged door, and bifolds along the north side
+level = 2
+line_ft = [11.7, 20.5, 11.7, 22.7]
+[[plan.removed_doors]]
+level = 2
+line_ft = [21.5, 14.5, 21.5, 22.8]
 
 [[room]]
 phase = "current"
 id = "living"
 zone = "living"
 level = 1
-rects_ft = [[0.7, 9.5, 28.0, 21.8]]
-
-[[room]]
-phase = "current"
-id = "dining"
-zone = "dining"
-level = 1
-rects_ft = [[0.7, 21.8, 28.0, 34.5]]
-note = "Dining area and the kitchen, open to each other"
+rects_ft = [[0.74, 9.2, 28.0, 34.6]]
+areas = [
+  { name = "Living room", at_ft = [12.0, 15.6] },
+  { name = "Dining room", at_ft = [8.7, 28.2] },
+  { name = "Kitchen", at_ft = [23.0, 28.2] },
+]
+note = "One open space on one thermostat: living room, dining area and kitchen"
 
 [[room]]
 phase = "current"
 id = "laundry"
 zone = "warmboard"
 level = 1
-rects_ft = [[0.7, 34.7, 11.8, 43.3]]
+rects_ft = [[0.74, 34.6, 11.65, 43.35], [11.65, 40.7, 12.6, 43.35], [0.74, 43.35, 12.6, 49.77]]
+areas = [
+  { name = "Laundry", at_ft = [7.0, 38.0] },
+  { name = "Back entry", at_ft = [10.0, 46.6] },
+]
+note = "One Warmboard floor (owner's laundry floor plan); the outline runs through to the back entry and its stairs"
 
 [[room]]
 phase = "current"
 id = "bath1"
 zone = "bath"
 level = 1
-rects_ft = [[12.4, 40.4, 18.4, 49.8]]
+rects_ft = [[12.6, 40.45, 18.5, 49.77]]
+areas = [{ name = "Bath", at_ft = [15.55, 45.1] }]
 
 [[room]]
 phase = "current"
 id = "rear"
+use = "bedroom"
 zone = "other_ci"
 level = 1
-rects_ft = [[18.4, 37.6, 28.0, 49.8]]
+rects_ft = [[18.5, 37.5, 28.0, 49.77]]
+
+[[room]]
+phase = "current"
+id = "rear_closet"
+use = "closet"
+name = "Rear closet"
+level = 1
+rects_ft = [[25.5, 34.6, 28.0, 37.5]]
+areas = [{ name = "Closet", at_ft = [26.8, 36.0] }]
+heated = false
+
+[[room]]
+phase = "current"
+id = "hall1"
+name = "Hall"
+level = 1
+rects_ft = [[11.65, 34.6, 18.5, 40.45], [11.65, 40.45, 12.6, 40.7]]
+heated = false
+
+[[room]]
+phase = "current"
+id = "closet1"
+use = "closet"
+name = "Closet 1"
+level = 1
+rects_ft = [[18.5, 34.6, 21.85, 37.5]]
+heated = false
+
+[[room]]
+phase = "current"
+id = "closet2"
+name = "Fridge"
+level = 1
+rects_ft = [[21.85, 34.6, 25.5, 37.5]]
+heated = false
 
 [[room]]
 phase = "current"
 id = "sunroom"
 name = "Sunroom"
 level = 1
-rects_ft = [[14.9, 0.5, 27.3, 8.6]]
+rects_ft = [[14.69, 0.47, 27.6, 9.2]]
 heated = false
 
 [[room]]
 phase = "current"
 id = "front_bed"
+use = "bedroom"
 zone = "bed1"
 level = 2
-rects_ft = [[6.4, 9.5, 22.4, 23.3]]
+rects_ft = [[7.3, 9.57, 21.5, 18.4], [11.7, 18.4, 21.5, 23.3]]   # A1
+
+[[room]]
+phase = "current"
+id = "front_closet_s"
+use = "closet"
+name = "Front closet, south"
+level = 2
+rects_ft = [[5.3, 18.4, 11.7, 23.3]]
+areas = [{ name = "Closet", at_ft = [8.5, 20.9] }]
+heated = false
+
+[[room]]
+phase = "current"
+id = "front_closet_n"
+use = "closet"
+name = "Front closet, north"
+level = 2
+rects_ft = [[21.5, 14.1, 24.4, 23.3]]
+areas = [{ name = "Closet", at_ft = [22.9, 18.7] }]
+heated = false
 
 [[room]]
 phase = "current"
 id = "left_bed"
+use = "bedroom"
 zone = "bed2"
 level = 2
 rects_ft = [[2.0, 23.3, 14.6, 37.2]]
@@ -107,6 +217,7 @@ rects_ft = [[2.0, 23.3, 14.6, 37.2]]
 [[room]]
 phase = "current"
 id = "right_bed"
+use = "bedroom"
 zone = "bed3"
 level = 2
 rects_ft = [[18.6, 23.3, 26.8, 37.2]]
@@ -116,7 +227,51 @@ phase = "current"
 id = "bath2"
 name = "Second-floor bath"
 level = 2
-rects_ft = [[12.9, 43.9, 20.6, 49.8]]
+rects_ft = [[12.9, 43.9, 20.6, 49.77]]
+areas = [{ name = "Bath", at_ft = [16.75, 46.8] }]
+
+[[room]]
+phase = "current"
+id = "hallway"
+name = "Hallway"
+level = 2
+rects_ft = [[14.6, 23.3, 18.6, 37.2]]
+heated = false
+
+[[room]]
+phase = "current"
+id = "hall2"
+name = "Hall"
+level = 2
+rects_ft = [[11.5, 37.2, 20.6, 43.9], [10.4, 41.0, 11.5, 43.3], [9.5, 43.3, 11.5, 43.9], [9.5, 43.9, 12.9, 49.77]]
+heated = false
+
+[[room]]
+phase = "current"
+id = "stairs"
+name = "Stairs"
+level = 2
+rects_ft = [[0.74, 43.3, 9.5, 49.77]]
+heated = false
+stairs = true
+
+[[room]]
+phase = "current"
+id = "closet3"
+name = "Attic"
+attic = true                          # outside the heated house, like the rest of the attic
+level = 2
+rects_ft = [[2.4, 37.2, 6.5, 43.3]]
+heated = false
+
+[[room]]
+phase = "current"
+id = "closet4"
+use = "closet"
+name = "Closet 4"
+level = 2
+rects_ft = [[6.5, 37.2, 11.5, 41.0], [6.5, 41.0, 10.4, 43.3]]
+heated = false
 
 [[room]]
 phase = "renovated"
@@ -124,16 +279,13 @@ id = "living"
 zone = "living"
 emitters = "zone"
 level = 1
-rects_ft = [[0.7, 9.5, 28.0, 21.8]]
-
-[[room]]
-phase = "renovated"
-id = "dining"
-zone = "dining"
-emitters = "zone"
-level = 1
-rects_ft = [[0.7, 21.8, 28.0, 34.5]]
-note = "Dining area and the kitchen, open to each other"
+rects_ft = [[0.74, 9.2, 28.0, 34.6]]
+areas = [
+  { name = "Living room", at_ft = [12.0, 15.6] },
+  { name = "Dining room", at_ft = [8.7, 28.2] },
+  { name = "Kitchen", at_ft = [23.0, 28.2] },
+]
+note = "One open space on one thermostat: living room, dining area and kitchen"
 
 [[room]]
 phase = "renovated"
@@ -141,7 +293,12 @@ id = "laundry"
 zone = "warmboard"
 emitters = "zone"
 level = 1
-rects_ft = [[0.7, 34.7, 11.8, 43.3]]
+rects_ft = [[0.74, 34.6, 11.65, 43.35], [11.65, 40.7, 12.6, 43.35], [0.74, 43.35, 12.6, 49.77]]
+areas = [
+  { name = "Laundry", at_ft = [7.0, 38.0] },
+  { name = "Back entry", at_ft = [10.0, 46.6] },
+]
+note = "One Warmboard floor (owner's laundry floor plan); the outline runs through to the back entry and its stairs"
 
 [[room]]
 phase = "renovated"
@@ -149,22 +306,59 @@ id = "bath1"
 zone = "bath"
 emitters = "zone"
 level = 1
-rects_ft = [[12.4, 40.4, 18.4, 49.8]]
+rects_ft = [[12.6, 40.45, 18.5, 49.77]]
+areas = [{ name = "Bath", at_ft = [15.55, 45.1] }]
 
 [[room]]
 phase = "renovated"
 id = "rear"
+use = "bedroom"
 zone = "other_ci"
 emitters = "zone"
 level = 1
-rects_ft = [[18.4, 37.6, 28.0, 49.8]]
+rects_ft = [[18.5, 37.5, 28.0, 49.77]]
+
+[[room]]
+phase = "renovated"
+id = "rear_closet"
+use = "closet"
+name = "Rear closet"
+level = 1
+rects_ft = [[25.5, 34.6, 28.0, 37.5]]
+areas = [{ name = "Closet", at_ft = [26.8, 36.0] }]
+heated = false
+
+[[room]]
+phase = "renovated"
+id = "hall1"
+name = "Hall"
+level = 1
+rects_ft = [[11.65, 34.6, 18.5, 40.45], [11.65, 40.45, 12.6, 40.7]]
+heated = false
+
+[[room]]
+phase = "renovated"
+id = "closet1"
+use = "closet"
+name = "Closet 1"
+level = 1
+rects_ft = [[18.5, 34.6, 21.85, 37.5]]
+heated = false
+
+[[room]]
+phase = "renovated"
+id = "closet2"
+name = "Fridge"
+level = 1
+rects_ft = [[21.85, 34.6, 25.5, 37.5]]
+heated = false
 
 [[room]]
 phase = "renovated"
 id = "entry"
 name = "Entry"
 level = 1
-rects_ft = [[14.9, 0.5, 18.7, 8.8]]
+rects_ft = [[14.75, 0.47, 18.7, 9.2]]
 note = "Former sunroom, heated after the renovation; no emitter on the drawings"
 
 [[room]]
@@ -172,23 +366,25 @@ phase = "renovated"
 id = "tv"
 name = "TV room"
 level = 1
-rects_ft = [[18.7, 0.5, 27.9, 8.8]]
+rects_ft = [[18.7, 0.47, 27.5, 9.2]]
 note = "Former sunroom, heated after the renovation; no emitter on the drawings"
 
 [[room]]
 phase = "renovated"
 id = "primary_bed"
+use = "bedroom"
 name = "Primary bedroom"
 level = 2
-rects_ft = [[7.0, 0.5, 22.0, 12.0], [7.0, 12.0, 18.6, 15.7], [14.6, 15.7, 18.6, 23.3]]
+rects_ft = [[7.1, 0.47, 22.0, 11.8], [7.1, 11.8, 18.5, 15.6], [14.6, 15.6, 18.5, 23.3]]
 radiant = "warmboard"
 
 [[room]]
 phase = "renovated"
 id = "wic"
+use = "closet"
 name = "Walk-in closet"
 level = 2
-rects_ft = [[2.0, 15.7, 14.6, 23.3]]
+rects_ft = [[2.0, 15.6, 14.6, 23.3]]
 radiant = "warmboard"
 
 [[room]]
@@ -196,12 +392,13 @@ phase = "renovated"
 id = "primary_bath"
 name = "Primary bath"
 level = 2
-rects_ft = [[18.6, 12.0, 26.8, 23.3]]
+rects_ft = [[18.5, 11.8, 26.8, 23.3]]
 radiant = "warmboard"
 
 [[room]]
 phase = "renovated"
 id = "left_bed"
+use = "bedroom"
 zone = "bed2"
 emitters = "zone"
 level = 2
@@ -211,10 +408,11 @@ note = "Radiator type likely to change"
 [[room]]
 phase = "renovated"
 id = "right_bed"
+use = "bedroom"
 zone = "bed3"
 emitters = "zone"
 level = 2
-rects_ft = [[18.6, 23.3, 26.8, 37.2]]
+rects_ft = [[18.5, 23.3, 26.8, 37.2]]
 note = "Radiator type likely to change"
 
 [[room]]
@@ -222,23 +420,77 @@ phase = "renovated"
 id = "bath2"
 name = "Second-floor bath"
 level = 2
-rects_ft = [[15.8, 44.2, 26.8, 49.8], [20.5, 39.7, 26.8, 44.2], [12.6, 44.0, 15.8, 49.8]]
+rects_ft = [[12.4, 44.0, 20.2, 49.77], [20.2, 39.9, 25.85, 49.77]]
+areas = [{ name = "Bath", at_ft = [23.0, 44.8] }]
 radiant = "warmboard"
+
+[[room]]
+phase = "renovated"
+id = "hall2"
+name = "Hall"
+level = 2
+rects_ft = [[14.6, 23.3, 18.5, 37.2], [11.8, 37.2, 17.8, 44.0], [10.5, 41.2, 11.8, 43.3], [9.5, 43.3, 11.8, 44.0], [9.5, 44.0, 12.4, 49.77]]
+heated = false
+
+[[room]]
+phase = "renovated"
+id = "stairs"
+name = "Stairs"
+level = 2
+rects_ft = [[0.74, 43.3, 9.5, 49.77]]
+heated = false
+stairs = true
+
+[[room]]
+phase = "renovated"
+id = "closet3"
+name = "Attic"
+attic = true                          # outside the heated house, like the rest of the attic
+level = 2
+rects_ft = [[2.0, 37.2, 6.2, 43.3]]
+heated = false
+
+[[room]]
+phase = "renovated"
+id = "closet4"
+use = "closet"
+name = "Closet 4"
+level = 2
+rects_ft = [[6.2, 37.2, 11.8, 41.2], [6.2, 41.2, 10.5, 43.3]]
+heated = false
+
+[[room]]
+phase = "renovated"
+id = "closet5"
+use = "closet"
+name = "Closet 5"
+level = 2
+rects_ft = [[17.8, 37.2, 25.85, 39.9]]
+heated = false
+
+[[room]]
+phase = "renovated"
+id = "linen"
+use = "closet"
+name = "Linen"
+level = 2
+rects_ft = [[17.8, 39.9, 20.2, 44.0]]
+heated = false
+
+[[room]]
+phase = "renovated"
+id = "storage"
+use = "closet"
+name = "Storage"
+level = 2
+rects_ft = [[2.0, 12.4, 7.1, 15.6]]
+heated = false
 
 # Room loads beyond the walls and windows the envelope model covers. Assumptions until a blower-door test and a
 # look in the attic replace them.
-[loads]
-air_btu_per_ft3_f = 0.018             # heat to warm one cubic foot of air one °F
+[loads]                               # what the envelope is made of and how much air leaks is in house_model.toml
+people_share = { living = 0.6 }       # of the heat from people, cooking and appliances; the other rooms share the rest by area
 ceiling_height_ft = { "1" = 8.5, "2" = 7.5 }
-ceiling_levels = [2]                  # rooms on these levels lose heat through the ceiling or roof above them
-
-[loads.current]
-air_changes_per_hour = 0.6            # natural infiltration at design conditions, old double brick, no test yet
-ceiling_u = 0.1                       # Btu/h·ft²·°F to the roof and knee-wall attics, about R-10, not inspected
-
-[loads.renovated]
-air_changes_per_hour = 0.35           # new framing with an air-sealed ZIP-R shell
-ceiling_u = 0.033                     # about R-30
 
 # Emitter output. Every emitter follows output = Q_ref × (ΔT / ΔT_ref)^n, where ΔT is mean water temperature less
 # room temperature (ASHRAE Handbook, HVAC Systems and Equipment, ch. 36; EN 442-2 for panels).
@@ -247,8 +499,11 @@ edr_btuh_per_ft2 = 150                # hot-water rating of one square foot EDR 
 edr_mean_water_f = 170
 edr_room_f = 70
 old_rule_btuh_per_edr_per_f = 2.0     # the old straight-line rule: 20 Btu/h per EDR less for every 10 °F cooler
+section_in = 2.5                      # width of one cast-iron section: sets how long a radiator is
 radiator_drop_f = 20                  # supply less return at design, so mean water = supply - drop / 2
 radiant_drop_f = 10
+covered_r = 1.8                       # more on top where a cabinet or an appliance stands on a warm floor: a still air space
+                                      # (R 0.9) and a 3/4 in plywood base (R 0.9), both ASHRAE
 surface_r = 0.5                       # floor surface to room, h·ft²·°F/Btu: 2 Btu/h·ft²·°F, which fits Warmboard's chart
 
 [emitters.types.cast_iron_column]
@@ -293,6 +548,7 @@ dt50_mean_water_f = 158               # EN 442: 75/65 °C water, 20 °C air, so 
 dt50_room_f = 68
 per_ft_mean_water_f = 180             # I=B=R baseboard ratings, 1 gpm, 65 °F entering air
 per_ft_room_f = 65
+per_ft_heating_effect = 1.15          # I=B=R baseboard ratings add 15% for "heating effect"; the water does not give it up
 watts_to_btuh = 3.412
 
 # EDR in square feet per section, by number of columns or tubes and height in inches. Columbia Heating Products'
@@ -306,7 +562,7 @@ watts_to_btuh = 3.412
 
 [emitters.edr_per_section.tube]
 "3" = { "20" = 1.72, "23" = 2.0, "26" = 2.33, "30" = 3.0, "36" = 3.5, "38" = 3.5 }
-"4" = { "20" = 2.25, "23" = 2.5, "26" = 2.75, "32" = 3.5, "36" = 4.25 }
+"4" = { "20" = 2.25, "23" = 2.5, "26" = 2.75, "32" = 3.5, "36" = 4.25, "38" = 4.25 }
 "5" = { "20" = 2.67, "23" = 3.0, "26" = 3.5, "30" = 4.33, "32" = 4.33, "36" = 5.0, "38" = 6.0 }
 "6" = { "20" = 3.0, "23" = 3.5, "26" = 4.0, "32" = 5.0 }
 "7" = { "13" = 2.6, "16" = 3.5, "20" = 4.2, "26" = 4.75 }
@@ -326,7 +582,7 @@ enclosed = 0.7
 # surface limit. Warmboard's published chart is a straight line through 70 °F with slope 1 / (cover_r + 0.5), so its
 # panel resistance is close to zero.
 [emitters.radiant.warmboard]
-label = "Warmboard"
+label = "Warmboard-S"
 panel_r = 0.0
 cover_r = 0.5                         # engineered wood or carpet pad would be higher; tile about 0.1
 coverage = 0.85                       # share of the floor with panels under it (cabinets, tubs, stairs excluded)
@@ -346,7 +602,54 @@ margin_tight = 0.1                    # within 10% of the load counts as tight
 
 # Plan mode (dist/views/plan.js): the temperature each room holds on the design day and what covers a short room.
 [design.view]
-held_steps = 40                       # bisection steps for the temperature a short room holds at the design outdoor temperature
-held_tolerance_f = 0.01               # ... or fewer, once the bracket is this narrow
-short_strong_f = 3                    # a room holding this far below the indoor design temperature gets the stronger cool tint
 cover_with = { type = "cast_iron_column", count = "3", height_in = "26" }   # the section size "To cover it" suggests
+
+# The heat map: steady heat flow through the plan, solved on a grid of cells (dist/lib/heatflow.js). Thermostats fix
+# each room's average; these settings shape what lies between. All are estimates until a few extra sensors tune them.
+[heat_map]
+cell_ft = 0.5
+mixing_btuh_per_f = 2500              # how freely air evens out inside a room. The doorway formula with no frame to narrow it
+                                      # (Cd about 1) over an 8.5 ft high room and 10 ft gives about 2500 at a few °F
+opening_discharge = 0.6               # open doorways: two-way buoyant flow, Q ~ Cd W H^1.5 dT^1.5 (Brown and Solvason);
+                                      # measured doorways give a Cd of about 0.33 to 0.6
+opening_height_ft = 6.67              # interior door schedule: 6 ft 8 in
+closed_door_btuh_per_f = 20           # a closed door: about 8 through the slab, and 12 with the air that slips through its
+                                      # undercut and edges (0.15 ft² of gap, 6 ft of height, some 15 °F)
+partition_u = 0.33                    # plaster, air space, plaster, Btu/h·ft²·°F
+floor_u = 0.25                        # plaster ceiling, joist space, wood floor
+stairs_width_ft = 3.0                 # the stairwell is an opening this wide; warm air climbs it and does not come back down
+spread_share = 0.5                    # share of a radiator's heat that reaches the whole room at once (radiation and the
+                                      # warm layer under the ceiling); the rest starts at the radiator
+solve_steps = 60                      # doorways and short emitters are solved by repeated linear solves, at most this many
+solve_tolerance_f = 0.01              # ... or until no temperature moves more than this
+sight_rays = 72                       # what a spot feels: it looks this many ways around for walls, windows and radiators,
+walls_share = 0.5                     # which make up this much of its surroundings; the ceiling and floor share the rest
+air_share = 0.5                       # and the air counts this much against what it sees (operative temperature, ASHRAE 55)
+air_exponent = 0.67                   # differences inside a room, which the 3D air model solved for the design day, shrink
+                                      # with this power of the difference to outdoors: buoyant plumes go as heat^(2/3)
+seated_ft = 2.0                       # height of the body above the floor
+inside_film_r = 0.68                  # still air against a wall: sets how cold its face gets
+soften_ft = 1.25                      # the picture is smoothed by a Gaussian this wide, which stops at walls
+color_range_f = 16                    # the colors run over this many degrees, half on each side of the target, which is white
+
+# Air, conduction and radiation in 3D, solved once per house by `python -m niagara_analytics air` (analytics/niagara_analytics/air.py).
+[air]
+layers = 8                            # per floor
+radiated_share = 0.3                  # of a cast-iron radiator's heat (20 to 40% by published accounts); the rest warms air
+floor_radiated_share = 0.5            # of a warm floor's: ASHRAE and EN 1264 give 5.5 of about 11 W/m²·K
+sight_rays = 90
+eddy_constant = 0.03874               # Chen and Xu (1998): turbulent viscosity = this × speed × distance to a surface
+turbulent_prandtl = 0.9
+air_ft2_s = 1.6e-4                    # still air's own viscosity
+radiant_film = 0.92                   # Btu/h·ft²·°F between room surfaces near 70 °F, 4 ε σ T³ with ε 0.9
+convective_film = 0.54                # and from air to them: ASHRAE's still-air film (R 0.68) less its radiant part
+gravity = 32.17
+absolute_f = 528.0                    # room air above absolute zero
+run_seconds = 480                     # the flow settles in two or three minutes
+average_seconds = 240                 # and wanders, so what is kept is an average
+max_step_s = 0.25
+courant = 0.6
+min_speed = 0.1
+hold_gain = 0.5                       # per °F, how a held room's heat answers its temperature
+pressure_floor = 1e-7                 # keeps closed rooms solvable
+seated_layers = [1, 3]                # the heat map reads these layers: about 1 to 4 ft above the floor

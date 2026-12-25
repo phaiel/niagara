@@ -74,6 +74,8 @@ A quality the table does not list shows as Fault, so new bad data never looks go
 | Hours, starts | 471 h, 778 | 1 |
 | No value | – | |
 
+A temperature on the plan is a number only where a sensor reads it. Everything calculated is color, on a scale the legend gives; on the coldest day the room panel gives the whole degree a room settles near.
+
 - Temperatures carry ° alone. "°F" appears once per figure or form.
 - The setpoint always reads "Set 69°", whatever the room is doing.
 - A difference from a target always has its sign.

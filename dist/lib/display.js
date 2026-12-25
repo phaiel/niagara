@@ -72,6 +72,7 @@ const STATES = {
   burner_state: {noun: 'Burner', on: 'On', off: 'Off'},
   call: {noun: 'Call', on: 'On', off: 'Off'},
   end_switch: {noun: 'Valve', on: 'Open', off: 'Closed'},
+  door: {noun: 'Door', on: 'Open', off: 'Closed'},
 };
 const PLAIN_STATE = {on: 'On', off: 'Off'};
 
