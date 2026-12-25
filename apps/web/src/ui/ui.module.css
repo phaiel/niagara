@@ -44,6 +44,7 @@
 }
 
 .light {
+  display: inline-block;
   width: 8px;
   height: 8px;
   border: 1.5px solid var(--text-3);

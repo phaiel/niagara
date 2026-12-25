@@ -65,6 +65,13 @@ describe('against the first app, soil as cold as the air', () => {
   });
 });
 
+test('the planned house needs the same as in the first app, within 3%', () => {
+  const planned = houses().find((h) => h.id === 'planned');
+  if (!planned) throw new Error('No planned house');
+  const model = heatModel(planned, calibrationFactor(theHouse(), READING_DAY_F));
+  expect(Math.abs(total(coldestDay(model, COLDEST).heat.values()) / 30_305 - 1)).toBeLessThan(0.03);
+});
+
 describe('the coldest day', () => {
   let model: HeatModel;
   beforeAll(() => {

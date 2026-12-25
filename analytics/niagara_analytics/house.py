@@ -1,4 +1,4 @@
-"""The house as the learner sees it, read from local/config/system.json (zones, manifolds, signal roles).
+"""The house as the learner sees it, read from config/first_app_system.json (zones, manifolds, signal roles).
 
 Rooms are grouped by the heat meter that observes them: one group per manifold with manifold meters,
 or one group for the whole house with a boiler-level meter, modulation estimate, or no meter.

@@ -1,6 +1,6 @@
 import { type House, houses } from '@niagara/house';
 import { expect, test } from 'vitest';
-import { cutDoors, type Edge, wallEdges } from './edges.ts';
+import { cutDoors, type Edge, outlineEdges, wallEdges } from './edges.ts';
 
 const today = houses().find((h) => h.id === 'today') as House;
 const lengthOf = (edges: Edge[]) => edges.reduce((sum, e) => sum + e.span[1] - e.span[0], 0);
@@ -33,4 +33,13 @@ test('a doorway is cut out of its wall', () => {
     [0, 4],
     [7, 10],
   ]);
+});
+
+test('the line around an L-shaped area has no seam across it', () => {
+  const edges = outlineEdges([
+    [0, 0, 10, 5],
+    [0, 5, 4, 9],
+  ]);
+  expect(lengthOf(edges)).toBe(2 * (10 + 9));
+  expect(edges.filter((e) => e.axis === 'd' && e.line === 5).map((e) => e.span)).toEqual([[4, 10]]);
 });

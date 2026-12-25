@@ -1,8 +1,8 @@
-"""Write docs/analytics-evaluation.md from eval/results/*.json, so the numbers in the docs can't drift from the runs."""
+"""Write docs/first-app/analytics-evaluation.md from eval/results/*.json, so the numbers in the docs can't drift from the runs."""
 import json, pathlib, statistics as st, sys
 
 HERE = pathlib.Path(__file__).parent
-DOC = HERE.parents[1] / "docs" / "analytics-evaluation.md"
+DOC = HERE.parents[1] / "docs" / "first-app" / "analytics-evaluation.md"
 sys.path.insert(0, str(HERE.parent))
 from eval.run_eval import SENSOR_PROFILES, DAYS, MINIMAL
 

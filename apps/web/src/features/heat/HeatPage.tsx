@@ -20,6 +20,7 @@ const CONDITIONS = [
   { value: 'now', label: 'Now' },
   { value: 'coldest', label: 'Coldest day' },
 ] as const;
+const NOTHING: ReadonlySet<string> = new Set();
 const BASE: Partial<Assumptions> = {};
 
 function LayerText({ lines: [value, unit] }: { lines: string[] }) {
@@ -83,7 +84,7 @@ function HouseHeatPage({ houseId, built }: { houseId: string; built: boolean }) 
           house={house}
           selected={selected}
           onSelect={select}
-          heating={picture ? new Set(picture.state.heat.keys()) : new Set()}
+          heating={picture?.heating ?? NOTHING}
           shut={doors}
           onDoor={onDoor}
           {...drawing(layer, condition, picture, (a) => (

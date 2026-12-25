@@ -1,4 +1,4 @@
-"""Build the analytics snapshots the app ships with, into ../dist/analytics/.
+"""Build the analytics snapshots the app ships with, into snapshots/.
 
     python -m eval.build_app_snapshots              # house, envelope, solar (January 2026 weather)
     python -m eval.build_app_snapshots --rooms      # also the simulated rooms (about two minutes)
@@ -17,7 +17,7 @@ from niagara_analytics import config, geometry as G, house as HS, learning as L,
 from tests.fixtures import realistic_house as RH
 from eval.solar_january import read_compact
 
-DIST = pathlib.Path(__file__).resolve().parents[2] / "dist" / "analytics"
+DIST = pathlib.Path(__file__).resolve().parents[1] / "snapshots"
 SEED = 101
 NIGHTS_PER_ROOM = 2
 FIRST_IDENTIFICATION_NIGHT = 6

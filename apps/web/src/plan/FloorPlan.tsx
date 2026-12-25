@@ -2,6 +2,7 @@ import type { Area, Floor, House } from '@niagara/house';
 import type { ReactNode } from 'react';
 import { Doors } from './Doors.tsx';
 import { Emitters } from './Emitters.tsx';
+import { outlineEdges } from './edges.ts';
 import styles from './FloorPlan.module.css';
 import { boundsOf, outlinePath } from './shape.ts';
 import { Fixtures, Walls } from './Walls.tsx';
@@ -33,7 +34,7 @@ function Outline({
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG shape cannot be a <button>
     <path
-      className={`${styles.area} ${chosen ? styles.chosen : ''}`}
+      className={styles.area}
       d={outlinePath(area)}
       {...(color ? { fill: color } : {})}
       role="button"
@@ -64,6 +65,7 @@ function OneFloor({ floor, ...plan }: { floor: Floor } & PlanProps) {
         <Fixtures areas={areas} />
         <Emitters areas={areas} heating={heating} />
         <Walls house={house} level={floor.level} />
+        <Selection area={areas.find((a) => a.id === plan.selected)} />
         <Doors {...plan} level={floor.level} />
         {house.areas.map((area) => (
           <Labels key={area.id} area={area} level={floor.level} reading={reading(area)} />
@@ -71,6 +73,13 @@ function OneFloor({ floor, ...plan }: { floor: Floor } & PlanProps) {
       </svg>
     </figure>
   );
+}
+
+function Selection({ area }: { area: Area | undefined }) {
+  const lines = outlineEdges(area?.outline?.rects ?? []).map(({ axis, line, span: [from, to] }) =>
+    axis === 'x' ? `M${line} ${-from}V${-to}` : `M${from} ${-line}H${to}`,
+  );
+  return <path className={styles.chosen} d={lines.join('')} />;
 }
 
 /** Room names, with the area's reading under the first of them. */

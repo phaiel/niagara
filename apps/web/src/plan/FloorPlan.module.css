@@ -77,8 +77,11 @@
 }
 
 .chosen {
+  fill: none;
   stroke: var(--ink);
-  stroke-width: 0.25;
+  stroke-width: 0.3;
+  stroke-linecap: square;
+  pointer-events: none;
 }
 
 .outer {

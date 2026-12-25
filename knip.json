@@ -1,7 +1,6 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "ignoreFiles": ["dist/**", "scripts/**", "worker/**"],
-  "ignoreDependencies": ["acorn", "eslint-scope", "postcss", "prettier"],
+  "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
       "entry": []
@@ -9,6 +8,5 @@
     "packages/physics": {
       "entry": ["scripts/*.ts"]
     }
-  },
-  "ignoreExportsUsedInFile": true
+  }
 }

@@ -12,7 +12,7 @@ House model (config/house_model.toml and house_model/<phase>/):
   python -m niagara_analytics solar --weather weather.csv --to solar.csv   # per-zone solar gain signals for the learner
 
 App snapshots (served at /api/analytics_snapshots/{kind}):
-  python -m niagara_analytics snapshot --weather weather.csv --to ../dist/analytics --database "host=... dbname=niagara"
+  python -m niagara_analytics snapshot --weather weather.csv --to snapshots --database "host=... dbname=niagara"
   python -m niagara_analytics snapshot --kinds rooms --learner-state radman.json ufman.json --database "..."
 """
 from __future__ import annotations

@@ -1,3 +1,4 @@
+import './zodSetup.ts';
 import '@fontsource-variable/inter/index.css';
 import './theme.css';
 import './base.css';

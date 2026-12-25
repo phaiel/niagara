@@ -23,7 +23,7 @@ export function AreaHeat({
   picture: HeatPicture;
   onClose: () => void;
 }) {
-  const { model, state, flows } = picture;
+  const { model, state, flows, heating } = picture;
   const { house, gains } = model;
   const own = flows.get(area.id);
   const supply = supplyOf(picture, area);
@@ -50,7 +50,11 @@ export function AreaHeat({
       </Section>
       <Section title="In, Btu/h">
         <Rows>
-          {supply ? <Row label="Emitters">{heat(supply.needed)}</Row> : null}
+          {supply ? (
+            <Row label={heating.has(area.id) ? 'Emitters' : 'Stored heat'}>
+              {heat(supply.needed)}
+            </Row>
+          ) : null}
           <Row label="People and appliances">{heat(gains.get(area.id) ?? 0)}</Row>
           {incoming.map(([id, amount]) => (
             <Row key={id} label={names.get(id)}>

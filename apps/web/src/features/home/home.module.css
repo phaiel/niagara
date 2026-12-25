@@ -24,11 +24,15 @@
 
 .event {
   display: grid;
-  grid-template-columns: 66px 1fr 48px 68px;
+  grid-template-columns: 66px 1fr 40px 62px;
   align-items: center;
   min-height: var(--line);
 }
 
 .event time {
   color: var(--text-2);
+}
+
+.event > :last-child {
+  justify-content: space-between;
 }

@@ -1,4 +1,4 @@
-import { type Area, type House, OUTDOORS, type Rect, type Side } from '@niagara/house';
+import { type Area, type House, OUTDOORS, type Point, type Rect, type Side } from '@niagara/house';
 
 /** A stretch of wall between two spaces, along the plan's axes. */
 export type Edge = {
@@ -57,6 +57,7 @@ function merge(edges: Edge[]): Edge[] {
     const last = joined.at(-1);
     const continues =
       last &&
+      last.axis === edge.axis &&
       last.line === edge.line &&
       last.outer === edge.outer &&
       last.depth === edge.depth &&
@@ -67,28 +68,66 @@ function merge(edges: Edge[]): Edge[] {
   return joined;
 }
 
+/** Calls `edge` for every stretch of line that has the same things on both sides all along it. */
+function scan<T>(
+  rects: Rect[],
+  edge: (
+    axis: Edge['axis'],
+    line: number,
+    span: readonly [number, number],
+    sides: [Point, Point],
+  ) => T | null,
+): T[] {
+  const xs = sorted(rects.flatMap(([x0, , x1]) => [x0, x1]));
+  const ds = sorted(rects.flatMap(([, d0, , d1]) => [d0, d1]));
+  const near = 0.001;
+  const alongD = xs.flatMap((x) =>
+    pairs(ds).map((span) => {
+      const d = middle(span);
+      return edge('x', x, span, [
+        [x - near, d],
+        [x + near, d],
+      ]);
+    }),
+  );
+  const alongX = ds.flatMap((d) =>
+    pairs(xs).map((span) => {
+      const x = middle(span);
+      return edge('d', d, span, [
+        [x, d - near],
+        [x, d + near],
+      ]);
+    }),
+  );
+  return [...alongD, ...alongX].filter((found) => found !== null);
+}
+
+const contains = ([x0, d0, x1, d1]: Rect, [x, d]: Point) => x > x0 && x < x1 && d > d0 && d < d1;
+
 /** Every wall of one floor, worked out from where the areas' outlines meet each other and the outdoors. */
 export function wallEdges(house: House, level: number): Edge[] {
   const blocks = house.areas.flatMap((area): Block[] =>
     area.outline?.level === level ? area.outline.rects.map((rect) => ({ rect, area })) : [],
   );
-  const xs = sorted(blocks.flatMap(({ rect: [x0, , x1] }) => [x0, x1]));
-  const ds = sorted(blocks.flatMap(({ rect: [, d0, , d1] }) => [d0, d1]));
-  const areaAt = (x: number, d: number) =>
-    blocks.find(({ rect: [x0, d0, x1, d1] }) => x > x0 && x < x1 && d > d0 && d < d1)?.area;
+  const areaAt = (at: Point) => blocks.find(({ rect }) => contains(rect, at))?.area;
+  return merge(
+    scan(
+      blocks.map((b) => b.rect),
+      (axis, line, span, [low, high]) => edgeBetween(axis, line, span, [areaAt(low), areaAt(high)]),
+    ),
+  );
+}
 
-  const near = 0.001;
-  const alongD = xs.flatMap((x) =>
-    pairs(ds).map((span) =>
-      edgeBetween('x', x, span, [areaAt(x - near, middle(span)), areaAt(x + near, middle(span))]),
+/** The line around an area, without the seams between its rectangles. */
+export function outlineEdges(rects: Rect[]): Edge[] {
+  const inside = (at: Point) => rects.some((rect) => contains(rect, at));
+  return merge(
+    scan(rects, (axis, line, span, [low, high]) =>
+      inside(low) === inside(high)
+        ? null
+        : { axis, line, span: [span[0], span[1]], depth: 0, outer: false },
     ),
   );
-  const alongX = ds.flatMap((d) =>
-    pairs(xs).map((span) =>
-      edgeBetween('d', d, span, [areaAt(middle(span), d - near), areaAt(middle(span), d + near)]),
-    ),
-  );
-  return [...merge(alongD.filter((e) => e !== null)), ...merge(alongX.filter((e) => e !== null))];
 }
 
 /** What is left of a wall once its doorways are cut out. */

@@ -34,6 +34,10 @@ h3 {
   font-weight: var(--w-strong);
 }
 
+button {
+  padding: 0;
+}
+
 button,
 select {
   border: 0;

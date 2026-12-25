@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 SPEC_PATH = pathlib.Path(__file__).with_suffix(".toml")
-SYSTEM_PATH = pathlib.Path(__file__).resolve().parents[3] / "local" / "config" / "system.json"
+SYSTEM_PATH = pathlib.Path(__file__).resolve().parents[2] / "config" / "first_app_system.json"
 MINUTES_PER_HOUR = 60
 HOURS_PER_DAY = 24
 BTU_PER_GPM_F = 500.0     # water: 8.33 lb/gal × 60 min/h × 1 BTU/lb·°F

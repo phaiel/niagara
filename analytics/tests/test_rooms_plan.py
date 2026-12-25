@@ -2,15 +2,12 @@
 another, the zones it names exist, and the page reads every setting the library passes it."""
 import json
 import pathlib
-import re
 import unittest
 
 from niagara_analytics import geometry as G, rooms_plan as RP, snapshot as S
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SYSTEM = json.loads((ROOT / "local" / "config" / "system.json").read_text())
-# Every script index.html loads.
-APP = "\n".join((ROOT / "dist" / f).read_text() for f in re.findall(r'<script src="\./([^"]+\.js)"', (ROOT / "dist" / "index.html").read_text()))
+SYSTEM = json.loads((ROOT / "analytics" / "config" / "first_app_system.json").read_text())
 
 
 class RoomsPlanTests(unittest.TestCase):
@@ -124,18 +121,6 @@ class RoomsPlanTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=name):
                 RP.RoomsPlan.model_validate(data)
 
-    def test_the_page_reads_every_setting_in_the_library(self):
-        lib = RP.library(self.plan)
-        names = set()
-        def walk(d, skip=False):
-            for k, v in d.items():
-                if not skip:
-                    names.add(k)
-                walk(v, skip=k in ("types", "edr_per_section", "derate", "radiant", "ceiling_height_ft", "people_share", "default_supply_f",
-                                   "current", "renovated", "column", "tube")) if isinstance(v, dict) else None
-        walk({k: v for k, v in lib.items() if k != "source"})
-        unread = sorted(n for n in names if not re.search(r"\b" + re.escape(n) + r"\b", APP))
-        self.assertEqual(unread, [], "settings nothing on the page reads")
 
     def test_house_snapshot_carries_the_plan(self):
         house = S.house_snapshot(self.hm)

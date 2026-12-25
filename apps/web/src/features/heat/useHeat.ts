@@ -23,6 +23,8 @@ export type HeatPicture = {
   flows: Map<string, AreaFlows>;
   /** °F at every cell of the plan. */
   map: Float64Array;
+  /** Areas whose emitters are on. */
+  heating: ReadonlySet<string>;
   /** The temperature the colors are centred on. */
   targetF: number;
 };
@@ -37,7 +39,7 @@ const CALIBRATION = baseCalibration();
 
 const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 
-type Solved = Pick<HeatPicture, 'state' | 'targetF'> & { heating: Set<string> };
+type Solved = Pick<HeatPicture, 'state' | 'targetF' | 'heating'>;
 
 function solveNow(model: HeatModel, readings: Readings, shut: ReadonlySet<string>): Solved | null {
   const outdoorF = readings.value(BOILER.outdoor);
@@ -87,6 +89,7 @@ export function useHeat(
       model,
       state,
       targetF,
+      heating,
       flows: flowsByArea(model.network, state),
       map: temperatureMap(model, state, { shut, warm }),
     };

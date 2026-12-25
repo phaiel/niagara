@@ -5,7 +5,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from niagara_analytics import geometry as G, snapshot as S
 
-DIST = ROOT.parent / "dist" / "analytics"
+DIST = ROOT / "snapshots"
 
 
 class EnvelopeSnapshotTests(unittest.TestCase):
