@@ -6,7 +6,14 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["apps/**", "packages/**", "*.json", "*.ts", "!**/results", "!package-lock.json"]
+    "includes": [
+      "apps/**",
+      "packages/**",
+      "*.json",
+      "*.ts",
+      "!**/results",
+      "!package-lock.json"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
@@ -88,7 +95,10 @@
         "useFilenamingConvention": {
           "level": "error",
           "options": {
-            "filenameCases": ["camelCase", "PascalCase"]
+            "filenameCases": [
+              "camelCase",
+              "PascalCase"
+            ]
           }
         },
         "useImportType": "error",
@@ -104,11 +114,16 @@
   },
   "overrides": [
     {
-      "includes": ["**/houses/**", "**/*.test.ts", "**/*.test.tsx"],
+      "includes": [
+        "**/houses/**",
+        "**/*.test.ts",
+        "**/*.test.tsx"
+      ],
       "linter": {
         "rules": {
           "style": {
-            "noMagicNumbers": "off"
+            "noMagicNumbers": "off",
+            "noProcessEnv": "off"
           },
           "complexity": {
             "noExcessiveLinesPerFunction": "off"
@@ -120,7 +135,9 @@
       }
     },
     {
-      "includes": ["**/*.config.ts"],
+      "includes": [
+        "**/*.config.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -130,7 +147,9 @@
       }
     },
     {
-      "includes": ["**/scripts/**"],
+      "includes": [
+        "**/scripts/**"
+      ],
       "linter": {
         "rules": {
           "suspicious": {
@@ -140,7 +159,9 @@
       }
     },
     {
-      "includes": ["**/environment.ts"],
+      "includes": [
+        "**/environment.ts"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -150,7 +171,9 @@
       }
     },
     {
-      "includes": ["apps/web/src/theme.css"],
+      "includes": [
+        "apps/web/src/theme.css"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -160,7 +183,9 @@
       }
     },
     {
-      "includes": ["packages/**"],
+      "includes": [
+        "packages/**"
+      ],
       "linter": {
         "rules": {
           "correctness": {
@@ -176,6 +201,30 @@
                   "document": "Packages are pure: no browser.",
                   "localStorage": "Packages are pure: no storage."
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/web/src/features/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "../[a-z]*/**"
+                    ],
+                    "message": "Features do not import from each other. Move what they share to ui/, plan/ or data/."
+                  }
+                ]
               }
             }
           }
