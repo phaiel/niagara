@@ -10,6 +10,9 @@ your deployed branch. Every change is in `git log`; the original upload is the `
 - **The vented attic is warmed by the bare ceilings under it.** It was taken at the outdoor temperature.
 - **Radiators have their real length, height and depth**: Baseray 10 ft by 9⅞ in, Regent 18½ by 59 in, dining radiator 8 sections by 38 in. They were all drawn 2 ft high. The bedroom and rear-room radiators were 3 to 3½ ft placeholders; until they are measured they are drawn at the smallest size that carries their room.
 - **Warm floors reach where the tubing does**: the laundry edge to edge, under cabinets and appliances, up to the stairs (133 ft², was 92), where the covered part gives less; the first-floor bath everywhere but the tub (42 ft²).
+- **The coldest day is −10°F**, which the owner has seen, not 0°F.
+- **Colors go by the degree.** White is the target (the average setpoint now, 68° on the coldest day), and the scale runs 8° to either side. It used to stretch over whatever was on show and by how much floor was at each temperature, so half a degree could look like five.
+- **No heat inside walls.** Cells that are only a partition's thickness are not warm floor. A strip of the laundry's panels sat in the wall to the stairs.
 - **Radiators warm the map by their own height.** Every one was taken to cover 30% of its wall: the 59 in Regent covers 58% and the baseboard 10%.
 - **Warm floors stay within their surface limit** (Warmboard 85°F, bath 87°F), in output and on the map. The laundry floor came out at 91.5°F. A floor is also drawn only as warm as the heat its room is getting, not at full output.
 - **Colors stop at walls.** The map's last smoothing ran through them, so the sunroom's cold colored the living room up to 4 ft in while the outdoors colored nothing. It now passes only through open doorways, and the wall to the sunroom has the sunroom's temperature behind it, not the outdoors'.

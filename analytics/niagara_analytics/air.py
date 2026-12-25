@@ -173,7 +173,8 @@ def build(snapshot: dict, envelope: dict, plan: RP.RoomsPlan, units: dict, phase
         rad = units.get(r["id"])
         if isinstance(rad, dict):
             xs, ds = grid["x0_ft"] + (np.arange(nx) + 0.5) * cell, grid["d0_ft"] + (np.arange(nd) + 0.5) * cell
-            space.floors[i] = [(z0, int(d), int(x)) for d, x in zip(*np.nonzero(here)) if any(a <= xs[x] <= c and b <= ds[d] <= e for a, b, c, e in rad["panels"])]
+            free = np.any([(o | np.roll(o, 1, a))[z0] for a, o in ((1, space.open_d), (2, space.open_x))], axis=0)     # not the thickness of a partition
+            space.floors[i] = [(z0, int(d), int(x)) for d, x in zip(*np.nonzero(here & free)) if any(a <= xs[x] <= c and b <= ds[d] <= e for a, b, c, e in rad["panels"])]
         elif rad:
             weights = [q["output"] or 0.0 for q in rad] if all(q["output"] for q in rad) else [q["length_ft"] for q in rad]
             space.radiators[i] = [(w / sum(weights), [(z0 + k, d, x) for d, x in edge(i, q["wall"], q["at_ft"] - q["length_ft"] / 2, q["at_ft"] + q["length_ft"] / 2)

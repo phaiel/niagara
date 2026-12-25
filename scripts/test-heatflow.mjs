@@ -118,7 +118,7 @@ for (const call of ["coldestDay('current')", "coldestDay('renovated')", 'heatNow
   for (const id of rooms) near(b.heat[id] || 0, b.out[id] + b.to[id], 1e-4, `${call} ${id}: in equals out`);
   const sum = o => Object.values(o).reduce((a, x) => a + x, 0);
   near(sum(b.heat), sum(b.out), 1e-3, call + ': the house loses what its emitters and people give');
-  const [lo, hi] = call === 'heatNow()' ? [J('outdoorNow()'), 75] : [0, 68.5];
+  const [lo, hi] = call === 'heatNow()' ? [J('outdoorNow()'), 75] : [-10, 68.5];
   for (const id of rooms.filter(id => id !== 'closet3'))
     assert.ok(b.means[id] > lo && b.means[id] < hi, `${call} ${id} at ${b.means[id]}°`);
 }
@@ -299,12 +299,10 @@ reset();
     'the field runs on through an open door without a step',
   );
   const scale = J(
-    `(()=>{const s=heatNow(),c=colorScale(s.net.felt(s,closedIn('current'),s.warm));return [0,0.25,0.5,0.75,1].map(c.read)})()`,
+    `(c=>({ends:[0,0.5,1].map(c.read),white:c.of(68),paper:hexRgb(themeColor('--paper'))}))(colorScale(68))`,
   );
-  assert.ok(
-    scale.every((t, i) => !i || t > scale[i - 1]),
-    'and the color scale rises with the temperature',
-  );
+  assert.deepEqual(scale.ends, [60, 68, 76], 'colors go by the degree');
+  assert.deepEqual(scale.white, scale.paper, 'and white is the target');
 }
 console.log('PASS: a spot feels the windows, walls and radiators it can see, smoothly, and through open doors');
 

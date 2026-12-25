@@ -50,7 +50,7 @@ function conditions(when, phase, M) {
     phase,
     s,
     felt,
-    colors: felt && colorScale(felt),
+    colors: felt && colorScale(target),
     flows,
     M,
     outdoor: s?.outdoor ?? null,
@@ -73,9 +73,8 @@ function temperatureTile(r, C) {
     sp = z ? val(zoneSignal(z, 'setpoint')) : null;
   return {value: roomTemp(C.s.measured.get(r.id)), label: sp == null ? '' : 'Set ' + degrees(sp)};
 }
-// Color follows the field itself: the theme's blue to orange, mixed evenly to the eye (OKLab), over the temperatures on
-// show. Half of a color's place is its degrees and half its rank (histogram equalization), so a gradient across one room
-// shows beside a difference of thirty degrees across the house. The legend reads the same scale back.
+// Color goes by the degree: white at the target, blue below it and orange above, mixed evenly to the eye (OKLab). Equal
+// differences look equal wherever they are. The target is the average setpoint now, and the design's on the coldest day.
 const HEAT_COLORS = ['--cool', '--cool-tint-2', '--cool-tint', '--paper', '--heat-tint', '--heat-tint-2', '--heat'];
 const hexRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const cube = m => v => m.map(row => row.reduce((a, x, i) => a + x * v[i], 0));
@@ -111,36 +110,16 @@ const fromLab = lab =>
   OKLAB.fromCone(OKLAB.fromLab(lab).map(v => v ** 3)).map(v =>
     Math.round(255 * Math.max(0, Math.min(1, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))),
   );
-function colorScale(field) {
-  const {color_tail: tail, color_by_rank: rank, color_range_f: least} = lib().heat_map,
-    sorted = Float64Array.from(field).sort(),
-    end = share => sorted[Math.round(share * (sorted.length - 1))],
-    slack = Math.max(0, least - (end(1 - tail) - end(tail))) / 2,
-    [low, high] = [end(tail) - slack, end(1 - tail) + slack],
+function colorScale(target) {
+  const span = lib().heat_map.color_range_f,
+    low = target - span / 2,
     labs = HEAT_COLORS.map(token => toLab(hexRgb(themeColor(token)))),
-    // The scale as a table: the place of each of its temperatures, 0 to 1.
-    share = f => {
-      let [a, b] = [0, sorted.length];
-      while (a < b) sorted[(a + b) >> 1] < f ? (a = ((a + b) >> 1) + 1) : (b = (a + b) >> 1);
-      return Math.max(0, Math.min(1, (a / sorted.length - tail) / (1 - 2 * tail)));
-    },
-    blend = slack > 0 ? 0 : rank,
-    place = f => {
-      const x = Math.max(0, Math.min(1, (f - low) / (high - low)));
-      return (1 - blend) * x + blend * share(Math.max(low, Math.min(high, f)));
-    },
     color = p => {
-      const x = p * (labs.length - 1),
+      const x = Math.max(0, Math.min(1, p)) * (labs.length - 1),
         i = Math.min(labs.length - 2, Math.floor(x));
       return fromLab(labs[i].map((v, k) => v + (labs[i + 1][k] - v) * (x - i)));
-    },
-    // The temperature at a place on the scale.
-    read = p => {
-      let [a, b] = [low, high];
-      while (b - a > 0.01) place((a + b) / 2) < p ? (a = (a + b) / 2) : (b = (a + b) / 2);
-      return (a + b) / 2;
     };
-  return {of: f => color(place(f)), color, read};
+  return {of: f => color((f - low) / span), color, read: p => low + p * span};
 }
 function heatImage(level, C) {
   if (!C.felt) return '';

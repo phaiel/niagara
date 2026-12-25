@@ -106,7 +106,7 @@ The foam roof's knee walls lose nothing, because the eaves beside the bedrooms a
 
 - The flow at 4 Pa is CFM50 × (4/50)^0.65, and A_L is the leakage area that passes it.
 - Q = A_L / 1000 × √(C_s ΔT + C_w V²), with C_s 0.000290 for two stories and C_w 0.000137 for shelter class 4.
-- ΔT is 68°F and V is 15 mph, the wind the outside film stands for. The wind that comes with Cleveland's coldest hours would be better, but we found no source for it we could read.
+- ΔT is 78°F and V is 15 mph, the wind the outside film stands for. The wind that comes with Cleveland's coldest hours would be better, but we found no source for it we could read.
 
 By that model, 0.6 air changes corresponds to about 2,100 CFM50. An untested house of this age may well leak more.
 

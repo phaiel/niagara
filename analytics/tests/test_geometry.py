@@ -120,7 +120,7 @@ class AtticAndAirTests(unittest.TestCase):
         tested = G.load(air_leakage={"blower_door": {"current": {"cfm50": 3000.0, "date": "2027-01-15"}}})
         q4 = 3000 * 0.3048 ** 3 / 60 * (4 / 50) ** 0.65
         area = q4 / (8 / 1.2) ** 0.5 * 1e4
-        flow = area / 1000 * (0.000290 * 68 / 1.8 + 0.000137 * (15 * 0.44704) ** 2) ** 0.5
+        flow = area / 1000 * (0.000290 * 78 / 1.8 + 0.000137 * (15 * 0.44704) ** 2) ** 0.5
         air = G.design_air(tested, "current", volume)
         self.assertAlmostEqual(air["ach"], flow * 3600 / (volume * 0.3048 ** 3))
         self.assertEqual(air["source"], "blower_door")

@@ -107,11 +107,18 @@ const HeatFlow = (() => {
       mean = (field, cells) => cells.reduce((a, k) => a + field[k], 0) / cells.length,
       responses = new Map();
 
+    // A cell closed on all four sides is the thickness of a partition: no floor to warm and no place to stand.
+    const shut = k => {
+      const {l, i, j} = nodes[k],
+        {right, back} = grid.levels[l];
+      return [right[j][i], right[j][i - 1], back[j][i], back[j - 1]?.[i]].every(side => side !== OPEN);
+    };
     // Where one Btu/h of a room's heat arrives. radiators: [{side, u0, u1, share}]; panels: rectangles of warm floor.
     function pattern(room, {radiators = [], panels = []}) {
       const p = new Float64Array(n),
         all = cellsOf[room],
         warm = all.filter(k => {
+          if (shut(k)) return false;
           const x = grid.x0_ft + (nodes[k].i + 0.5) * cell,
             d = grid.d0_ft + (nodes[k].j + 0.5) * cell;
           return panels.some(([x0, d0, x1, d1]) => x >= x0 && x <= x1 && d >= d0 && d <= d1);

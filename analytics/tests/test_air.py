@@ -66,6 +66,11 @@ class StoredFieldTests(unittest.TestCase):
         self.assertAlmostEqual(sum(weights), 1)
         self.assertAlmostEqual(weights[0], got[0] / sum(got))
 
+    def test_no_floor_is_heated_inside_a_wall(self):
+        s = self.space
+        for z, d, x in (c for cells in s.floors.values() for c in cells):
+            self.assertTrue(s.open_d[z, d, x] or s.open_d[z, d - 1, x] or s.open_x[z, d, x] or s.open_x[z, d, x - 1], (d, x))
+
     def test_every_radiator_has_its_real_height(self):
         for a in self.system["assets"]:
             for u in ((a.get("meta") or {}).get("plan") or {}).get("units", []) if a["kind"] == "emitter" else []:

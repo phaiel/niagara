@@ -48,7 +48,7 @@ console.log('PASS: radiator ratings at their rating points, the power law agains
 // the design check: after the renovation the TV room and entry have no heat, the planned Warmboard rooms are covered,
 // radiator rooms need sizes; the front bedroom's radiator is spare; nothing simulated feeds the check
 let ck=JSON.parse(evalCode(`JSON.stringify(Object.fromEntries(phaseChecks('renovated').checks.map(c=>[c.room.id,c.status])))`));
-assert.equal(ck.tv,'none');assert.equal(ck.entry,'none');for(const r of ['primary_bed','wic','primary_bath'])assert.ok(['ok','tight'].includes(ck[r]),r+' '+ck[r]);assert.equal(ck.laundry,'short');assert.equal(ck.living,'ok','sized by the owner, and enough');
+assert.equal(ck.tv,'none');assert.equal(ck.entry,'none');for(const r of ['primary_bed','wic','primary_bath'])assert.ok(['ok','tight'].includes(ck[r]),r+' '+ck[r]);assert.equal(ck.laundry,'short');assert.equal(ck.living,'tight','just enough at −10°');
 assert.deepEqual(JSON.parse(evalCode(`JSON.stringify(radiatorsByRoom('renovated').spare.map(x=>x.key))`)),['emit_bed1#r1']);
 assert.equal(evalCode(`roomCheck(roomById('living','current'),'current').source`),'modeled','the simulated learner never sizes the real house');
 // sizes entered for the living room's radiators: their outputs add up, and the lowest supply found really meets the load

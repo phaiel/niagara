@@ -227,7 +227,7 @@ label = "end"                         # Open-Meteo radiation is the mean over th
 [display]
 # What the app shows; the calculations above don't use these.
 indoor_f = 68.0                       # heat loss in Btu/h is UA × (indoor − outdoor)
-design_outdoor_f = 0.0                # outdoor temperature the design-load figure is quoted at
+design_outdoor_f = -10.0              # the coldest day: what the owner has seen. ASHRAE's 99.6% figure for Cleveland is about 2
 sun_path_dates = ["2026-12-21", "2026-03-20", "2026-06-21"]   # sun arcs drawn over the house
 sun_path_step_minutes = 20
 plan_cut_above_floor_ft = 4.5         # the Rooms view cuts the house this far above each floor, dollhouse style

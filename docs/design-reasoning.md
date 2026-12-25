@@ -14,7 +14,7 @@ Seven changes carry the redesign:
 2. **Home is the house plan.** Each room shows its temperature against its setpoint. Colour appears only where a room is off target or a device has failed.
 3. **An explicit status readout, never a verdict sentence.** It sits top left and holds values only: rooms in range (8 / 8), heat source (OK, or the fault and its device), data age. An off-target room also shows its offset as a number (−1.8°), so colour never carries meaning alone, and stale data reads as stale instead of looking calm.
 4. **One side panel holds the detail for whatever is selected.** With nothing selected it shows the heat source. With a room selected it shows that room’s last 24 hours, its equipment, and its state as fields: call, valve, trend.
-5. **Design work moves to a Plan screen** drawn on the same map. It answers in temperatures: what each room would hold on a 0 °F day, and, in the room’s panel, the water temperature that room needs. The model behind it (heat loss, sun, what-ifs) is a set of layers on the same plan.
+5. **Design work moves to a Plan screen** drawn on the same map. It answers in temperatures: what each room would hold on a −10 °F day, and, in the room’s panel, the water temperature that room needs. The model behind it (heat loss, sun, what-ifs) is a set of layers on the same plan.
 6. **Eight pages become five.** Home, System, History, Plan, Settings. Each question gets one place, and no number appears twice on a screen.
 7. **Each house is its own entry, picked in the top bar.** The renovation is a planned house beside today’s, not a switch on it.
 
@@ -61,7 +61,7 @@ Three kinds of visit cover nearly every reason to open the app. Each one has its
 
 The glance is the most frequent visit and the least served today. It decides what sits at the top of the first screen.
 
-The three visits look at different moments. A glance is about now, and a check-in covers the last day or week. Planning is about a hypothetical 0 °F day, sometimes in a house that has not been built yet. When live and hypothetical values share a page, a reader cannot tell which one is real. On today’s House page the living room reads 68.5° in one layer and 91% in the next, and nothing says the second describes a day that has not happened. So the time frame picks the mode, and the question picks the component within it.
+The three visits look at different moments. A glance is about now, and a check-in covers the last day or week. Planning is about a hypothetical −10 °F day, sometimes in a house that has not been built yet. When live and hypothetical values share a page, a reader cannot tell which one is real. On today’s House page the living room reads 68.5° in one layer and 91% in the next, and nothing says the second describes a day that has not happened. So the time frame picks the mode, and the question picks the component within it.
 
 The same person can be all three. Eric glancing at his phone in the morning wants the household’s answer, not the engineer’s. The design gives every visit its answer at the depth it needs and lets the next visit go one level deeper.
 
@@ -166,11 +166,11 @@ The comfort band, the proving time and the stale limit go in config, with tests,
 
 ## Plan: the components
 
-Plan answers one question for the house picked in the top bar: which rooms would fall short on a 0 °F day. It answers in degrees, so it speaks the same unit as Home. Each room’s panel adds the water temperature that room needs.
+Plan answers one question for the house picked in the top bar: which rooms would fall short on a −10 °F day. It answers in degrees, so it speaks the same unit as Home. Each room’s panel adds the water temperature that room needs.
 
 | Component | Question it answers | At rest | Hover | Click |
 | --- | --- | --- | --- | --- |
-| Heading | Which day is this? | Coldest day · 0 °F outside | None | None |
+| Heading | Which day is this? | Coldest day · −10 °F outside | None | None |
 | Design-day plan | Which rooms fall short? | Each tile shows the temperature the room would hold at 0° out. A short room adds the cool tint and its shortfall (−3°). No heat on a room with no emitters; the name only on a room without radiator sizes. | Holds, water needed | Selects the room |
 | Side panel | What does this room need? | The selected room’s load, radiators and sizes. Nothing selected: the house, plus spare radiators on a planned house | Row highlight | Edits sizes; moves a radiator (planned house only) |
 
@@ -223,12 +223,12 @@ This is a zonal model: between one temperature per room, which hides the gradien
 - **The learner refines it.** Once it publishes a room's heat loss from live readings, that replaces the figure from the drawings.
 - **The picture is what each spot feels.** Air mixes well, so a room's air is nearly one temperature, and a map of it is a map of blocks. People do not feel only air: half of what a seated person feels is the surfaces around them. So each cell looks around in 72 directions, through open doors, to the first face it meets: a window, brick, a partition, a radiator. It adds the ceiling above and the floor below, each weighted by how much of the view it fills, and averages that with its air (operative temperature, ASHRAE 55). The numbers in the panel stay air temperatures, which is what a thermostat reads.
 - **A Gaussian of 1.25 ft smooths the picture** and goes through open doorways. It stops at walls: when it crossed them, the sunroom colored the living room while the outdoors, which has no cells, colored nothing. It changes only the picture.
-- **Colors come from the field.** The scale runs over the temperatures on show and gives half its weight to how much floor is at each one (histogram equalization). The same color can mean another temperature on another day; the legend always says which.
+- **Colors go by the degree.** White is the target and the scale runs 8° to either side, so equal differences look equal. The target is the average setpoint now, and 68° on the coldest day.
 - **Doorways carry most of the heat between rooms.** Warm air leaves at the top and cool air comes back at the bottom, and the heat grows with the 1.5 power of the temperature difference (Brown and Solvason). A closed door passes only what leaks around it. Opening or closing one re-solves in a few milliseconds.
 - **Rooms with too little emitter settle.** Where every size is known, the room's temperature is where its emitters' heat plus what comes through its doors equals its loss.
 - **Assumed, until sensors tune them:** how freely air mixes inside a room, the discharge coefficient of a doorway, the leak around a closed door, and which doors are usually closed. They are in `rooms_plan.toml`.
 - **Checked against the boiler.** Every heat path is scaled so the house loses what one gas reading says it does (`docs/house-model.md`).
-- **Left out:** heat stored in the walls, and the sun in the heat now. The coldest day is a steady 0° that real nights rarely last long enough to reach.
+- **Left out:** heat stored in the walls, and the sun in the heat now. The coldest day is a steady −10° that real nights rarely last long enough to reach.
 
 ## Numbers, units and colour
 
@@ -275,7 +275,7 @@ Rail\
 3 · Side panel · house: heat source and · recent events · room: now, 24 h, equipment · heat in Btu/h, collapsed\
 Plan, drawn dashed\
 Rail\
-1 · Heading · Coldest day · 0 °F outside\
+1 · Heading · Coldest day · −10 °F outside\
 2 · Design-day plan, same map · what each room would hold · First floor · Second floor\
 3 · Selected room · holds, water needed · design load and its parts · radiator sizes, save · move here (planned house)
 
