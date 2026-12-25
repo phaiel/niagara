@@ -3,6 +3,7 @@
 // sensors, the 3D house, sizing and moving radiators, and the rule that the page holds no sentences.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {parse} from 'acorn';
 import {loadApp} from './ui-harness.mjs';
 
 const {root, evalCode, simulate} = loadApp();
@@ -20,9 +21,22 @@ evalCode(
 );
 // The harness's document drops listeners, so register app.js's own handlers again to drive them.
 const app = readFileSync('dist/app.js', 'utf8');
+const appTree = parse(app, {ecmaVersion: 'latest', sourceType: 'script'});
+const listener = type => {
+  const statement = appTree.body.find(
+    node =>
+      node.type === 'ExpressionStatement' &&
+      node.expression.type === 'CallExpression' &&
+      node.expression.callee.type === 'MemberExpression' &&
+      node.expression.callee.object.name === 'document' &&
+      node.expression.callee.property.name === 'addEventListener' &&
+      node.expression.arguments[0]?.value === type,
+  );
+  assert.ok(statement, 'app.js listens for ' + type);
+  return app.slice(statement.start, statement.end);
+};
 evalCode('var heard={};document.addEventListener=(t,f)=>{heard[t]=f}');
-for (const t of ['change', 'click'])
-  evalCode(app.match(new RegExp(`^document\\.addEventListener\\('${t}'.*$`, 'm'))[0]);
+for (const t of ['change', 'click']) evalCode(listener(t));
 const click = action =>
   evalCode(
     `heard.click({target:{closest:s=>s.startsWith('button')?{dataset:{action:'${action}'},tagName:'BUTTON'}:null}})`,

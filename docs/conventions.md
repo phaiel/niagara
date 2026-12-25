@@ -51,4 +51,4 @@ They differ on purpose in one place: only the hosted worker reports a source as 
 
 ## Formatting
 
-New files are formatted with Prettier or Ruff and listed in `scripts/check.py`. Older dense files join the list when they are next reworked, with the formatting in its own commit.
+Source files are formatted with Prettier or Ruff, and `scripts/check.py` fails when one drifts. Generated files and vendored libraries stay as their tools write them.

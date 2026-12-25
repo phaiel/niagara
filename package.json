@@ -5,7 +5,9 @@
   "description": "Development tools only. The app itself has no build step and no runtime dependencies.",
   "scripts": {
     "check": "python3 scripts/check.py",
-    "sync": "python3 scripts/sync.py"
+    "sync": "python3 scripts/sync.py",
+    "format": "prettier --write dist/index.html dist/app.js dist/theme.css dist/style.css dist/views dist/lib/display.js dist/lib/snapshots.js dist/lib/heatflow.js dist/lib/roomheat.js scripts worker && ruff format local scripts analytics",
+    "format:check": "prettier --check dist/index.html dist/app.js dist/theme.css dist/style.css dist/views dist/lib/display.js dist/lib/snapshots.js dist/lib/heatflow.js dist/lib/roomheat.js scripts worker && ruff format --check local scripts analytics"
   },
   "devDependencies": {
     "acorn": "8.19.2",

@@ -1,5 +1,6 @@
 """Tuning with Optuna. The objective is the walk-forward forecast error, which exists for real data too,
 so the same command tunes on the synthetic house or on an export of the real one."""
+
 from __future__ import annotations
 import numpy as np
 import optuna
@@ -15,12 +16,17 @@ def objective_value(results: list[dict]) -> float:
 def tune(cfg: Config, evaluate_fn, trials: int | None = None):
     """evaluate_fn(cfg) -> list of backtest results. Returns (best 'section.key' values, the study)."""
     t = cfg.tuning
+
     def objective(trial):
         values = {}
         for key, (low, high) in t.space.items():
-            values[key] = (trial.suggest_int(key, int(low), int(high)) if float(low).is_integer() and float(high).is_integer()
-                           else trial.suggest_float(key, low, high, log=low > 0))
+            values[key] = (
+                trial.suggest_int(key, int(low), int(high))
+                if float(low).is_integer() and float(high).is_integer()
+                else trial.suggest_float(key, low, high, log=low > 0)
+            )
         return objective_value(evaluate_fn(with_values(cfg, values)))
+
     study = optuna.create_study(direction="minimize", sampler=optuna.samplers.TPESampler(seed=t.seed))
     study.optimize(objective, n_trials=trials or t.trials)
     return study.best_params, study

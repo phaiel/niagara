@@ -1,13 +1,17 @@
 """The house model: config guards, agreement between the schedules and the 3D model, envelope arithmetic,
 shading physics and the solar signal the learner reads."""
+
 import dataclasses, pathlib, subprocess, sys, tomllib, unittest
 import numpy as np
 import pandas as pd
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from niagara_analytics import geometry as G, sources
 
-SOURCE = "\n".join((ROOT / "niagara_analytics" / f).read_text() for f in ("geometry.py", "rooms_plan.py", "snapshot.py"))
+SOURCE = "\n".join(
+    (ROOT / "niagara_analytics" / f).read_text() for f in ("geometry.py", "rooms_plan.py", "snapshot.py")
+)
 # Tables keyed by data (layer names, option names, zone ids) rather than by settings.
 DATA_TABLES = {"layers", "zones", "heat_capacity_btu_per_ft3_f", "absorptance"}
 
@@ -15,6 +19,7 @@ DATA_TABLES = {"layers", "zones", "heat_capacity_btu_per_ft3_f", "absorptance"}
 def january_weather():
     sys.path.insert(0, str(ROOT))
     from eval.solar_january import read_compact
+
     return read_compact()[["ghi", "dni", "dhi"]]
 
 
@@ -22,10 +27,18 @@ class ConfigTests(unittest.TestCase):
     def test_loads_and_validates(self):
         cfg = G.load()
         self.assertEqual(cfg.phase.installed, "current")
-        for overrides in ({"scenario": {"windows": "triple"}}, {"layers": {"Siding": {"r": 1.0, "r_per_inch": 1.0}}},
-                          {"scenario": {"basement_insulation": "fibreglass"}}, {"basement": {"floor": [{"layer": "Granite", "inches": 4.0}]}},
-                          {"unknowns": {"basement_depth_ft": {"slab": 0.0}}},
-                          {"sunroom": {"floor_u": {"current": 0.3}}}, {"heat_capacity_btu_per_ft3_f": {"Granite": 30.0}}, {"scenario": {"vented_attic_insulation": "r60"}}, {"site": {"front_azimuth_deg": 400.0}}, {"site": {"unexpected": 1}}):
+        for overrides in (
+            {"scenario": {"windows": "triple"}},
+            {"layers": {"Siding": {"r": 1.0, "r_per_inch": 1.0}}},
+            {"scenario": {"basement_insulation": "fibreglass"}},
+            {"basement": {"floor": [{"layer": "Granite", "inches": 4.0}]}},
+            {"unknowns": {"basement_depth_ft": {"slab": 0.0}}},
+            {"sunroom": {"floor_u": {"current": 0.3}}},
+            {"heat_capacity_btu_per_ft3_f": {"Granite": 30.0}},
+            {"scenario": {"vented_attic_insulation": "r60"}},
+            {"site": {"front_azimuth_deg": 400.0}},
+            {"site": {"unexpected": 1}},
+        ):
             with self.subTest(overrides=overrides), self.assertRaises(ValueError):
                 G.load(**overrides)
 
@@ -33,7 +46,11 @@ class ConfigTests(unittest.TestCase):
         data = tomllib.loads(G.DEFAULT_PATH.read_text())
         keys = [k for section, values in data.items() if section not in DATA_TABLES | {"unknowns"} for k in values]
         keys += [k for spec in data["layers"].values() for k in spec]
-        keys += [k for option in [*data["unknowns"]["windows"].values(), *data["attic"]["space"], *data["attic"]["patch"]] for k in option]
+        keys += [
+            k
+            for option in [*data["unknowns"]["windows"].values(), *data["attic"]["space"], *data["attic"]["patch"]]
+            for k in option
+        ]
         # Scenario keys and the [unknowns] tables of the same names are read together, by name, through chosen().
         generic = set(G.Scenario.model_fields)
         self.assertEqual(set(data["unknowns"]), generic)
@@ -41,8 +58,21 @@ class ConfigTests(unittest.TestCase):
 
     def test_every_wall_layer_has_an_r_value_and_every_r_value_is_used(self):
         cfg = G.load()
-        used = {u.layer for u in [*cfg.basement.floor, *cfg.attic.lining, *cfg.roof.layers, *(x.fill for x in [*cfg.attic.space, *cfg.attic.patch] if x.fill)]}
-        used |= {u.layer for stacks in (cfg.unknowns.basement_insulation, cfg.unknowns.foundation_wall) for stack in stacks.values() for u in stack}
+        used = {
+            u.layer
+            for u in [
+                *cfg.basement.floor,
+                *cfg.attic.lining,
+                *cfg.roof.layers,
+                *(x.fill for x in [*cfg.attic.space, *cfg.attic.patch] if x.fill),
+            ]
+        }
+        used |= {
+            u.layer
+            for stacks in (cfg.unknowns.basement_insulation, cfg.unknowns.foundation_wall)
+            for stack in stacks.values()
+            for u in stack
+        }
         for phase in cfg.phase.compare:
             for layers in G.building(cfg, phase).wall_layers.values():
                 used |= {name for name, _ in layers}
@@ -66,6 +96,7 @@ class AtticAndAirTests(unittest.TestCase):
 
     def test_every_ceiling_is_under_the_attic_the_owner_described(self):
         from niagara_analytics import rooms_plan as RP
+
         plan, space = RP.load(), RP.enclosure(self.cfg, "current")
         area = {r.id: RP.outline(r).area for r in plan.room if r.phase == "current"}
         over = {}
@@ -78,9 +109,14 @@ class AtticAndAirTests(unittest.TestCase):
             self.assertEqual(set(over[room]), {open_}, room)
         for room in ("front_bed", "bath2", "stairs"):
             self.assertAlmostEqual(sum(over[room].values()), area[room], places=3)
-        self.assertEqual([r for r, c in over.items() if batts in c], ["laundry"], "the batts protect the laundry and nothing else")
-        self.assertTrue(100 < sum(over["living"].values()) < area["living"] / 2, "part of the living space reaches past the second floor")
-        for room in ("closet3", "sunroom", "hall1", "bath1"):      # the attic, a room with its own roof, two under others
+        self.assertEqual(
+            [r for r, c in over.items() if batts in c], ["laundry"], "the batts protect the laundry and nothing else"
+        )
+        self.assertTrue(
+            100 < sum(over["living"].values()) < area["living"] / 2,
+            "part of the living space reaches past the second floor",
+        )
+        for room in ("closet3", "sunroom", "hall1", "bath1"):  # the attic, a room with its own roof, two under others
             self.assertNotIn(room, over)
         knee = {(k.room, k.cover) for k in space.knee_walls}
         self.assertIn(("front_bed", foam), knee)
@@ -101,28 +137,47 @@ class AtticAndAirTests(unittest.TestCase):
         shut = dataclasses.replace(rear, vent=0.0)
         self.assertAlmostEqual(1 / (shut.rooms * shut.winter_share), 1 / shut.rooms + 1 / shut.roof)
         with self.assertRaises(ValueError):
-            G.load(attic={"space": [s.model_dump() | {"d_ft": (0.0, 30.0)} if s.id == "front" else s.model_dump() for s in self.cfg.attic.space]})
+            G.load(
+                attic={
+                    "space": [
+                        s.model_dump() | {"d_ft": (0.0, 30.0)} if s.id == "front" else s.model_dump()
+                        for s in self.cfg.attic.space
+                    ]
+                }
+            )
 
     def test_attic_balance_agrees_with_ashraes_ventilated_attics(self):
         """ASHRAE Fundamentals tabulates an effective attic resistance R for summer: the heat through the ceiling is
         (sol-air − room) / (ceiling R + R). The attic's heat balance, which also works in January, has to agree
         within a tenth."""
-        room, roof_r = 75.0, 1.9        # the table's roof, from its row without ventilation
-        for vent, air, sol_air, ceiling, table in ((0.1, 80, 120, 10, 2.8), (0.1, 80, 160, 10, 2.8),
-                                                   (0.1, 80, 120, 20, 3.4), (0.1, 90, 140, 10, 2.6), (0.1, 100, 160, 20, 3.2)):
+        room, roof_r = 75.0, 1.9  # the table's roof, from its row without ventilation
+        for vent, air, sol_air, ceiling, table in (
+            (0.1, 80, 120, 10, 2.8),
+            (0.1, 80, 160, 10, 2.8),
+            (0.1, 80, 120, 20, 3.4),
+            (0.1, 90, 140, 10, 2.6),
+            (0.1, 100, 160, 20, 3.2),
+        ):
             u, up, flow = 1 / ceiling, 1 / roof_r, vent * G.AIR_BTUH_PER_CFM_F
             attic = (up * sol_air + flow * air + u * room) / (up + flow + u)
-            self.assertAlmostEqual((attic - room) * u, (sol_air - room) / (ceiling + table), delta=0.1 * (sol_air - room) / (ceiling + table))
+            self.assertAlmostEqual(
+                (attic - room) * u,
+                (sol_air - room) / (ceiling + table),
+                delta=0.1 * (sol_air - room) / (ceiling + table),
+            )
 
     def test_a_blower_door_result_replaces_the_assumption(self):
         volume = G.house_volume(self.cfg, "current")
-        self.assertEqual((G.design_air(self.cfg, "current", volume)["ach"], G.design_air(self.cfg, "current", volume)["source"]), (0.6, "assumed"))
+        self.assertEqual(
+            (G.design_air(self.cfg, "current", volume)["ach"], G.design_air(self.cfg, "current", volume)["source"]),
+            (0.6, "assumed"),
+        )
         tested = G.load(air_leakage={"blower_door": {"current": {"cfm50": 3000.0, "date": "2027-01-15"}}})
-        q4 = 3000 * 0.3048 ** 3 / 60 * (4 / 50) ** 0.65
+        q4 = 3000 * 0.3048**3 / 60 * (4 / 50) ** 0.65
         area = q4 / (8 / 1.2) ** 0.5 * 1e4
         flow = area / 1000 * (0.000290 * 78 / 1.8 + 0.000137 * (15 * 0.44704) ** 2) ** 0.5
         air = G.design_air(tested, "current", volume)
-        self.assertAlmostEqual(air["ach"], flow * 3600 / (volume * 0.3048 ** 3))
+        self.assertAlmostEqual(air["ach"], flow * 3600 / (volume * 0.3048**3))
         self.assertEqual(air["source"], "blower_door")
         leak = lambda cfg: next(c.ua for c in G.components(cfg, "current") if c.name == "air leakage")
         self.assertAlmostEqual(leak(tested) / leak(self.cfg), air["ach"] / 0.6)
@@ -142,7 +197,9 @@ class OpaqueSunTests(unittest.TestCase):
 
     def test_panels_shade_the_roof_and_attic_insulation_keeps_the_heat_out(self):
         half = G.load(roof={"panel_share": {"current": 0.5, "renovated": 0.0}})
-        np.testing.assert_allclose(G.opaque_gains(half, self.weather, "current")["roof:rear"], self.gains["roof:rear"] / 2)
+        np.testing.assert_allclose(
+            G.opaque_gains(half, self.weather, "current")["roof:rear"], self.gains["roof:rear"] / 2
+        )
         front, rear = G.attics(self.cfg, "current")
         self.assertEqual(front.sun_share, 1.0)
         self.assertTrue(0.4 < rear.sun_share < 0.7, "bare ceilings pass on much of what the attic gets")
@@ -150,7 +207,9 @@ class OpaqueSunTests(unittest.TestCase):
 
     def test_brick_holds_the_sun_back(self):
         """A pulse of sun comes out whole over a day: hours later through brick, at once through a wall that stores nothing."""
-        brick = G._time_series(((0.725, 6.9, 7), (0.075, 0.7, 1), (0.725, 6.9, 7), (0.9, 0.0, 1), (0.45, 0.54, 1)), 0.17, 0.68)
+        brick = G._time_series(
+            ((0.725, 6.9, 7), (0.075, 0.7, 1), (0.725, 6.9, 7), (0.9, 0.0, 1), (0.45, 0.54, 1)), 0.17, 0.68
+        )
         light = G._time_series(((1.0, 0.0, 1),), 0.17, 0.68)
         self.assertAlmostEqual(sum(brick), 1.0)
         self.assertIn(int(np.argmax(brick)), range(3, 8))
@@ -168,9 +227,9 @@ class OrientationTests(unittest.TestCase):
 
     def test_compass_directions_land_on_the_matching_faces(self):
         cfg = G.load(site={"front_azimuth_deg": 90.0})
-        np.testing.assert_allclose(G.enu_to_model(cfg, 1.0, 0.0, 0.0), [0, 0, 1], atol=1e-12)    # east → front
-        np.testing.assert_allclose(G.enu_to_model(cfg, 0.0, 1.0, 0.0), [1, 0, 0], atol=1e-12)    # north → right
-        np.testing.assert_allclose(G.sun_direction(cfg, 0.0, 180.0), [-1, 0, 0], atol=1e-12)     # south → left
+        np.testing.assert_allclose(G.enu_to_model(cfg, 1.0, 0.0, 0.0), [0, 0, 1], atol=1e-12)  # east → front
+        np.testing.assert_allclose(G.enu_to_model(cfg, 0.0, 1.0, 0.0), [1, 0, 0], atol=1e-12)  # north → right
+        np.testing.assert_allclose(G.sun_direction(cfg, 0.0, 180.0), [-1, 0, 0], atol=1e-12)  # south → left
 
 
 class ModelAgreementTests(unittest.TestCase):
@@ -195,7 +254,9 @@ class ModelAgreementTests(unittest.TestCase):
     def test_sunroom_plan_matches_the_siding(self):
         cfg = G.load()
         b = G.building(cfg, "current")
-        walls = [m.bounds for m in b.node_meshes("Wood - Siding") if np.ptp(m.bounds[:, 0]) < 0.01 and m.bounds[1, 2] > -0.01]
+        walls = [
+            m.bounds for m in b.node_meshes("Wood - Siding") if np.ptp(m.bounds[:, 0]) < 0.01 and m.bounds[1, 2] > -0.01
+        ]
         xs = sorted(round(w[0, 0] / G.M_PER_FT, 2) for w in walls)
         self.assertAlmostEqual(xs[0], cfg.sunroom.left_ft, delta=0.1)
         self.assertAlmostEqual(xs[-1], cfg.sunroom.right_ft, delta=0.1)
@@ -247,7 +308,9 @@ class EnvelopeTests(unittest.TestCase):
         expected = 0.25 / (common + 1.25 * 3.5) + 0.75 / (common + 15.0)
         self.assertAlmostEqual(G.wall_u(cfg, layers), expected, places=6)
         current = G.building(cfg, "current").wall_layers["Wood"]
-        self.assertGreater(G.wall_u(cfg, current), G.wall_u(cfg, current, G.chosen(cfg, existing_cavity="r13_dense_pack")))
+        self.assertGreater(
+            G.wall_u(cfg, current), G.wall_u(cfg, current, G.chosen(cfg, existing_cavity="r13_dense_pack"))
+        )
 
     def test_unheated_spaces_are_buffers(self):
         """ISO 13789: at the temperature where what enters the space equals what leaves it, by hand."""
@@ -256,7 +319,7 @@ class EnvelopeTests(unittest.TestCase):
         now = G.heat_loss(G.components(cfg, "current"))
         for space in (sunroom, basement):
             t = now["through"][space]
-            between = 68 * t["into"] / (t["into"] + t["out"])            # the space, with 0 °F outdoors
+            between = 68 * t["into"] / (t["into"] + t["out"])  # the space, with 0 °F outdoors
             self.assertAlmostEqual(t["ua"] * 68, t["out"] * between)
             self.assertLess(t["ua"], t["into"])
         self.assertAlmostEqual(now["total"], now["direct"] + sum(t["ua"] for t in now["through"].values()))
@@ -283,7 +346,11 @@ class EnvelopeTests(unittest.TestCase):
 
 class BasementTests(unittest.TestCase):
     def ua(self, **options):
-        return {c.name: c.ua for c in G.components(G.load(), "current", **options) if c.name.startswith("basement walls") or c.name == "basement floor"}
+        return {
+            c.name: c.ua
+            for c in G.components(G.load(), "current", **options)
+            if c.name.startswith("basement walls") or c.name == "basement floor"
+        }
 
     def test_iso_13370_by_hand(self):
         """Base case worked independently in SI: 8″ block, uninsulated 4″ slab, floor 3 ft down, clay (λ = 1.5)."""
@@ -294,16 +361,22 @@ class BasementTests(unittest.TestCase):
         d_w = lam * (0.13 + 1.11 * 0.17611 + 0.04)
         b = area / (perimeter / 2)
         u_bf = 2 * lam / (np.pi * b + d_t + z / 2) * np.log(np.pi * b / (d_t + z / 2) + 1)
-        u_bw = 2 * lam / (np.pi * z) * (1 + 0.5 * d_w / (d_w + z)) * np.log(z / d_w + 1)    # d_w < d_t, so d_w replaces d_t
+        u_bw = (
+            2 * lam / (np.pi * z) * (1 + 0.5 * d_w / (d_w + z)) * np.log(z / d_w + 1)
+        )  # d_w < d_t, so d_w replaces d_t
         w_per_k_to_us = 3.412142 / 1.8
         got = self.ua()
         self.assertAlmostEqual(got["basement floor"], area * u_bf * w_per_k_to_us, delta=0.5)
         self.assertAlmostEqual(got["basement walls below grade"], z * perimeter * u_bw * w_per_k_to_us, delta=0.5)
-        strip = perimeter / 0.3048 * 3.0 - 8 * 2.8 * 1.4 - 2.3 * 3.0          # basement windows and the side door's lower part
+        strip = perimeter / 0.3048 * 3.0 - 8 * 2.8 * 1.4 - 2.3 * 3.0  # basement windows and the side door's lower part
         self.assertAlmostEqual(got["basement walls above grade"], strip / (0.17 + 0.68 + 1.11), delta=0.5)
 
     def test_insulation_cuts_the_walls_and_leaves_the_floor(self):
-        bare, foam, both = self.ua(), self.ua(basement_insulation="spray_foam_2in"), self.ua(basement_insulation="spray_foam_2in_rockwool_2x4")
+        bare, foam, both = (
+            self.ua(),
+            self.ua(basement_insulation="spray_foam_2in"),
+            self.ua(basement_insulation="spray_foam_2in_rockwool_2x4"),
+        )
         for part in ("basement walls above grade", "basement walls below grade"):
             self.assertGreater(bare[part], foam[part])
             self.assertGreater(foam[part], both[part])
@@ -345,12 +418,16 @@ class SolarTests(unittest.TestCase):
     def test_dark_hours_give_nothing_and_shading_only_removes_heat(self):
         night = (self.weather[["ghi", "dni", "dhi"]].sum(axis=1) == 0).to_numpy()
         self.assertTrue((self.gains.to_numpy()[night] == 0).all())
-        open_sky = G.solar_gains(self.cfg, self.weather, "current", table=G.unshaded(G.shading_table(self.cfg, "current")))
+        open_sky = G.solar_gains(
+            self.cfg, self.weather, "current", table=G.unshaded(G.shading_table(self.cfg, "current"))
+        )
         self.assertTrue((open_sky.to_numpy() >= self.gains.to_numpy() - 1e-9).all())
 
     def test_house_total_counts_sunroom_glass_only_once_it_is_heated(self):
         now = G.house_solar(self.cfg, self.gains, "current")
-        inside = [c for c in self.gains if c not in ("Front TV triple window", "right0", "Existing sunroom to living window")]
+        inside = [
+            c for c in self.gains if c not in ("Front TV triple window", "right0", "Existing sunroom to living window")
+        ]
         np.testing.assert_allclose(now, self.gains[inside].sum(axis=1))
         after = G.solar_gains(self.cfg, self.weather, "renovated")
         self.assertIn("Front TV triple window", after)
@@ -368,18 +445,25 @@ class SolarTests(unittest.TestCase):
         tmp = pathlib.Path(self._tmp())
         weather_csv, out = tmp / "weather.csv", tmp / "solar.csv"
         self.weather.iloc[:48].rename_axis("time").reset_index().to_csv(weather_csv, index=False)
-        subprocess.run([sys.executable, "-m", "niagara_analytics", "solar", "--weather", str(weather_csv), "--to", str(out)],
-                       cwd=ROOT, check=True, capture_output=True)
+        subprocess.run(
+            [sys.executable, "-m", "niagara_analytics", "solar", "--weather", str(weather_csv), "--to", str(out)],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+        )
         frame = sources.CsvSource(out).frame
         self.assertEqual(list(frame.columns), ["house.solar"])
         # Open-Meteo stamps the end of each hour; the rollups label hours by their start.
         self.assertEqual(frame.index[0], self.weather.index[0] - pd.Timedelta(hours=1))
         opaque = G.opaque_gains(self.cfg, january_weather().iloc[:48], "current")
-        expected = G.house_solar(self.cfg, self.gains.iloc[:48], "current", opaque=G.delayed(self.cfg, opaque, "current")).to_numpy()
+        expected = G.house_solar(
+            self.cfg, self.gains.iloc[:48], "current", opaque=G.delayed(self.cfg, opaque, "current")
+        ).to_numpy()
         np.testing.assert_allclose(frame["house.solar"].to_numpy(), expected)
 
     def _tmp(self):
         import tempfile
+
         d = tempfile.mkdtemp()
         self.addCleanup(__import__("shutil").rmtree, d)
         return d

@@ -16,34 +16,21 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PY = sys.executable
-# Formatted files stay formatted. Older dense files join this list when they are next reworked, in their own commit.
+# Source files stay formatted. Generated files and vendored libraries are left as their tools write them.
 FORMATTED_WEB = [
+    "dist/index.html",
+    "dist/app.js",
     "dist/theme.css",
     "dist/style.css",
-    "dist/views/*.css",
+    "dist/views/*",
     "dist/lib/display.js",
     "dist/lib/snapshots.js",
     "dist/lib/heatflow.js",
     "dist/lib/roomheat.js",
-    "dist/views/layers.js",
-    "worker/rules.js",
-    "worker/mutations.js",
-    "scripts/lint-*.mjs",
-    "scripts/sqlite.mjs",
-    "scripts/test-display.mjs",
-    "scripts/test-heatflow.mjs",
-    "scripts/test-markup.mjs",
-    "scripts/test-snapshots.mjs",
-    "scripts/test-storage.mjs",
-    "scripts/test-ui-plan.mjs",
+    "scripts/*.mjs",
+    "worker/*.js",
 ]
-FORMATTED_PY = [
-    "local/contract.py",
-    "local/model_rules.py",
-    "scripts/check.py",
-    "scripts/lint_model.py",
-    "scripts/sync.py",
-]
+FORMATTED_PY = ["local", "scripts", "analytics"]
 
 
 def steps(fast):

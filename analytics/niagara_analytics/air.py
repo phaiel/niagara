@@ -20,6 +20,7 @@ nothing here has to run again when the weather or a thermostat changes. Rebuild 
 
     python -m niagara_analytics air
 """
+
 from __future__ import annotations
 import dataclasses
 from concurrent.futures import ProcessPoolExecutor
@@ -31,9 +32,9 @@ STORE = pathlib.Path(__file__).resolve().parents[1] / "house_model" / "air"
 MARKS = "0123456789abcdefghijklmnopqrstuvwxyz"
 STATES = ("on", "off")
 SECONDS_PER_HOUR = 3600
-AXES = (0, 1, 2)                        # up, back (d), right (x)
-NEIGHBOUR_BTUH_PER_FACE = 7.0           # an open doorway's exchange at a few degrees, per face, for the starting guess only
-RAY_STEP = 0.25                         # of a cell
+AXES = (0, 1, 2)  # up, back (d), right (x)
+NEIGHBOUR_BTUH_PER_FACE = 7.0  # an open doorway's exchange at a few degrees, per face, for the starting guess only
+RAY_STEP = 0.25  # of a cell
 REPORT_STEPS = 200
 TENTHS = 10
 
@@ -41,20 +42,21 @@ TENTHS = 10
 @dataclasses.dataclass
 class Space:
     """The house as the solver sees it: arrays indexed [layer, d, x], the second floor's layers above the first's."""
-    room: np.ndarray            # room number, -1 outside
-    open_x: np.ndarray          # air passes to the next cell in x, in d, up
+
+    room: np.ndarray  # room number, -1 outside
+    open_x: np.ndarray  # air passes to the next cell in x, in d, up
     open_d: np.ndarray
     open_z: np.ndarray
-    wall_x: np.ndarray          # Btu/h·°F through a partition or floor to that cell
+    wall_x: np.ndarray  # Btu/h·°F through a partition or floor to that cell
     wall_d: np.ndarray
     wall_z: np.ndarray
-    loss: np.ndarray            # Btu/h·°F from the cell to outdoors
-    radiators: dict             # room number → [(share of the room's heat, its (layer, d, x) cells)]
-    floors: dict                # room number → list of cells over warm floor
+    loss: np.ndarray  # Btu/h·°F from the cell to outdoors
+    radiators: dict  # room number → [(share of the room's heat, its (layer, d, x) cells)]
+    floors: dict  # room number → list of cells over warm floor
     ids: list
     cell: float
     dz: float
-    layer_ft: np.ndarray        # each layer's height above the ground
+    layer_ft: np.ndarray  # each layer's height above the ground
     x0_ft: float
     d0_ft: float
 
@@ -70,8 +72,20 @@ def build(snapshot: dict, envelope: dict, plan: RP.RoomsPlan, units: dict, phase
     floor_ft = {str(f["level"]): f["floor_ft"] for f in p["floors"]}
     layer_ft = np.concatenate([floor_ft[lv] + (np.arange(nz) + 0.5) * height[lv] / nz for lv in levels])
     flags, amounts = ([np.zeros(shape, kind) for _ in AXES] for kind in (bool, float))
-    space = Space(np.full(shape, -1), *flags, *amounts, np.zeros(shape), {}, {}, [r["id"] for r in rooms],
-                  cell, float(np.mean(list(height.values()))) / nz, layer_ft, grid["x0_ft"], grid["d0_ft"])
+    space = Space(
+        np.full(shape, -1),
+        *flags,
+        *amounts,
+        np.zeros(shape),
+        {},
+        {},
+        [r["id"] for r in rooms],
+        cell,
+        float(np.mean(list(height.values()))) / nz,
+        layer_ft,
+        grid["x0_ft"],
+        grid["d0_ft"],
+    )
     index = {r["id"]: i for i, r in enumerate(rooms)}
     value = lambda e: e["values"]["|".join(base[k] for k in e["depends"])]
     by_name = {e["name"]: value(e) for e in envelope["phases"][phase]["elements"]}
@@ -83,7 +97,7 @@ def build(snapshot: dict, envelope: dict, plan: RP.RoomsPlan, units: dict, phase
     for f, lv in enumerate(levels):
         g, z0 = grid["levels"][lv], f * nz
         flat = np.array([[MARKS.find(c) if c in MARKS else -1 for c in row] for row in g["rooms"]])
-        space.room[z0:z0 + nz] = flat
+        space.room[z0 : z0 + nz] = flat
         for axis, pass_, wall in (("right", space.open_x, space.wall_x), ("back", space.open_d, space.wall_d)):
             faces = np.array([list(row) for row in g[axis]])
             there = np.full_like(flat, -1)
@@ -92,8 +106,8 @@ def build(snapshot: dict, envelope: dict, plan: RP.RoomsPlan, units: dict, phase
             else:
                 there[:-1] = flat[1:]
             both = (flat >= 0) & (there >= 0)
-            pass_[z0:z0 + nz] = both & (faces == RP.OPEN)
-            wall[z0:z0 + nz] = np.where(both & (faces == RP.PARTITION), hm.partition_u * cell * height[lv] / nz, 0.0)
+            pass_[z0 : z0 + nz] = both & (faces == RP.OPEN)
+            wall[z0 : z0 + nz] = np.where(both & (faces == RP.PARTITION), hm.partition_u * cell * height[lv] / nz, 0.0)
     head = max(1, round(hm.opening_height_ft / space.dz))
     for o in grid["doorways"]:
         z0 = levels.index(str(o["level"])) * nz
@@ -138,10 +152,16 @@ def build(snapshot: dict, envelope: dict, plan: RP.RoomsPlan, units: dict, phase
 
     def passed_on(into, out):
         """The share of the heat entering an unheated space that goes on outdoors (ISO 13789's b)."""
-        ua = {b: sum(value(e)["ua"] for e in envelope["phases"][phase]["elements"] if e["boundary"] == b) for b in (into, out)}
+        ua = {
+            b: sum(value(e)["ua"] for e in envelope["phases"][phase]["elements"] if e["boundary"] == b)
+            for b in (into, out)
+        }
         return ua[out] / sum(ua.values())
 
-    behind = {boundary: passed_on(G.HOUSE_SUNROOM, G.SUNROOM_OUTDOORS) if boundary == G.HOUSE_SUNROOM else 1.0 for _, boundary in by_key}
+    behind = {
+        boundary: passed_on(G.HOUSE_SUNROOM, G.SUNROOM_OUTDOORS) if boundary == G.HOUSE_SUNROOM else 1.0
+        for _, boundary in by_key
+    }
     for lv, side, plane, u, key, area, boundary, room in p["wall_strips"]:
         if room is None or (key, boundary) not in by_key:
             continue
@@ -153,7 +173,15 @@ def build(snapshot: dict, envelope: dict, plan: RP.RoomsPlan, units: dict, phase
         if e is None:
             continue
         half, low = o["width_m"] / G.M_PER_FT / 2, o["sill_ft"] - floor_ft[str(o["level"])]
-        lose(index[o["room"]], o["side"], o["u_mid_ft"] - half, o["u_mid_ft"] + half, value(e)["ua"] * factor * behind[e["boundary"]], low, low + o["height_m"] / G.M_PER_FT)
+        lose(
+            index[o["room"]],
+            o["side"],
+            o["u_mid_ft"] - half,
+            o["u_mid_ft"] + half,
+            value(e)["ua"] * factor * behind[e["boundary"]],
+            low,
+            low + o["height_m"] / G.M_PER_FT,
+        )
     leak = by_name["air leakage"]
     ground = by_name["first floor over the basement"]
     below = passed_on(G.HOUSE_BASEMENT, G.BASEMENT_OUTDOORS)
@@ -168,17 +196,34 @@ def build(snapshot: dict, envelope: dict, plan: RP.RoomsPlan, units: dict, phase
         roof = sum(u_of(by_name[f"ceilings: {c['cover']}"]) * c["area_ft2"] for c in r["ceilings"])
         air = leak["ua"] / leak["volume_ft3"] * factor * n * cell * cell * height[str(r["level"])]
         space.loss[z0 + nz - 1][here] += roof / n
-        space.loss[z0:z0 + nz, here] += air / n / nz
+        space.loss[z0 : z0 + nz, here] += air / n / nz
         space.loss[z0][here] += u_of(ground) * below * r["basement_ft2"] / n
         rad = units.get(r["id"])
         if isinstance(rad, dict):
             xs, ds = grid["x0_ft"] + (np.arange(nx) + 0.5) * cell, grid["d0_ft"] + (np.arange(nd) + 0.5) * cell
-            free = np.any([(o | np.roll(o, 1, a))[z0] for a, o in ((1, space.open_d), (2, space.open_x))], axis=0)     # not the thickness of a partition
-            space.floors[i] = [(z0, int(d), int(x)) for d, x in zip(*np.nonzero(here & free)) if any(a <= xs[x] <= c and b <= ds[d] <= e for a, b, c, e in rad["panels"])]
+            free = np.any(
+                [(o | np.roll(o, 1, a))[z0] for a, o in ((1, space.open_d), (2, space.open_x))], axis=0
+            )  # not the thickness of a partition
+            space.floors[i] = [
+                (z0, int(d), int(x))
+                for d, x in zip(*np.nonzero(here & free))
+                if any(a <= xs[x] <= c and b <= ds[d] <= e for a, b, c, e in rad["panels"])
+            ]
         elif rad:
-            weights = [q["output"] or 0.0 for q in rad] if all(q["output"] for q in rad) else [q["length_ft"] for q in rad]
-            space.radiators[i] = [(w / sum(weights), [(z0 + k, d, x) for d, x in edge(i, q["wall"], q["at_ft"] - q["length_ft"] / 2, q["at_ft"] + q["length_ft"] / 2)
-                                                     for k in range(max(1, round(q["height_ft"] / space.dz)))]) for q, w in zip(rad, weights)]
+            weights = (
+                [q["output"] or 0.0 for q in rad] if all(q["output"] for q in rad) else [q["length_ft"] for q in rad]
+            )
+            space.radiators[i] = [
+                (
+                    w / sum(weights),
+                    [
+                        (z0 + k, d, x)
+                        for d, x in edge(i, q["wall"], q["at_ft"] - q["length_ft"] / 2, q["at_ft"] + q["length_ft"] / 2)
+                        for k in range(max(1, round(q["height_ft"] / space.dz)))
+                    ],
+                )
+                for q, w in zip(rad, weights)
+            ]
     return space
 
 
@@ -187,12 +232,13 @@ def solve(space: Space, s, outdoor: float, indoor: float, heating: bool, gains: 
     every room cools together, so only the pattern is kept."""
     import scipy.sparse as sp
     from scipy.ndimage import distance_transform_edt, map_coordinates
+
     fluid = space.room >= 0
     n = int(fluid.sum())
     number = np.full(fluid.shape, -1)
     number[fluid] = np.arange(n)
     h = (space.dz, space.cell, space.cell)
-    volume = space.cell ** 2 * space.dz
+    volume = space.cell**2 * space.dz
     opens = (space.open_z, space.open_d, space.open_x)
     rows, cols, vals = [], [], []
     for axis, o in enumerate(opens):
@@ -202,8 +248,12 @@ def solve(space: Space, s, outdoor: float, indoor: float, heating: bool, gains: 
         rows += [a, b, a, b]
         cols += [b, a, a, b]
         vals += [-w, -w, w, w]
-    lap = sp.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), (n, n)) + s.pressure_floor * sp.identity(n)
-    solver = sp.linalg.splu(lap.tocsc(), permc_spec="MMD_AT_PLUS_A", options=dict(SymmetricMode=True), diag_pivot_thresh=0.0)
+    lap = sp.csr_matrix(
+        (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), (n, n)
+    ) + s.pressure_floor * sp.identity(n)
+    solver = sp.linalg.splu(
+        lap.tocsc(), permc_spec="MMD_AT_PLUS_A", options=dict(SymmetricMode=True), diag_pivot_thresh=0.0
+    )
     up = lambda a, axis: np.roll(a, -1, axis)
     down = lambda a, axis: np.roll(a, 1, axis)
     source = np.zeros(fluid.shape)
@@ -214,20 +264,22 @@ def solve(space: Space, s, outdoor: float, indoor: float, heating: bool, gains: 
     for r in emitters:
         q = np.zeros(fluid.shape)
         here = space.room == r
-        for weight, cells in space.radiators.get(r, []):   # part of it leaves as radiation, for the surfaces in sight
+        for weight, cells in space.radiators.get(r, []):  # part of it leaves as radiation, for the surfaces in sight
             z, d, x = np.array(cells).T
             q[z, d, x] += weight * (1 - s.radiated_share) / len(cells)
             q += weight * s.radiated_share * _seen_from(space, cells, here, s.sight_rays)
-        if r in space.floors:                              # a warm floor shines on the walls and the ceiling over it
+        if r in space.floors:  # a warm floor shines on the walls and the ceiling over it
             z, d, x = np.array(space.floors[r]).T
             q[z, d, x] = 1 / len(z)
-            shone = np.where(here, sum((~down(o, a)).astype(float) + (~o if a else ~o & here) for a, o in enumerate(opens)), 0.0)
+            shone = np.where(
+                here, sum((~down(o, a)).astype(float) + (~o if a else ~o & here) for a, o in enumerate(opens)), 0.0
+            )
             shone[min(z)] = 0
             q = (1 - s.floor_radiated_share) * q + s.floor_radiated_share * shone / shone.sum()
         share[r] = q
     need = {r: float((space.loss * (space.room == r)).sum()) * (indoor - outdoor) for r in emitters}
     T = _start(space, emitters, outdoor, indoor)
-    v = [np.zeros(fluid.shape) for _ in AXES]          # through each cell's far face: up, back, right
+    v = [np.zeros(fluid.shape) for _ in AXES]  # through each cell's far face: up, back, right
     keep_t, keep_v, kept, clock = np.zeros(fluid.shape), [np.zeros(fluid.shape) for _ in AXES], 0.0, 0.0
     grids = np.indices(fluid.shape).astype(float)
     walls = (space.wall_z, space.wall_d, space.wall_x)
@@ -245,7 +297,7 @@ def solve(space: Space, s, outdoor: float, indoor: float, heating: bool, gains: 
         dt = min(s.max_step_s, s.courant / max(speed, s.min_speed))
         # carried along by the flow: each face takes the velocity from where its air came from
         centre = [(v[a] + down(v[a], a)) / 2 for a in AXES]
-        eddy = s.air_ft2_s + s.eddy_constant * np.sqrt(sum(c ** 2 for c in centre)) * near
+        eddy = s.air_ft2_s + s.eddy_constant * np.sqrt(sum(c**2 for c in centre)) * near
         moved = []
         for a in AXES:
             at = [(c + up(c, a)) / 2 for c in centre]
@@ -263,7 +315,9 @@ def solve(space: Space, s, outdoor: float, indoor: float, heating: bool, gains: 
         change = np.zeros(fluid.shape)
         for a in AXES:
             next_t = up(T, a)
-            flux = np.where(v[a] > 0, T, next_t) * v[a] / h[a] + np.where(opens[a], (eddy + up(eddy, a)) / 2 / s.turbulent_prandtl * (T - next_t) / h[a] ** 2, 0.0)
+            flux = np.where(v[a] > 0, T, next_t) * v[a] / h[a] + np.where(
+                opens[a], (eddy + up(eddy, a)) / 2 / s.turbulent_prandtl * (T - next_t) / h[a] ** 2, 0.0
+            )
             flux = flux + walls[a] * (T - next_t) / SECONDS_PER_HOUR / air
             change += down(flux, a) - flux
         change += T * sum((v[a] - down(v[a], a)) / h[a] for a in AXES)
@@ -277,7 +331,7 @@ def solve(space: Space, s, outdoor: float, indoor: float, heating: bool, gains: 
                 power = need[r] * max(0.0, 1 + s.hold_gain * (indoor - mean))
                 change += q * power / SECONDS_PER_HOUR / air
         T = np.where(fluid, T + dt * change, 0.0)
-        if not heating:                                    # hold each room's average: the walls' stored heat does this
+        if not heating:  # hold each room's average: the walls' stored heat does this
             for r in np.unique(space.room[fluid]):
                 here = space.room == r
                 if r in emitters:
@@ -289,7 +343,9 @@ def solve(space: Space, s, outdoor: float, indoor: float, heating: bool, gains: 
             keep_v = [k + dt * w for k, w in zip(keep_v, v)]
             kept += dt
         if report and step % REPORT_STEPS == 0:
-            report(f"{clock:6.0f} s  dt {dt:.2f}  fastest {max(np.abs(w).max() for w in v):.2f} ft/s  {T[fluid].min():.1f} to {T[fluid].max():.1f} °F")
+            report(
+                f"{clock:6.0f} s  dt {dt:.2f}  fastest {max(np.abs(w).max() for w in v):.2f} ft/s  {T[fluid].min():.1f} to {T[fluid].max():.1f} °F"
+            )
     return dict(t=keep_t / kept, v=[k / kept for k in keep_v], fluid=fluid)
 
 
@@ -319,7 +375,9 @@ def _start(space: Space, emitters: dict, outdoor: float, indoor: float) -> np.nd
         ua = float((space.loss * (space.room == r)).sum())
         m[at[r], at[r]] += ua
         b[at[r]] += ua * outdoor
-    for axis, (o, w) in enumerate(zip((space.open_z, space.open_d, space.open_x), (space.wall_z, space.wall_d, space.wall_x))):
+    for axis, (o, w) in enumerate(
+        zip((space.open_z, space.open_d, space.open_x), (space.wall_z, space.wall_d, space.wall_x))
+    ):
         there = np.roll(space.room, -1, axis)
         apart = (space.room >= 0) & (there >= 0) & (space.room != there)
         for r, q, g in zip(space.room[apart], there[apart], (w + o * NEIGHBOUR_BTUH_PER_FACE)[apart]):
@@ -344,7 +402,7 @@ def _sight(space: Space, start: tuple, angle: float) -> tuple[int, int]:
     d, x = i + 0.5, j + 0.5
     while True:
         d, x = d + RAY_STEP * np.sin(angle), x + RAY_STEP * np.cos(angle)
-        for ni, nj in ((i, int(x)), (int(d), int(x))):     # one side of the cell at a time
+        for ni, nj in ((i, int(x)), (int(d), int(x))):  # one side of the cell at a time
             if (ni, nj) == (i, j):
                 continue
             if not (space.open_x[z, i, min(j, nj)] if ni == i else space.open_d[z, min(i, ni), j]):
@@ -378,14 +436,29 @@ def emitters(system: dict, snapshot: dict, phase: str, plan: RP.RoomsPlan, room_
     out = {}
     for a in system["assets"]:
         placed = (a.get("meta") or {}).get("plan") if a.get("kind") == "emitter" else None
-        room = placed and next((r for r in snapshot["phases"][phase]["rooms"] if r["id"] == placed.get("room") or r.get("zone") and r["zone"] == zone_of.get(a["id"])), None)
+        room = placed and next(
+            (
+                r
+                for r in snapshot["phases"][phase]["rooms"]
+                if r["id"] == placed.get("room") or r.get("zone") and r["zone"] == zone_of.get(a["id"])
+            ),
+            None,
+        )
         if not room:
             continue
         if "radiant" in placed:
             out[room["id"]] = dict(panels=placed["radiant"].get("panels_ft") or room["rects_ft"])
         else:
-            out[room["id"]] = [dict(wall=u["wall"], at_ft=u["x_ft"] if u["wall"] in ("front", "back") else u["d_ft"], length_ft=u["length_ft"], height_ft=u["height_ft"],
-                                    output=RP.radiator_output(e, u.get("rating"), mean, room_f)) for u in placed["units"]]
+            out[room["id"]] = [
+                dict(
+                    wall=u["wall"],
+                    at_ft=u["x_ft"] if u["wall"] in ("front", "back") else u["d_ft"],
+                    length_ft=u["length_ft"],
+                    height_ft=u["height_ft"],
+                    output=RP.radiator_output(e, u.get("rating"), mean, room_f),
+                )
+                for u in placed["units"]
+            ]
     return out
 
 
@@ -400,9 +473,21 @@ def save(space: Space, fields: dict, phase: str) -> pathlib.Path:
     STORE.mkdir(parents=True, exist_ok=True)
     path = STORE / f"{phase}.npz"
     half = lambda a: np.asarray(a, np.float16)
-    np.savez_compressed(path, room=space.room.astype(np.int8), emitters=_where(space), ids=np.array(space.ids), layer_ft=space.layer_ft,
-                        origin_ft=[space.x0_ft, space.d0_ft], cell_ft=space.cell, dz_ft=space.dz,
-                        **{f"{name}_{key}": half(value) for name, f in fields.items() for key, value in dict(t=f["t"], up=f["v"][0], back=f["v"][1], right=f["v"][2]).items()})
+    np.savez_compressed(
+        path,
+        room=space.room.astype(np.int8),
+        emitters=_where(space),
+        ids=np.array(space.ids),
+        layer_ft=space.layer_ft,
+        origin_ft=[space.x0_ft, space.d0_ft],
+        cell_ft=space.cell,
+        dz_ft=space.dz,
+        **{
+            f"{name}_{key}": half(value)
+            for name, f in fields.items()
+            for key, value in dict(t=f["t"], up=f["v"][0], back=f["v"][1], right=f["v"][2]).items()
+        },
+    )
     return path
 
 
@@ -410,16 +495,32 @@ def load(space: Space, phase: str) -> dict:
     """The stored fields, as solve() returned them. Refused when the plan has changed since."""
     with np.load(STORE / f"{phase}.npz") as z:
         if not np.array_equal(z["room"], space.room) or not np.array_equal(z["emitters"], _where(space)):
-            raise ValueError(f"the rooms or radiators have changed since the air was solved for {phase}: run python -m niagara_analytics air")
-        return {name: dict(t=z[f"{name}_t"].astype(float), v=[z[f"{name}_{a}"].astype(float) for a in ("up", "back", "right")]) for name in STATES}
+            raise ValueError(
+                f"the rooms or radiators have changed since the air was solved for {phase}: run python -m niagara_analytics air"
+            )
+        return {
+            name: dict(
+                t=z[f"{name}_t"].astype(float), v=[z[f"{name}_{a}"].astype(float) for a in ("up", "back", "right")]
+            )
+            for name in STATES
+        }
 
 
-def rebuild(system: dict, house: dict, envelope: dict, plan: RP.RoomsPlan, people_btuh: float, report=None) -> pathlib.Path:
+def rebuild(
+    system: dict, house: dict, envelope: dict, plan: RP.RoomsPlan, people_btuh: float, report=None
+) -> pathlib.Path:
     """Solve both states of the installed house and store them."""
     phase, design = house["installed"], envelope["design"]
-    space = build(house, envelope, plan, emitters(system, house, phase, plan, design["indoor_f"]), phase, envelope["base"])
+    space = build(
+        house, envelope, plan, emitters(system, house, phase, plan, design["indoor_f"]), phase, envelope["base"]
+    )
     with ProcessPoolExecutor(len(STATES)) as pool:
-        runs = {name: pool.submit(solve, space, plan.air, design["outdoor_f"], design["indoor_f"], name == "on", people_btuh, report) for name in STATES}
+        runs = {
+            name: pool.submit(
+                solve, space, plan.air, design["outdoor_f"], design["indoor_f"], name == "on", people_btuh, report
+            )
+            for name in STATES
+        }
         return save(space, {name: run.result() for name, run in runs.items()}, phase)
 
 
@@ -432,15 +533,23 @@ def pattern(grid: dict, rooms: list[str], phase: str, plan: RP.RoomsPlan) -> dic
     first, last = plan.air.seated_layers
     levels = sorted(grid["levels"])
     with np.load(path) as z:
-        marked = [[rooms[MARKS.index(c)] if c in MARKS else "" for row in grid["levels"][lv]["rooms"] for c in row] for lv in levels]
+        marked = [
+            [rooms[MARKS.index(c)] if c in MARKS else "" for row in grid["levels"][lv]["rooms"] for c in row]
+            for lv in levels
+        ]
         names = [*z["ids"], ""]
         if [[str(names[r]) for r in z["room"][f * plan.air.layers].ravel()] for f in range(len(levels))] != marked:
-            raise ValueError(f"the rooms have changed since the air was solved for {phase}: run python -m niagara_analytics air")
+            raise ValueError(
+                f"the rooms have changed since the air was solved for {phase}: run python -m niagara_analytics air"
+            )
         out = {}
         for name in STATES:
             t, out[name] = z[f"{name}_t"].astype(float), {}
             for f, lv in enumerate(levels):
-                room, seated = z["room"][f * plan.air.layers], t[f * plan.air.layers + first:f * plan.air.layers + last + 1].mean(axis=0)
+                room, seated = (
+                    z["room"][f * plan.air.layers],
+                    t[f * plan.air.layers + first : f * plan.air.layers + last + 1].mean(axis=0),
+                )
                 apart = np.zeros(room.shape)
                 for r in np.unique(room[room >= 0]):
                     apart[room == r] = seated[room == r] - seated[room == r].mean()

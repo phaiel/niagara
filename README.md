@@ -83,11 +83,12 @@ python -m pip install -r local/requirements.txt -r scripts/requirements.txt   # 
 npm ci                                                                        # once; development tools only
 python scripts/check.py          # generated files, lints, worker build, every test
 python scripts/check.py --fast   # the same without the analytics suite
+npm run format                   # Prettier for the page and scripts, Ruff for Python
 ```
 
 Set `NIAGARA_TEST_PG="host=/tmp port=5433 user=postgres"` to include the TimescaleDB tests, which create and drop their own database. The rules these checks enforce are in `docs/conventions.md`.
 
-The web interface was opened on Home, System, History, Plan, Analytics and Settings, in Simulation, Recorded and Live. Real Viessmann v2 API was previously verified against the residence boiler with a read-only bearer, including burner hours, starts, modulation, outdoor and supply values. The collector has been run against a real TimescaleDB, including an in-place upgrade from the previous version. Docker and MQTT hardware were not available, so **OAuth renewal, Modbus/ESPHome, and NAS deployment must still be tested**. This is a development foundation, not a commissioned control system. The hosted preview does not have access to NAS hardware. Configuration writes there persist in SQLite behind private Site access.
+The web interface was opened on Home, System, History, Plan and Settings, in Simulation, Recorded and Live. Real Viessmann v2 API was previously verified against the residence boiler with a read-only bearer, including burner hours, starts, modulation, outdoor and supply values. The collector has been run against a real TimescaleDB, including an in-place upgrade from the previous version. Docker and MQTT hardware were not available, so **OAuth renewal, Modbus/ESPHome, and NAS deployment must still be tested**. This is a development foundation, not a commissioned control system. The hosted preview does not have access to NAS hardware. Configuration writes there persist in SQLite behind private Site access.
 
 ## References
 - Viessmann developer portal: https://developer.viessmann-climatesolutions.com/start/api-products.html

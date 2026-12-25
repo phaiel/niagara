@@ -6,6 +6,7 @@ EIG ≈ ½·log det(I + Σ·F(θ)) (Bayesian D-optimality), averaged over θ dra
 posterior. F is the Fisher information of the window's observations (each room's air temperature each
 hour, and the metered heat), from JAX Jacobians of the learner's own two-node simulation.
 """
+
 from __future__ import annotations
 import itertools
 import numpy as np
@@ -35,7 +36,9 @@ def expected_information_gain(learner: Learner, design, x0, T_out, T_water, sola
     hours = cfg.excitation.window_hours
     phys = lay.phys
     loc, cov = learner.loc, learner.cov
-    thetas = jax.random.multivariate_normal(jax.random.PRNGKey(cfg.excitation.eig_seed), loc, cov, (cfg.excitation.eig_posterior_draws,))
+    thetas = jax.random.multivariate_normal(
+        jax.random.PRNGKey(cfg.excitation.eig_seed), loc, cov, (cfg.excitation.eig_posterior_draws,)
+    )
     opened = jnp.broadcast_to(jnp.asarray(design, float)[:, None], (lay.n, hours))
     solar = jnp.zeros((lay.n, hours)) if solar is None else jnp.asarray(solar)
     T_out, T_water, x0 = jnp.asarray(T_out), jnp.asarray(T_water), jnp.asarray(x0)
@@ -48,10 +51,16 @@ def expected_information_gain(learner: Learner, design, x0, T_out, T_water, sola
     def eig_one(theta):
         rest = theta[phys:]
         f = lambda ph: observe(ph, rest)
-        J = jax.jacfwd(f)(theta[:phys]); y = f(theta[:phys])
+        J = jax.jacfwd(f)(theta[:phys])
+        y = f(theta[:phys])
         p = params(theta, lay)
         var_T = p["measurement"] ** 2 + p["process_air"] ** 2
-        var = jnp.concatenate([jnp.full(hours * lay.n, var_T), (p["meter"] * jnp.clip(y[hours * lay.n:], cfg.noise.meter_floor_btuh)) ** 2])
+        var = jnp.concatenate(
+            [
+                jnp.full(hours * lay.n, var_T),
+                (p["meter"] * jnp.clip(y[hours * lay.n :], cfg.noise.meter_floor_btuh)) ** 2,
+            ]
+        )
         F = J.T @ (J / var[:, None])
         return 0.5 * jnp.linalg.slogdet(jnp.eye(phys) + cov[:phys, :phys] @ F)[1]
 

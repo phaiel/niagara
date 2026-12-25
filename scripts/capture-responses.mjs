@@ -6,15 +6,73 @@ import {migrations} from './sqlite.mjs';
 
 const db = new DatabaseSync(':memory:');
 for (const sql of migrations()) db.exec(sql);
-class Prepared { constructor(q, p = []) { this.q = q; this.p = p } bind(...p) { return new Prepared(this.q, p) } async first() { return db.prepare(this.q).get(...this.p) || null } async all() { return {results: db.prepare(this.q).all(...this.p)} } async run() { return {meta: {changes: db.prepare(this.q).run(...this.p).changes}} } }
-const env = {DB: {prepare: q => new Prepared(q), batch: async ss => { db.exec('BEGIN'); try { const r = await Promise.all(ss.map(s => s.run())); db.exec('COMMIT'); return r } catch (e) { db.exec('ROLLBACK'); throw e } }}, TOKEN_ENCRYPTION_KEY: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64'), VIESSMANN_CLIENT_ID: 'test', VIESSMANN_INSTALLATION: 'test', VIESSMANN_GATEWAY: 'test', VIESSMANN_DEVICE: '0'};
-const {default: worker} = await import('data:text/javascript;base64,' + Buffer.from(readFileSync('dist/server/index.js', 'utf8')).toString('base64'));
+class Prepared {
+  constructor(q, p = []) {
+    this.q = q;
+    this.p = p;
+  }
+  bind(...p) {
+    return new Prepared(this.q, p);
+  }
+  async first() {
+    return db.prepare(this.q).get(...this.p) || null;
+  }
+  async all() {
+    return {results: db.prepare(this.q).all(...this.p)};
+  }
+  async run() {
+    return {meta: {changes: db.prepare(this.q).run(...this.p).changes}};
+  }
+}
+const env = {
+  DB: {
+    prepare: q => new Prepared(q),
+    batch: async ss => {
+      db.exec('BEGIN');
+      try {
+        const r = await Promise.all(ss.map(s => s.run()));
+        db.exec('COMMIT');
+        return r;
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    },
+  },
+  TOKEN_ENCRYPTION_KEY: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64'),
+  VIESSMANN_CLIENT_ID: 'test',
+  VIESSMANN_INSTALLATION: 'test',
+  VIESSMANN_GATEWAY: 'test',
+  VIESSMANN_DEVICE: '0',
+};
+const {default: worker} = await import(
+  'data:text/javascript;base64,' + Buffer.from(readFileSync('dist/server/index.js', 'utf8')).toString('base64')
+);
 const origin = 'https://hydronics.test';
-const req = (path, method = 'GET', body) => worker.fetch(new Request(origin + path, {method, ...(body ? {body: JSON.stringify(body), headers: {'Content-Type': 'application/json'}} : {})}), env);
+const req = (path, method = 'GET', body) =>
+  worker.fetch(
+    new Request(origin + path, {
+      method,
+      ...(body ? {body: JSON.stringify(body), headers: {'Content-Type': 'application/json'}} : {}),
+    }),
+    env,
+  );
 
-globalThis.fetch = async url => url.endsWith('/token')
-  ? Response.json({access_token: 'mock', refresh_token: 'mock-r', expires_in: 3600})
-  : Response.json({data: [{feature: 'heating.burners.0', properties: {active: {value: true}}}, {feature: 'heating.burners.0.modulation', properties: {value: {value: 12.1}}}, {feature: 'heating.burners.0.statistics', properties: {starts: {value: 780}, hours: {value: 475}}}, {feature: 'heating.boiler.sensors.temperature.commonSupply', properties: {value: {value: 40, unit: 'celsius'}}}, {feature: 'heating.sensors.temperature.outside', properties: {value: {value: 4, unit: 'celsius'}}}]});
+globalThis.fetch = async url =>
+  url.endsWith('/token')
+    ? Response.json({access_token: 'mock', refresh_token: 'mock-r', expires_in: 3600})
+    : Response.json({
+        data: [
+          {feature: 'heating.burners.0', properties: {active: {value: true}}},
+          {feature: 'heating.burners.0.modulation', properties: {value: {value: 12.1}}},
+          {feature: 'heating.burners.0.statistics', properties: {starts: {value: 780}, hours: {value: 475}}},
+          {
+            feature: 'heating.boiler.sensors.temperature.commonSupply',
+            properties: {value: {value: 40, unit: 'celsius'}},
+          },
+          {feature: 'heating.sensors.temperature.outside', properties: {value: {value: 4, unit: 'celsius'}}},
+        ],
+      });
 const state = new URL((await req('/api/oauth/start')).headers.get('location')).searchParams.get('state');
 await req('/api/oauth/callback?state=' + state + '&code=test');
 await req('/api/sources/viessmann/poll', 'POST');

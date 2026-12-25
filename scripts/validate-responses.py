@@ -2,6 +2,7 @@
 
 Run after build-worker.py:  python scripts/validate-responses.py
 """
+
 import copy, json, pathlib, re, subprocess, sys, tempfile
 import jsonschema
 

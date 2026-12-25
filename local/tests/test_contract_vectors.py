@@ -1,5 +1,7 @@
 """Shared contract vectors: the Worker suite (scripts/test-contract.mjs) loads the same file."""
+
 import contextlib, copy, datetime as dt, json, pathlib, sys, unittest, urllib.parse
+
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 import api, model_rules, mutations, resource_api
 
@@ -48,7 +50,9 @@ def cycle_rows(case):
         s = state if isinstance(state, dict) else {"value": state, "quality": "good"}
         rows.append({"time": time, "signal_id": p["state_signal"], "value_bool": s["value"], "quality": s["quality"]})
         if p.get("counter_signal") and count is not None:
-            rows.append({"time": time, "signal_id": p["counter_signal"], "value_number": float(count), "quality": "good"})
+            rows.append(
+                {"time": time, "signal_id": p["counter_signal"], "value_number": float(count), "quality": "good"}
+            )
     return rows
 
 
@@ -64,7 +68,9 @@ class ContractVectors(unittest.TestCase):
                 if case.get("walk"):
                     pages, cursor = [], None
                     while True:
-                        body, status, h = call(case["collection"], query + (("&after_cursor=" + cursor) if cursor else ""))
+                        body, status, h = call(
+                            case["collection"], query + (("&after_cursor=" + cursor) if cursor else "")
+                        )
                         self.assertEqual(status, 200)
                         pages.append([r["id"] for r in body])
                         cursor = h["X-After-Cursor"]

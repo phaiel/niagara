@@ -1,4 +1,5 @@
 """Typed, validated configuration. Every tunable lives in config/learning.toml."""
+
 from __future__ import annotations
 import pathlib
 import tomllib
@@ -40,8 +41,11 @@ class Physics(Strict):
 
     @model_validator(mode="after")
     def types_known(self):
-        missing = ((set(self.manifold_emitter_type.values()) - set(self.emitter_exponent))
-                   | (set(self.emitter_exponent) ^ set(self.reference_delta_t_f)) | (set(self.emitter_exponent) ^ set(self.emitter_to_air_fraction)))
+        missing = (
+            (set(self.manifold_emitter_type.values()) - set(self.emitter_exponent))
+            | (set(self.emitter_exponent) ^ set(self.reference_delta_t_f))
+            | (set(self.emitter_exponent) ^ set(self.emitter_to_air_fraction))
+        )
         if missing:
             raise ValueError(f"emitter types without an exponent: {sorted(missing)}")
         return self
@@ -188,7 +192,9 @@ class Config(Strict):
     ai: AI
 
 
-def load(path: str | pathlib.Path = DEFAULT_PATH, overrides_path: str | pathlib.Path | None = None, **overrides) -> Config:
+def load(
+    path: str | pathlib.Path = DEFAULT_PATH, overrides_path: str | pathlib.Path | None = None, **overrides
+) -> Config:
     """Load the TOML file, then an optional overrides file (e.g. the output of tuning), then keyword
     overrides {section: {key: value}} (experiments and tests)."""
     data = tomllib.loads(pathlib.Path(path).read_text())

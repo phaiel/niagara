@@ -4,6 +4,7 @@ Missing readings never reach the learner as numbers: an hour with a missing room
 that room's equation for the hour, an hour with a missing shared input (water or outdoor temperature,
 valve state, meter) drops the meter reading and every room equation for that hour.
 """
+
 from __future__ import annotations
 import datetime as dt
 import numpy as np
@@ -19,8 +20,12 @@ PERCENT = 100.0
 def day_starts(cfg: Config, first_local_day: dt.date, days: int):
     """UTC start of each local calendar day."""
     import zoneinfo
+
     tz = zoneinfo.ZoneInfo(cfg.house.time_zone)
-    return [pd.Timestamp(dt.datetime.combine(first_local_day + dt.timedelta(days=d), dt.time(), tz)).tz_convert("UTC") for d in range(days)]
+    return [
+        pd.Timestamp(dt.datetime.combine(first_local_day + dt.timedelta(days=d), dt.time(), tz)).tz_convert("UTC")
+        for d in range(days)
+    ]
 
 
 def build(house: House, group: MeterGroup, frame: pd.DataFrame, cfg: Config, start, events=None):
@@ -53,7 +58,11 @@ def build(house: House, group: MeterGroup, frame: pd.DataFrame, cfg: Config, sta
     T_water = np.stack(water)[:, :HOURS_PER_DAY]
     T_out = col(need["outdoor"][0])[:HOURS_PER_DAY]
     solar_cols = [c for c in need["solar"] if c in f.columns]
-    solar = np.nan_to_num(np.stack([col(x) for x in need["solar"]])[:, :HOURS_PER_DAY]) if solar_cols else np.zeros((n, HOURS_PER_DAY))
+    solar = (
+        np.nan_to_num(np.stack([col(x) for x in need["solar"]])[:, :HOURS_PER_DAY])
+        if solar_cols
+        else np.zeros((n, HOURS_PER_DAY))
+    )
     local = idx[:HOURS_PER_DAY].tz_convert(cfg.house.time_zone)
     hour = np.asarray(local.hour)
 
@@ -63,9 +72,25 @@ def build(house: House, group: MeterGroup, frame: pd.DataFrame, cfg: Config, sta
     mask = fit_mask(cfg, hour, n) & room_ok & keep
     meter_mask = (s.heat != "none") & np.isfinite(Q) & shared_ok & np.isfinite(T).all(0) & keep.all(0)
     clean = lambda a: np.nan_to_num(a, nan=0.0)
-    w = Window(T=clean(T), T_next=clean(T_next), Q=clean(Q), open=clean(opened), T_out=clean(T_out), solar=solar,
-               T_water=clean(T_water), hour=hour, mask=mask, meter_mask=np.asarray(meter_mask), observed=room_ok)
-    report = dict(start=str(start), room_hours_used=int(mask.sum()), meter_hours_used=int(np.asarray(meter_mask).sum()),
-                  room_hours_missing=int((~room_ok).sum()), room_hours_excluded_by_events=int((~keep).sum()),
-                  solar_input=bool(solar_cols))
+    w = Window(
+        T=clean(T),
+        T_next=clean(T_next),
+        Q=clean(Q),
+        open=clean(opened),
+        T_out=clean(T_out),
+        solar=solar,
+        T_water=clean(T_water),
+        hour=hour,
+        mask=mask,
+        meter_mask=np.asarray(meter_mask),
+        observed=room_ok,
+    )
+    report = dict(
+        start=str(start),
+        room_hours_used=int(mask.sum()),
+        meter_hours_used=int(np.asarray(meter_mask).sum()),
+        room_hours_missing=int((~room_ok).sum()),
+        room_hours_excluded_by_events=int((~keep).sum()),
+        solar_input=bool(solar_cols),
+    )
     return w, report, room_ok
