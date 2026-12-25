@@ -1,0 +1,21 @@
+{
+  "name": "@niagara/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "node src/main.ts",
+    "authorize": "node --env-file-if-exists=../../.env src/viessmann/authorize.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@hono/zod-openapi": "^1.7.0",
+    "@niagara/house": "*",
+    "@niagara/telemetry": "*",
+    "hono": "^5.0.5",
+    "mqtt": "^5.18.1",
+    "pino": "^10.4.0",
+    "postgres": "^4.3.0",
+    "zod": "^4.6.7"
+  }
+}
