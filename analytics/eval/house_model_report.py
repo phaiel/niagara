@@ -153,7 +153,7 @@ The owner's experience is the check, and was not fitted. He reports that 140 to 
 - **Method:** fast fluid dynamics (Zuo and Chen, 2009) with the indoor zero-equation turbulence model (Chen and Xu, 1998). It finds the main pattern of buoyant room air and is less exact than full CFD.
 - **Radiators:** each at its own height and length. Those that share a room share its heat by rated output at 160°F water, and {RP.load().air.radiated_share * 100:.0f}% of a radiator's heat leaves as radiation.
 - **Check:** `tests/test_air.py` holds the flow through an open doorway to the range measured doorways give, a coefficient of 0.22 to 0.67.
-- **Not measured:** the bedroom, rear-room and second-floor-bath radiators. The bedroom and rear-room ones are drawn at the smallest 26 in, 4-tube radiator that carries the room's own modeled loss, and the coldest day assumes they are enough.
+- **Not measured:** the bedroom, rear-room and second-floor-bath radiators. The bedroom and rear-room ones are drawn at the smallest 26 in, 4-tube radiator that carries the room's own modeled loss, and today's rooms are all taken to hold their thermostats.
 
 ## Ceilings, attic and air
 

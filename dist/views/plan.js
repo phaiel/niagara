@@ -16,10 +16,12 @@ const planNeedText=n=>n==null?NONE:n===Infinity?'> '+degrees(planRange()[1]):deg
 // One room as Plan shows it: its state, the temperature it holds (shown as a whole degree; a short room never shows the
 // indoor temperature) and the supply it needs (whole degree, rounded up; Infinity when no supply in range covers it). A room short of heat may still hold with help
 // from its neighbours through an open door.
-function planRoom(c,day){const Tin=hEnv().design.indoor_f,sized=['ok','tight','short'].includes(c.status),held=!sized?null:day.short.includes(c.room.id)?day.means[c.room.id]:Tin,state=!sized?c.status:Math.round(held)<Math.round(Tin)?'short':'holds';
+function planRoom(c,day){const Tin=hEnv().design.indoor_f,sized=['ok','tight','short'].includes(c.status),held=planPhase()===installedPhase()&&!['unheated','none'].includes(c.status)?Tin:!sized?null:day.short.includes(c.room.id)?day.means[c.room.id]:Tin,state=held==null?c.status:Math.round(held)<Math.round(Tin)?'short':'holds';
  const shown=held==null?null:held>=Tin?Math.round(Tin):Math.min(Math.ceil(Tin)-1,Math.round(held));
  return {c,room:c.room,id:c.room.id,state,held,shown,need:c.minSupply==null?null:c.minSupply===Infinity?Infinity:Math.ceil(c.minSupply)}}
-function planModel(phase=planPhase()){const ck=phaseChecks(phase),day=coldestDay(phase,true),rooms=ck.checks.map(c=>planRoom(c,day)),heated=rooms.filter(r=>r.state!=='unheated'),by=s=>heated.filter(r=>r.state===s);
+// Today's house holds its thermostats on the coldest day; what the model answers is the heat that takes. Only a planned
+// house, which nobody has lived in, is checked against what its emitters can give.
+function planModel(phase=planPhase()){const ck=phaseChecks(phase),day=coldestDay(phase,phase!==installedPhase()),rooms=ck.checks.map(c=>planRoom(c,day)),heated=rooms.filter(r=>r.state!=='unheated'),by=s=>heated.filter(r=>r.state===s);
  return {phase,day,rooms,spare:ck.spare,heated,counts:{holds:by('holds'),short:by('short'),none:by('none'),unrated:by('unrated')},need:circuitNeeds(ck.checks)}}
 // Supplies move in config steps within the config range; Use rounds the lowest that works up to the next step.
 // What it takes to cover a room at the design supply: the EDR still missing and one section size from config.

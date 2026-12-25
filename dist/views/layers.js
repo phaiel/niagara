@@ -245,8 +245,8 @@ function lossWalls(level, C) {
 }
 
 // ---- heat supply ----
-// Now: the meter's heat, shared among the open rooms. On the coldest day: what each room's emitters must give, and what
-// they can when every one has a size.
+// Now: the meter's heat, shared among the open rooms. On the coldest day: the heat each room takes to hold its
+// thermostat, and in a planned house what its emitters can give.
 function supplyTile(r, C) {
   if (C.when === 'now') {
     const z = r.room.zone && zone(r.room.zone);
@@ -255,10 +255,11 @@ function supplyTile(r, C) {
     return {value: planBtu(q), label: '', glyph: q > 0 ? 'heat' : null};
   }
   if (!r.c.rads.length && !r.c.radiant) return {value: '', label: '', quiet: true};
-  const short = r.c.rated && r.c.have < r.c.need;
+  const check = C.phase !== installedPhase() && r.c.rated,
+    short = check && r.c.have < r.c.need;
   return {
     value: planBtu(r.c.need),
-    label: r.c.rated ? 'Has ' + planBtu(r.c.have) : '',
+    label: check ? 'Has ' + planBtu(r.c.have) : '',
     fill: short ? 'below1' : 'none',
   };
 }

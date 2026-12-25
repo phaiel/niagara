@@ -427,6 +427,13 @@ const HeatFlow = (() => {
         const view = (S.walls_share * around[k]) / S.sight_rays + ((1 - S.walls_share) * (up[k] + down[k])) / 2;
         out[k] = S.air_share * field[k] + (1 - S.air_share) * view;
       }
+      // The walls and radiators a spot sees shape a room; its thermostat sets the level. So each room averages what its
+      // sensor reads, or what its air is worked out to be.
+      rooms.forEach((r, i) => {
+        const cells = cellsOf[i],
+          off = means[r.id] - cells.reduce((a, k) => a + out[k], 0) / cells.length;
+        if (Number.isFinite(off)) for (const k of cells) out[k] += off;
+      });
       return soften(out, through, next);
     }
     // Smoothing for the picture: each cell trades with the ones it is open to, over and over, which adds up to a Gaussian

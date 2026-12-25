@@ -166,7 +166,7 @@ The comfort band, the proving time and the stale limit go in config, with tests,
 
 ## Plan: the components
 
-Plan answers one question for the house picked in the top bar: which rooms would fall short on a −10 °F day. It answers in degrees, so it speaks the same unit as Home. Each room’s panel adds the water temperature that room needs.
+Plan answers one question for the house picked in the top bar: how much heat each room takes to hold its thermostat on a −10 °F day. Today's rooms are taken to hold, because they do. For a planned house it also answers which rooms would fall short. Each room’s panel adds the water temperature that room needs.
 
 | Component | Question it answers | At rest | Hover | Click |
 | --- | --- | --- | --- | --- |
