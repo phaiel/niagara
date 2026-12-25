@@ -1,0 +1,55 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: var(--w-normal) var(--t-md) / 1.4 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  font-size: var(--t-lg);
+  font-weight: var(--w-strong);
+}
+
+h2,
+h3 {
+  font-size: var(--t-md);
+  font-weight: var(--w-strong);
+}
+
+button,
+select {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: none;
+  border-radius: var(--r-md);
+  box-shadow: var(--focus);
+}

@@ -1,0 +1,128 @@
+.card {
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+}
+
+.section {
+  padding: var(--s3) var(--s4);
+}
+
+.section + .section {
+  border-top: 1px solid var(--hair);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: var(--line);
+}
+
+.row dt {
+  color: var(--text-2);
+}
+
+.row dd {
+  font-weight: var(--w-medium);
+  text-align: right;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.light {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--text-3);
+  border-radius: var(--r-full);
+}
+
+.lit {
+  border-color: var(--on);
+  background: var(--on);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.stale {
+  color: var(--warn);
+}
+
+.fault {
+  color: var(--fault);
+}
+
+.segments {
+  display: inline-flex;
+  margin: 0;
+  border: 0;
+  padding: 2px;
+  border-radius: var(--r-md);
+  background: var(--fill-strong);
+}
+
+.segments button {
+  padding: var(--s1) var(--s3);
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  font-weight: var(--w-medium);
+}
+
+.segments button[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.select {
+  height: var(--line);
+  padding: 0 var(--s2);
+  border-radius: var(--r-md);
+  background: var(--fill);
+  font-weight: var(--w-medium);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  font-weight: var(--w-normal);
+}
+
+.table th,
+.table td {
+  height: var(--row);
+  padding: 0 var(--s4);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table th:first-child,
+.table td:first-child {
+  text-align: left;
+}
+
+.table tbody tr {
+  border-top: 1px solid var(--hair);
+}

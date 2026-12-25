@@ -12,7 +12,7 @@ const AIR_CHANGES = 0.6; // assumed until a blower-door test: Manual J puts a lo
 
 export const today = (choice: Assumptions): HouseInput => ({
   id: 'today',
-  name: 'Today',
+  name: '2166 Niagara',
   built: true,
   site: SITE,
   floors: [

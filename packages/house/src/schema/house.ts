@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Area, OUTDOORS } from './area.ts';
+import { Area } from './area.ts';
 import { Construction } from './construction.ts';
 import { Plant } from './plant.ts';
 import { Feet, Id, Point, Rect } from './primitives.ts';
@@ -64,7 +64,6 @@ export const House = z
     for (const message of problemsIn(house)) ctx.addIssue({ code: 'custom', message });
   });
 
-export { OUTDOORS };
 export type Door = z.infer<typeof Door>;
 export type Floor = z.infer<typeof Floor>;
 export type EnergyReading = z.infer<typeof EnergyReading>;

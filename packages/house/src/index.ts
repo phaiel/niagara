@@ -6,5 +6,5 @@ export type { Construction, Layer } from './schema/construction.ts';
 export type { Emitter, Radiator, Rating, WarmFloor } from './schema/emitter.ts';
 export type { Door, EnergyReading, Floor, HouseInput } from './schema/house.ts';
 export { House } from './schema/house.ts';
-export type { Circuit, Plant } from './schema/plant.ts';
+export type { Circuit, Device, Plant } from './schema/plant.ts';
 export type { Point, Rect, Side } from './schema/primitives.ts';

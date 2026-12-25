@@ -14,7 +14,7 @@ export {
   type Reading,
   usuallyShut,
 } from './model.ts';
-export { centreOf, type PlanGrid } from './plan/grid.ts';
+export { type PlanGrid, STEP } from './plan/grid.ts';
 export { ceilingFt, rectsFt2 } from './plan/size.ts';
 export { PLAN_CELL_FT } from './settings.ts';
 export { type AreaFlows, flowsByArea } from './solve/flows.ts';

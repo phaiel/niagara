@@ -1,0 +1,163 @@
+/* Drawn in feet: a stroke of 0.3 is a third of a foot. */
+.plan {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--s4);
+}
+
+.floors {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--s5);
+  min-height: 0;
+}
+
+.bearings {
+  position: relative;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  text-align: center;
+}
+
+.north {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.north path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.floor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  margin: 0;
+}
+
+.floor figcaption {
+  padding-bottom: var(--s2);
+  color: var(--text-2);
+  font-size: var(--t-sm);
+  font-weight: var(--w-medium);
+}
+
+.floor > svg {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.area,
+.doorway {
+  cursor: pointer;
+}
+
+.area:focus-visible,
+.doorway:focus-visible {
+  outline: 0.2px solid var(--ink);
+  box-shadow: none;
+}
+
+.area:not([fill]) {
+  fill: var(--fill);
+}
+
+.area:not([fill]):hover {
+  fill: var(--fill-strong);
+}
+
+.chosen {
+  stroke: var(--ink);
+  stroke-width: 0.25;
+}
+
+.outer {
+  fill: var(--wall);
+}
+
+.partition {
+  fill: none;
+  stroke: var(--partition);
+  stroke-width: 0.38;
+  stroke-linecap: square;
+  pointer-events: none;
+}
+
+.window {
+  fill: var(--paper);
+  stroke: var(--hair-strong);
+  stroke-width: 0.06;
+}
+
+.door {
+  fill: var(--fill-strong);
+  stroke: var(--hair-strong);
+  stroke-width: 0.06;
+}
+
+.leaf {
+  stroke: var(--wall);
+  stroke-width: 0.38;
+}
+
+.reach {
+  stroke: transparent;
+  stroke-width: 1.2;
+}
+
+.doorway:hover .reach {
+  stroke: var(--hair-strong);
+}
+
+.fixture {
+  fill: none;
+  stroke: var(--fixture);
+  stroke-width: 0.07;
+  pointer-events: none;
+}
+
+.radiator {
+  fill: var(--radiator);
+  pointer-events: none;
+}
+
+.radiatorOn {
+  fill: var(--heat);
+  pointer-events: none;
+}
+
+.tubes,
+.tubesOn {
+  stroke: var(--fixture);
+  stroke-width: 0.09;
+  pointer-events: none;
+}
+
+.tubesOn {
+  stroke: var(--heat);
+  opacity: 0.6;
+}
+
+.label {
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: color-mix(in srgb, var(--paper) 60%, transparent);
+  stroke-width: 0.25;
+  pointer-events: none;
+}
+
+.name {
+  fill: var(--text-2);
+  font-size: 0.95px;
+  font-weight: var(--w-medium);
+}

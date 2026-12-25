@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { Id } from './primitives.ts';
 
-const Device = z.object({ id: Id, name: z.string(), model: z.string().optional() });
+export const Device = z.object({ id: Id, name: z.string(), model: z.string().optional() });
 
 /** One loop of water: from the separator, through a pump, to a manifold of zone valves and back. */
 export const Circuit = z.object({
@@ -26,3 +26,4 @@ export const Plant = z.object({
 
 export type Plant = z.infer<typeof Plant>;
 export type Circuit = z.infer<typeof Circuit>;
+export type Device = z.infer<typeof Device>;

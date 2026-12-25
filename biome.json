@@ -12,6 +12,7 @@
       "*.json",
       "*.ts",
       "!**/results",
+      "!**/*.svg",
       "!package-lock.json"
     ]
   },
@@ -95,10 +96,7 @@
         "useFilenamingConvention": {
           "level": "error",
           "options": {
-            "filenameCases": [
-              "camelCase",
-              "PascalCase"
-            ]
+            "filenameCases": ["camelCase", "PascalCase"]
           }
         },
         "useImportType": "error",
@@ -114,11 +112,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "**/houses/**",
-        "**/*.test.ts",
-        "**/*.test.tsx"
-      ],
+      "includes": ["**/houses/**", "**/*.test.ts", "**/*.test.tsx", "**/simulation.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -135,9 +129,7 @@
       }
     },
     {
-      "includes": [
-        "**/*.config.ts"
-      ],
+      "includes": ["**/*.config.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -147,9 +139,7 @@
       }
     },
     {
-      "includes": [
-        "**/scripts/**"
-      ],
+      "includes": ["**/scripts/**"],
       "linter": {
         "rules": {
           "suspicious": {
@@ -159,9 +149,7 @@
       }
     },
     {
-      "includes": [
-        "**/environment.ts"
-      ],
+      "includes": ["**/environment.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -171,9 +159,7 @@
       }
     },
     {
-      "includes": [
-        "apps/web/src/theme.css"
-      ],
+      "includes": ["apps/web/src/theme.css"],
       "linter": {
         "rules": {
           "style": {
@@ -183,9 +169,7 @@
       }
     },
     {
-      "includes": [
-        "packages/**"
-      ],
+      "includes": ["packages/**"],
       "linter": {
         "rules": {
           "correctness": {
@@ -208,9 +192,7 @@
       }
     },
     {
-      "includes": [
-        "apps/web/src/features/**"
-      ],
+      "includes": ["apps/web/src/features/**"],
       "linter": {
         "rules": {
           "style": {
@@ -219,14 +201,22 @@
               "options": {
                 "patterns": [
                   {
-                    "group": [
-                      "../[a-z]*/**"
-                    ],
+                    "group": ["../*/**", "!../../**"],
                     "message": "Features do not import from each other. Move what they share to ui/, plan/ or data/."
                   }
                 ]
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/Schematic.tsx", "**/system/layout.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noMagicNumbers": "off"
           }
         }
       }
