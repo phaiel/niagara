@@ -32,7 +32,10 @@ A rule moves up a level only when a tool can check it. A rule nobody can check d
 | Formatting is the formatter's | `biome check` |
 | No unused file, export or dependency | `knip` |
 | Every test passes, including the match with the first app's heat loss | `vitest` |
-| The house is whole: every interior square foot in exactly one area, every name known | `House` schema, `houses.test.ts` |
+| **The house** | |
+| The house is whole: every interior square foot in exactly one area, every name known, no field misspelled | contracts in `nickel/schema/` |
+| What is exported is what the Nickel files give, and nobody edits it by hand | `house:check` |
+| Nickel files have at most 300 lines and are laid out by `nickel format` | `house:check` |
 
 An ignore comment needs a reason on the same line, and is a last resort.
 
@@ -44,7 +47,16 @@ An ignore comment needs a reason on the same line, and is a last resort.
 
 **Parse at the edge.** Anything from outside (network, environment, file, message) goes through a Zod schema where it comes in. Code past that point trusts its types and does not check again.
 
-**One schema.** A type that also needs checking is written once, as a schema, and the type is inferred.
+**One schema.** A type that also needs checking is written once, as a schema, and the type comes from it. The house's shapes are in Nickel; everything else is Zod.
+
+**Nickel.** The house is built by merging, so write what is particular and merge it with a part.
+
+- Put a fact in the lowest layer where it is true for every house above it. If both layers say the same thing, it belongs in `shared/`.
+- Name parts in a record. Nickel will not merge two different lists, so a list is only for things whose order matters or that no layer will change: wall layers, points, rectangles.
+- Work a value out where it is used (`rating.lengthFt = size.length`) and never copy the result.
+- Use `| default` for a value a later layer may replace. `| force` belongs in `finish.ncl` and tests, not in a house.
+- Use `include` when a field takes the value of a variable with its own name; `name = name` refers to itself.
+- Contracts go on the finished house only. One of ours put on earlier settles values too soon, and what depends on them stops following.
 
 **Fail loudly at the start, calmly while running.** A bad house or environment stops the program. A source that stops answering is recorded in `health` and tried again.
 
@@ -58,7 +70,7 @@ An ignore comment needs a reason on the same line, and is a last resort.
 
 ## Judgement
 
-- **Would this be simpler as data?** A new room, wall or thermostat should be a change to `houses/`, with no new code.
+- **Would this be simpler as data?** A new room, wall or thermostat should be a change to `nickel/niagara/`, with no new code.
 - **Is there one reason to change it?** A file that changes for two unrelated reasons is two files.
 - **Has it earned its abstraction?** Wait for the third use. Two similar pieces are often better left alone.
 - **Is it smaller than what it replaces?** Fewer lines is a goal; fewer ideas is a better one.
@@ -68,6 +80,7 @@ An ignore comment needs a reason on the same line, and is a last resort.
 ## Where these come from
 
 - [Google TypeScript Style Guide](https://google.github.io/styleguide/tsguide.html): named exports, no `any`, comments
+- [Nickel user manual](https://nickel-lang.org/user-manual/syntax/): merging, priorities, `include`
 - [Google Engineering Practices](https://google.github.io/eng-practices/review/reviewer/looking-for.html): what review is for; comments explain why
 - [typescript-eslint, strict configuration](https://typescript-eslint.io/users/configs): the promise and type-safety rules, here through Biome's versions
 - [Node.js, type stripping](https://nodejs.org/api/typescript.html): why syntax is limited to what can be erased

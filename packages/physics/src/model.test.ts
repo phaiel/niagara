@@ -13,8 +13,8 @@ import {
 } from './index.ts';
 
 const total = (values: Iterable<number>) => [...values].reduce((sum, v) => sum + v, 0);
-const theHouse = (choice = {}): House => {
-  const house = houses(choice).find((h) => h.id === 'today');
+const theHouse = (answers = {}): House => {
+  const house = houses(answers).find((h) => h.id === 'today');
   if (!house) throw new Error('No house today');
   return house;
 };
@@ -107,7 +107,7 @@ describe('the coldest day', () => {
   });
 
   test('insulating the attic saves heat upstairs', () => {
-    const better = heatModel(theHouse({ atticInsulation: 'r49' }), calibrationFactor(theHouse()));
+    const better = heatModel(theHouse({ attic: 'r49' }), calibrationFactor(theHouse()));
     expect(coldestDay(better).heat.get('second_bath')).toBeLessThan(
       coldestDay(model).heat.get('second_bath') ?? 0,
     );

@@ -1,60 +1,33 @@
-import { ASSUMPTIONS, type Assumptions } from '@niagara/house';
+import { type Answers, questionsOf } from '@niagara/house';
 import { btuh, heat } from '../../format.ts';
 import { Row, Rows, Section, Select } from '../../ui/index.tsx';
 import styles from './heat.module.css';
 import type { HeatPicture } from './useHeat.ts';
 
-const QUESTIONS: Record<keyof Assumptions, string> = {
-  windows: 'Windows',
-  woodWalls: 'Wood walls',
-  atticInsulation: 'Attic',
-  basementInsulation: 'Basement walls',
-  foundation: 'Foundation',
-  basementDepth: 'Basement depth',
-};
-const OPTIONS: Record<Assumptions[keyof Assumptions], string> = {
-  double_clear: 'Double',
-  single: 'Single',
-  single_with_storm: 'Single and storm',
-  double_low_e: 'Double, low-E',
-  empty: 'Empty',
-  partial_fill: 'Part filled',
-  r11_batt: 'R-11',
-  dense_pack: 'Dense pack',
-  none: 'Bare',
-  r19: 'R-19',
-  r30: 'R-30',
-  r38: 'R-38',
-  r49: 'R-49',
-  foam_2in: '2 in foam',
-  foam_2in_and_batts: '2 in foam, batts',
-  block: 'Block',
-  concrete: 'Concrete',
-  brick: 'Brick',
-  shallow: '3 ft',
-  full: '4¾ ft',
-};
+type OnAnswer = (answers: Answers) => void;
 
-type Choose = (choice: Partial<Assumptions>) => void;
-
-function WhatIfs({ choice, onChoose }: { choice: Partial<Assumptions>; onChoose: Choose }) {
-  const names = Object.keys(ASSUMPTIONS) as (keyof Assumptions)[];
+function WhatIfs({
+  houseId,
+  answers,
+  onAnswer,
+}: {
+  houseId: string;
+  answers: Answers;
+  onAnswer: OnAnswer;
+}) {
   return (
     <Section title="What if">
       <Rows>
-        {names.map((name) => {
-          const options = ASSUMPTIONS[name].map((value) => ({ value, label: OPTIONS[value] }));
-          return (
-            <Row key={name} label={QUESTIONS[name]}>
-              <Select
-                label={QUESTIONS[name]}
-                options={options}
-                value={choice[name] ?? ASSUMPTIONS[name][0]}
-                onChange={(value) => onChoose({ ...choice, [name]: value })}
-              />
-            </Row>
-          );
-        })}
+        {questionsOf(houseId).map(({ id, label, options }) => (
+          <Row key={id} label={label}>
+            <Select
+              label={label}
+              options={options.map((o) => ({ value: o.id, label: o.label }))}
+              value={answers[id] ?? options[0]?.id ?? ''}
+              onChange={(answer) => onAnswer({ ...answers, [id]: answer })}
+            />
+          </Row>
+        ))}
       </Rows>
     </Section>
   );
@@ -63,13 +36,15 @@ function WhatIfs({ choice, onChoose }: { choice: Partial<Assumptions>; onChoose:
 /** The whole house: what it takes to hold it, room by room, and what nobody has measured yet. */
 export function HouseHeat({
   picture,
-  choice,
-  onChoose,
+  houseId,
+  answers,
+  onAnswer,
   onSelect,
 }: {
   picture: HeatPicture | null;
-  choice: Partial<Assumptions>;
-  onChoose: Choose;
+  houseId: string;
+  answers: Answers;
+  onAnswer: OnAnswer;
   onSelect: (area: string) => void;
 }) {
   const needed = [...(picture?.state.heat ?? [])].sort((a, b) => b[1] - a[1]);
@@ -94,7 +69,7 @@ export function HouseHeat({
           <Row label={<b>House</b>}>{btuh(picture ? total : null)}</Row>
         </Rows>
       </Section>
-      <WhatIfs choice={choice} onChoose={onChoose} />
+      <WhatIfs houseId={houseId} answers={answers} onAnswer={onAnswer} />
     </>
   );
 }

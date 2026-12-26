@@ -1,4 +1,4 @@
-import type { Area, Assumptions } from '@niagara/house';
+import type { Answers, Area } from '@niagara/house';
 import { usuallyShut } from '@niagara/physics';
 import { type ReactNode, useCallback, useState } from 'react';
 import { useApp } from '../../data/app.tsx';
@@ -21,7 +21,7 @@ const CONDITIONS = [
   { value: 'coldest', label: 'Coldest day' },
 ] as const;
 const NOTHING: ReadonlySet<string> = new Set();
-const BASE: Partial<Assumptions> = {};
+const AS_THOUGHT: Answers = {};
 
 function LayerText({ lines: [value, unit] }: { lines: string[] }) {
   if (!value) return null;
@@ -44,11 +44,11 @@ export function HeatPage() {
 
 function HouseHeatPage({ houseId, built }: { houseId: string; built: boolean }) {
   const readings = useReadings();
-  const [choice, setChoice] = useState(BASE);
+  const [answers, setAnswers] = useState(AS_THOUGHT);
   const [layer, setLayer] = useState<LayerId>('temperature');
   const [picked, setCondition] = useState<Condition>('coldest');
   const [selected, select] = useState<string | null>(null);
-  const model = useHeatModel(houseId, choice);
+  const model = useHeatModel(houseId, answers);
   const { house } = model;
   // Doors start as they usually stand; each page visit moves its own.
   const [doors, setDoors] = useState<ReadonlySet<string>>(() => usuallyShut(house));
@@ -75,7 +75,13 @@ function HouseHeatPage({ houseId, built }: { houseId: string; built: boolean }) 
         area && picture ? (
           <AreaHeat area={area} picture={picture} onClose={() => select(null)} />
         ) : (
-          <HouseHeat picture={picture} choice={choice} onChoose={setChoice} onSelect={select} />
+          <HouseHeat
+            houseId={houseId}
+            picture={picture}
+            answers={answers}
+            onAnswer={setAnswers}
+            onSelect={select}
+          />
         )
       }
     >

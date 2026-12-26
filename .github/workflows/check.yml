@@ -23,6 +23,13 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/cache@v4
+        id: nickel
+        with:
+          path: ~/.cargo/bin/nickel
+          key: nickel-1.19.0-${{ runner.os }}
+      - if: steps.nickel.outputs.cache-hit != 'true'
+        run: cargo install nickel-lang-cli --version 1.19.0 --locked
       - run: npm ci
       - run: npm run check
         env:

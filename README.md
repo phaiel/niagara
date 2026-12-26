@@ -16,15 +16,18 @@ Open `http://127.0.0.1:8080`. It listens on loopback only, because the readings 
 
 ## Work on it
 
-Needs Node 22.18 or later.
+Needs Node 22.18 or later. Changing the house also needs [Nickel](https://nickel-lang.org) 1.19: `cargo install nickel-lang-cli --version 1.19.0 --locked`, or a package manager's copy of that version.
 
 ```sh
 npm install
 npm run dev -w @niagara/web     # the web app alone; pick Simulation in the sidebar
 npm run check                   # everything a change must pass
 npm run fix                     # formats, and fixes what can be fixed safely
+npm run house                   # after a change to the house: checks it and exports it for the app
 npm run report                  # the coldest day, area by area, in the terminal
 ```
+
+Without Nickel, `check` only makes sure the exported house is as new as its files. CI works it out again.
 
 The storage tests run when `TEST_DATABASE_URL` names a TimescaleDB they may empty. CI always runs them.
 

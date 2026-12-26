@@ -1,4 +1,4 @@
-import { type Assumptions, houses } from '@niagara/house';
+import { type Answers, houses } from '@niagara/house';
 import {
   type AreaFlows,
   calibrationFactor,
@@ -64,12 +64,12 @@ function solveColdest(model: HeatModel, shut: ReadonlySet<string>): Solved {
   return { state, targetF: model.house.site.indoorF, heating: new Set(state.heat.keys()) };
 }
 
-export function useHeatModel(houseId: string, choice: Partial<Assumptions>): HeatModel {
+export function useHeatModel(houseId: string, answers: Answers): HeatModel {
   return useMemo(() => {
-    const house = houses(choice).find((h) => h.id === houseId);
+    const house = houses(answers).find((h) => h.id === houseId);
     if (!house) throw new Error(`No house called ${houseId}`);
     return heatModel(house, CALIBRATION);
-  }, [houseId, choice]);
+  }, [houseId, answers]);
 }
 
 /** The house's temperatures and heat flows, now or on the coldest day; null while there is nothing to go on. */

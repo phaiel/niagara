@@ -36,9 +36,27 @@ The point of the split is that a question about the house can be answered, and t
 - An area without a thermostat finds its own temperature. The basement, attic and sunroom are areas like any other, marked `buffer`.
 - An emitter names its valve, and several may name the same one. `null` means nobody knows yet, and Settings lists it.
 - A thermostat and its valves are two components and one control. The screens show them together, through `controlOf`.
-- Today's house and the planned one are two houses made from shared parts.
 
-What nobody has measured is a named option in `assumptions.ts`. Plan offers each as a what-if.
+It is written in [Nickel](https://nickel-lang.org) and exported to JSON. The app reads the JSON and never runs Nickel.
+
+```text
+materials, parts ─► shared ─┬─► today ───┐
+     assumptions ─►         └─► planned ─┴─► what-if ─► finish ─► contracts ─► generated/
+```
+
+| In `packages/house` | Holds |
+| --- | --- |
+| `nickel/niagara/shared` | What is true of both houses |
+| `nickel/niagara/today`, `planned` | What is particular to one; each is merged with `shared` |
+| `nickel/niagara/parts.ncl`, `materials.ncl` | Unfinished pieces that repeat: a brick wall, a window, a radiator |
+| `nickel/niagara/assumptions.ncl` | What nobody has measured: a question, its answers and the one in use |
+| `nickel/finish.ncl` | Names to ids, records to lists, usual values filled in |
+| `nickel/schema` | The shapes and the whole-house rules |
+| `generated` | The JSON and its TypeScript types. Written by `npm run house`, never by hand |
+
+A layer may hold part of an area. Merging puts the parts together, and anything worked out from a changed value is worked out again: the basement's air follows the house's air changes.
+
+Plan offers each open question as a what-if. Nickel works out every answer beforehand and exports only what it changes, so the browser swaps values and works nothing out about the house itself. A house that has decided an answer (the planned one insulates the attic to R-30) is not asked.
 
 ## The physics
 
@@ -66,9 +84,13 @@ The API has four routes, all of them reads. Its shapes are in `packages/telemetr
 
 ## How to
 
-**Add a room or change a wall.** Edit `packages/house/src/houses/niagara/`. `npm run check` says if the floor has a gap. Its place on the plan, its heat loss and its signals follow.
+**Add a room or change a wall.** Edit `packages/house/nickel/niagara/`, in `shared/` if both houses have it, and run `npm run house`. It says if the floor has a gap. Its place on the plan, its heat loss and its signals follow.
 
-**Record a radiator's size.** Give it a `rating` in place of `null`. Heat supply then shows what it can give.
+**Record a radiator's size.** Give it a `rating`; the part it is made from has none. Heat supply then shows what it can give.
+
+**Answer an open question.** Set it in the layer that knows, such as `assumptions.windows.answer = "single"` in `today/house.ncl`. Everything built on it follows, and Plan stops asking.
+
+**Give the house a new field.** Add it to its shape in `nickel/schema/house.ncl`, then to the house. The type follows.
 
 **Add a kind of reading.** Add it to `signalsOf`. The collector subscribes to it, the API serves it and storage takes it.
 

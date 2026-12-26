@@ -112,7 +112,7 @@
   },
   "overrides": [
     {
-      "includes": ["**/houses/**", "**/*.test.ts", "**/*.test.tsx", "**/simulation.ts"],
+      "includes": ["**/*.test.ts", "**/*.test.tsx", "**/simulation.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -219,6 +219,28 @@
             "noMagicNumbers": "off"
           }
         }
+      }
+    },
+    {
+      "includes": ["packages/house/scripts/**", "packages/house/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "off"
+          },
+          "style": {
+            "noProcessEnv": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/house/generated/**"],
+      "linter": {
+        "enabled": false
+      },
+      "assist": {
+        "enabled": false
       }
     }
   ]

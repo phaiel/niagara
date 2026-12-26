@@ -2,11 +2,21 @@
 
 Newest first. A decision that is overturned stays, with a line saying what replaced it.
 
+## 2026-12-25: The house is Nickel
+
+Replaces "The house is code". The house is layers of Nickel merged together: what both houses share, then what is particular to today's or the planned one, then a what-if. A value worked out from another follows it through every layer, two layers that disagree stop the export, and a house file can hold only data.
+
+It is written once. Each shape in `nickel/schema/house.ncl` gives the contract, and through JSON Schema the TypeScript type. Nickel's own record contracts would give the first but not the second. The export is JSON, committed, so running the app needs no Nickel.
+
+The planned house sits beside today's on the shared layer and not on top of it, because a layer cannot take away what one below it put in.
+
 ## 2026-12-25: One language, TypeScript
 
-The house, its physics, the API and the screens are one set of types. The first app wrote the API rules in Python and again in JavaScript, and the radiator formula in both. Python stays where its libraries are the reason: the learner, and the offline geometry, sun and air solves. Rust would have added a language without removing one.
+The physics, the API and the screens are one set of types. The first app wrote the API rules in Python and again in JavaScript, and the radiator formula in both. Python stays where its libraries are the reason: the learner, and the offline geometry, sun and air solves. Rust would have added a language without removing one.
 
 ## 2026-12-25: The house is code
+
+Replaced by "The house is Nickel". The shape does not need writing twice.
 
 House files are TypeScript, checked by a schema. Nickel was the other candidate. It would have needed the same shape written twice, once as its contracts and once as TypeScript types, and what it offers here (merging, checks) functions and Zod already give. A program in another language can read the parsed house as JSON.
 

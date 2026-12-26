@@ -1,0 +1,3507 @@
+[
+  {
+    "house": {
+      "airChanges": 0.6,
+      "areas": [
+        {
+          "airCfm": 24.3,
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "sunroom",
+          "kind": "buffer",
+          "name": "Sunroom",
+          "outline": { "level": 1, "rects": [[14.69, 0.47, 27.6, 9.2]] },
+          "rooms": [{ "at": [21.1, 4.9], "id": "sunroom", "level": 1, "name": "Sunroom" }],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "porch_deck",
+              "ft2": 121.5,
+              "id": "floor",
+              "kind": "floor"
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "porch_deck",
+              "ft2": 121.5,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "living",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "siding",
+              "height": 8.14,
+              "id": "front",
+              "line": 0,
+              "openings": [
+                {
+                  "at": 21.5,
+                  "construction": "window",
+                  "height": 4.6,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Porch front",
+                  "width": 9
+                }
+              ],
+              "side": "front",
+              "span": [14, 28]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "siding",
+              "height": 8.17,
+              "id": "left",
+              "line": 14.25,
+              "openings": [
+                {
+                  "at": 3.6,
+                  "construction": "door",
+                  "height": 6.67,
+                  "id": "door",
+                  "kind": "door",
+                  "name": "Porch door",
+                  "width": 3
+                }
+              ],
+              "side": "left",
+              "span": [0, 9]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "siding",
+              "height": 8.13,
+              "id": "right",
+              "line": 28,
+              "openings": [
+                {
+                  "at": 3.9,
+                  "construction": "window",
+                  "height": 4.8,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Porch side",
+                  "width": 5.8
+                }
+              ],
+              "side": "right",
+              "span": [0, 9]
+            }
+          ]
+        },
+        {
+          "drawing": {
+            "fixtures": [
+              [
+                [16.76, 21.68],
+                [16.76, 30.36],
+                [19.61, 30.36],
+                [19.61, 23.84],
+                [24.86, 23.84],
+                [26.07, 25.05],
+                [26.07, 34.24]
+              ],
+              [[26, 26.6], [28, 26.6]],
+              [[26, 29.2], [28, 29.2]]
+            ],
+            "walls": [[[0.74, 21.68], [5.11, 21.68]], [[18.73, 21.68], [28, 21.68]]]
+          },
+          "emitters": [
+            {
+              "at": [7.75, 10],
+              "id": "baseray",
+              "kind": "radiator",
+              "name": "Burnham Baseray 9A",
+              "rating": { "btuhPerFt": 480, "exponent": 1.24, "lengthFt": 10, "type": "per_foot" },
+              "size": { "depth": 0.21, "height": 0.82, "length": 10 },
+              "valve": "living_valve",
+              "wall": "front"
+            },
+            {
+              "at": [4.3, 34.1],
+              "id": "dining_radiator",
+              "kind": "radiator",
+              "name": "American Radiator Co.",
+              "rating": {
+                "count": 4,
+                "heightIn": 38,
+                "pattern": "column",
+                "sections": 8,
+                "type": "sections"
+              },
+              "size": { "depth": 0.96, "height": 3.17, "length": 1.67 },
+              "valve": "living_valve",
+              "wall": "back"
+            },
+            {
+              "at": [27.55, 10.5],
+              "id": "regent",
+              "kind": "radiator",
+              "name": "Hudson Reed Regent",
+              "rating": { "exponent": 1.35, "type": "watts", "wattsAtDt50": 1355 },
+              "size": { "depth": 0.33, "height": 4.92, "length": 1.54 },
+              "valve": "living_valve",
+              "wall": "right"
+            }
+          ],
+          "id": "living",
+          "kind": "interior",
+          "name": "Living, dining, kitchen",
+          "outline": { "level": 1, "rects": [[0.74, 9.2, 28, 34.6]] },
+          "rooms": [
+            { "at": [8.7, 28.2], "id": "dining", "level": 1, "name": "Dining room" },
+            { "at": [23, 28.2], "id": "kitchen", "level": 1, "name": "Kitchen" },
+            { "at": [12, 15.6], "id": "living", "level": 1, "name": "Living room" }
+          ],
+          "surfaces": [
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" },
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 223.1645,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "living_thermostat",
+            "name": "Living area thermostat",
+            "valves": [{ "circuit": "cast_iron", "id": "living_valve" }]
+          },
+          "use": "living",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 1.48,
+              "id": "above_sunroom",
+              "line": 9,
+              "openings": [],
+              "side": "front",
+              "span": [14, 29]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 9.12,
+              "id": "front",
+              "line": 9,
+              "openings": [
+                {
+                  "at": 7.75,
+                  "construction": "window",
+                  "height": 4.8,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Living, front",
+                  "width": 9.5
+                }
+              ],
+              "side": "front",
+              "span": [0, 14]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 7.81,
+              "id": "left",
+              "line": 0,
+              "openings": [
+                {
+                  "at": 29.2,
+                  "construction": "window",
+                  "height": 4.9,
+                  "id": "dining",
+                  "kind": "window",
+                  "name": "Dining",
+                  "width": 6.4
+                },
+                {
+                  "at": 11.7,
+                  "construction": "window",
+                  "height": 2.3,
+                  "id": "front",
+                  "kind": "window",
+                  "name": "Living, left front",
+                  "width": 2.2
+                },
+                {
+                  "at": 20.6,
+                  "construction": "window",
+                  "height": 2.3,
+                  "id": "rear",
+                  "kind": "window",
+                  "name": "Living, left rear",
+                  "width": 2.2
+                }
+              ],
+              "side": "left",
+              "span": [8, 35]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 8.84,
+              "id": "right",
+              "line": 28.75,
+              "openings": [
+                {
+                  "at": 12.65,
+                  "construction": "window",
+                  "height": 4.6,
+                  "id": "front",
+                  "kind": "window",
+                  "name": "Living, right front",
+                  "width": 2.3
+                },
+                {
+                  "at": 23.15,
+                  "construction": "window",
+                  "height": 2.8,
+                  "id": "kitchen_front",
+                  "kind": "window",
+                  "name": "Kitchen front",
+                  "width": 2.3
+                },
+                {
+                  "at": 30.65,
+                  "construction": "window",
+                  "height": 2.8,
+                  "id": "kitchen_rear",
+                  "kind": "window",
+                  "name": "Kitchen rear",
+                  "width": 2.3
+                },
+                {
+                  "at": 17.15,
+                  "construction": "window",
+                  "height": 4.6,
+                  "id": "rear",
+                  "kind": "window",
+                  "name": "Living, right rear",
+                  "width": 2.3
+                }
+              ],
+              "side": "right",
+              "span": [9, 35]
+            },
+            {
+              "beyond": "sunroom",
+              "construction": "brick",
+              "height": 7.45,
+              "id": "to_sunroom",
+              "line": 9,
+              "openings": [
+                {
+                  "at": 17.1,
+                  "construction": "door",
+                  "height": 6.67,
+                  "id": "door",
+                  "kind": "door",
+                  "name": "Front door",
+                  "width": 3
+                },
+                {
+                  "at": 24,
+                  "construction": "window",
+                  "height": 4.6,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Living to sunroom",
+                  "width": 4
+                }
+              ],
+              "side": "front",
+              "span": [14, 29]
+            }
+          ]
+        },
+        {
+          "drawing": {
+            "fixtures": [
+              [[2.53, 35.32], [2.53, 40.17], [0.74, 40.17]],
+              [[0.74, 46.67], [8.28, 46.67], [8.28, 49.77]],
+              [[6.65, 43.65], [6.65, 46.67]],
+              [[5.77, 43.65], [5.77, 46.67]],
+              [[4.89, 43.65], [4.89, 46.67]],
+              [[4.01, 43.65], [4.01, 46.67]],
+              [[3.13, 43.65], [3.13, 46.67]],
+              [[2.25, 43.65], [2.25, 46.67]],
+              [[1.37, 43.65], [1.37, 46.67]],
+              [[7.4, 46.67], [7.4, 49.77]],
+              [[6.52, 46.67], [6.52, 49.77]],
+              [[5.64, 46.67], [5.64, 49.77]],
+              [[4.76, 46.67], [4.76, 49.77]],
+              [[3.88, 46.67], [3.88, 49.77]],
+              [[3, 46.67], [3, 49.77]],
+              [[2.12, 46.67], [2.12, 49.77]],
+              [[1.24, 46.67], [1.24, 49.77]]
+            ],
+            "walls": [[[0.74, 43.32], [8.11, 43.32]]]
+          },
+          "emitters": [
+            {
+              "build": "warmboard",
+              "id": "laundry_floor",
+              "kind": "floor",
+              "name": "Warmboard",
+              "open": [
+                [3.02, 35.41, 11.64, 40.13],
+                [7.77, 34.8, 11.64, 35.41],
+                [7.34, 40.13, 11.64, 43.3],
+                [11.64, 40.89, 12.59, 43.3],
+                [8.28, 43.3, 12.59, 43.65],
+                [6.65, 43.65, 12.59, 46.67],
+                [8.28, 46.67, 12.59, 49.77]
+              ],
+              "panels": [
+                [0.74, 34.6, 11.65, 43.35],
+                [11.65, 40.7, 12.6, 43.35],
+                [0.74, 43.35, 12.6, 43.65],
+                [6.65, 43.65, 12.6, 46.67],
+                [8.28, 46.67, 12.6, 49.77]
+              ],
+              "tubesAlong": "depth",
+              "valve": "laundry_valve"
+            }
+          ],
+          "id": "laundry",
+          "kind": "interior",
+          "name": "Laundry",
+          "outline": {
+            "level": 1,
+            "rects": [
+              [0.74, 34.6, 11.65, 43.35],
+              [11.65, 40.7, 12.6, 43.35],
+              [0.74, 43.35, 12.6, 49.77]
+            ]
+          },
+          "rooms": [
+            { "at": [10, 46.6], "id": "back_entry", "level": 1, "name": "Back entry" },
+            { "at": [7, 38], "id": "laundry", "level": 1, "name": "Laundry" }
+          ],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "batt_ceiling",
+              "ft2": 35.1,
+              "id": "attic",
+              "kind": "ceiling"
+            },
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" },
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 4.0755,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "laundry_thermostat",
+            "name": "Laundry thermostat",
+            "valves": [{ "circuit": "underfloor", "id": "laundry_valve" }]
+          },
+          "use": "living",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 9.26,
+              "id": "back",
+              "line": 50.5,
+              "openings": [
+                {
+                  "at": 9.5,
+                  "construction": "door",
+                  "height": 6.67,
+                  "id": "door",
+                  "kind": "door",
+                  "name": "Rear door",
+                  "width": 2.57
+                },
+                {
+                  "at": 3.7,
+                  "construction": "window",
+                  "height": 4.4,
+                  "id": "stair",
+                  "kind": "window",
+                  "name": "Back stair",
+                  "width": 2.46
+                }
+              ],
+              "side": "back",
+              "span": [0, 13]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 8.91,
+              "id": "left",
+              "line": 0,
+              "openings": [
+                {
+                  "at": 45.45,
+                  "construction": "door",
+                  "height": 6.67,
+                  "id": "door",
+                  "kind": "door",
+                  "name": "Side door",
+                  "width": 2.3
+                },
+                {
+                  "at": 38.4,
+                  "construction": "window",
+                  "height": 3.4,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Laundry",
+                  "width": 2.4
+                }
+              ],
+              "side": "left",
+              "span": [35, 51]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "first_hall",
+          "kind": "interior",
+          "name": "First-floor hall",
+          "outline": {
+            "level": 1,
+            "rects": [[11.65, 34.6, 18.5, 40.45], [11.65, 40.45, 12.6, 40.7]]
+          },
+          "rooms": [{ "at": [15, 37.6], "id": "hall", "level": 1, "name": "Hall" }],
+          "surfaces": [
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" }
+          ],
+          "use": "passage",
+          "walls": []
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "coat_closet",
+          "kind": "interior",
+          "name": "Closet 1",
+          "outline": { "level": 1, "rects": [[18.5, 34.6, 21.85, 37.5]] },
+          "rooms": [{ "at": [20.2, 36], "id": "closet", "level": 1, "name": "Closet" }],
+          "surfaces": [
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" }
+          ],
+          "use": "storage",
+          "walls": []
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "fridge",
+          "kind": "interior",
+          "name": "Fridge",
+          "outline": { "level": 1, "rects": [[21.85, 34.6, 25.5, 37.5]] },
+          "rooms": [{ "at": [23.7, 36], "id": "fridge", "level": 1, "name": "Fridge" }],
+          "surfaces": [
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" }
+          ],
+          "use": "storage",
+          "walls": []
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "rear_closet",
+          "kind": "interior",
+          "name": "Rear closet",
+          "outline": { "level": 1, "rects": [[25.5, 34.6, 28, 37.5]] },
+          "rooms": [{ "at": [26.75, 36], "id": "closet", "level": 1, "name": "Closet" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 0.75,
+              "id": "attic",
+              "kind": "ceiling"
+            },
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" },
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 3.8285,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "storage",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 8.66,
+              "id": "right",
+              "line": 28.75,
+              "openings": [],
+              "side": "right",
+              "span": [35, 37]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [
+            {
+              "at": [27.4, 43],
+              "id": "rear_room_radiator",
+              "kind": "radiator",
+              "name": "Radiator",
+              "rating": null,
+              "size": { "depth": 0.6, "height": 2.17, "length": 2.7 },
+              "valve": "rear_room_valve",
+              "wall": "right"
+            }
+          ],
+          "id": "rear_room",
+          "kind": "interior",
+          "name": "Rear room",
+          "outline": { "level": 1, "rects": [[18.5, 37.5, 28, 49.77]] },
+          "rooms": [{ "at": [23.25, 43.2], "id": "rear_room", "level": 1, "name": "Rear room" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 90.8,
+              "id": "attic",
+              "kind": "ceiling"
+            },
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "rear_room_thermostat",
+            "name": "Rear room thermostat",
+            "valves": [{ "circuit": "cast_iron", "id": "rear_room_valve" }]
+          },
+          "use": "sleeping",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 8.93,
+              "id": "back",
+              "line": 50.5,
+              "openings": [
+                {
+                  "at": 20.23,
+                  "construction": "window",
+                  "height": 4.5,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Rear room, back",
+                  "width": 2.46
+                }
+              ],
+              "side": "back",
+              "span": [19, 29]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 8.3,
+              "id": "right",
+              "line": 28.75,
+              "openings": [
+                {
+                  "at": 38.65,
+                  "construction": "window",
+                  "height": 4.7,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Rear room, right",
+                  "width": 2.3
+                }
+              ],
+              "side": "right",
+              "span": [37, 51]
+            }
+          ]
+        },
+        {
+          "drawing": {
+            "fixtures": [
+              [[12.96, 47.64], [17.68, 47.64], [17.68, 49.64], [12.96, 49.64], [12.96, 47.64]],
+              [[14.36, 41.15], [14.36, 43.96]],
+              [[12.96, 44.9], [14.8, 44.9], [14.8, 46.15], [12.96, 46.15]]
+            ],
+            "walls": []
+          },
+          "emitters": [
+            {
+              "build": "mortar_bed",
+              "id": "first_bath_floor",
+              "kind": "floor",
+              "name": "Mortar bed",
+              "panels": [[12.6, 40.45, 18.5, 47.64]],
+              "tubesAlong": "width",
+              "valve": "first_bath_valve"
+            }
+          ],
+          "id": "first_bath",
+          "kind": "interior",
+          "name": "First-floor bath",
+          "outline": { "level": 1, "rects": [[12.6, 40.45, 18.5, 49.77]] },
+          "rooms": [{ "at": [15.55, 45.1], "id": "bath", "level": 1, "name": "Bath" }],
+          "surfaces": [
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "first_bath_thermostat",
+            "name": "First-floor bath thermostat",
+            "valves": [{ "circuit": "underfloor", "id": "first_bath_valve" }]
+          },
+          "use": "living",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 9.23,
+              "id": "back",
+              "line": 50.5,
+              "openings": [
+                {
+                  "at": 15.45,
+                  "construction": "window",
+                  "height": 1.5,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "First-floor bath",
+                  "width": 2.57
+                }
+              ],
+              "side": "back",
+              "span": [13, 19]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [
+            {
+              "at": [14.4, 10.2],
+              "id": "front_bedroom_radiator",
+              "kind": "radiator",
+              "name": "Radiator",
+              "rating": null,
+              "size": { "depth": 0.6, "height": 2.17, "length": 1.5 },
+              "valve": "front_bedroom_valve",
+              "wall": "front"
+            }
+          ],
+          "id": "front_bedroom",
+          "kind": "interior",
+          "name": "Front bedroom",
+          "outline": { "level": 2, "rects": [[7.3, 9.57, 21.5, 18.4], [11.7, 18.4, 21.5, 23.3]] },
+          "rooms": [
+            { "at": [14.4, 16.4], "id": "front_bedroom", "level": 2, "name": "Front bedroom" }
+          ],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 214.149,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "front_bedroom_thermostat",
+            "name": "Front bedroom thermostat",
+            "valves": [{ "circuit": "cast_iron", "id": "front_bedroom_valve" }]
+          },
+          "use": "sleeping",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 6.36,
+              "id": "front",
+              "line": 9,
+              "openings": [
+                {
+                  "at": 14.38,
+                  "construction": "window",
+                  "height": 4,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Front bedroom",
+                  "width": 6
+                }
+              ],
+              "side": "front",
+              "span": [6, 23]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "front_closet_north",
+          "kind": "interior",
+          "name": "Front closet, north",
+          "outline": { "level": 2, "rects": [[21.5, 14.1, 24.4, 23.3]] },
+          "rooms": [{ "at": [22.9, 18.7], "id": "closet", "level": 2, "name": "Closet" }],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 32.9745,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "storage",
+          "walls": []
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "front_closet_south",
+          "kind": "interior",
+          "name": "Front closet, south",
+          "outline": { "level": 2, "rects": [[5.3, 18.4, 11.7, 23.3]] },
+          "rooms": [{ "at": [8.5, 20.9], "id": "closet", "level": 2, "name": "Closet" }],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 38.779,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "storage",
+          "walls": []
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [
+            {
+              "at": [2.6, 30.5],
+              "id": "left_bedroom_radiator",
+              "kind": "radiator",
+              "name": "Radiator",
+              "rating": null,
+              "size": { "depth": 0.6, "height": 2.17, "length": 1.9 },
+              "valve": "left_bedroom_valve",
+              "wall": "left"
+            }
+          ],
+          "id": "left_bedroom",
+          "kind": "interior",
+          "name": "Left bedroom",
+          "outline": { "level": 2, "rects": [[2, 23.3, 14.6, 37.2]] },
+          "rooms": [
+            { "at": [8.3, 30.8], "id": "left_bedroom", "level": 2, "name": "Left bedroom" }
+          ],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 216.2485,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "left_bedroom_thermostat",
+            "name": "Left bedroom thermostat",
+            "valves": [{ "circuit": "cast_iron", "id": "left_bedroom_valve" }]
+          },
+          "use": "sleeping",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "siding",
+              "height": 2.58,
+              "id": "back",
+              "line": 37.75,
+              "openings": [],
+              "side": "back",
+              "span": [1, 13]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "siding",
+              "height": 2.63,
+              "id": "front",
+              "line": 23.5,
+              "openings": [],
+              "side": "front",
+              "span": [1, 13]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "siding",
+              "height": 5.23,
+              "id": "left",
+              "line": 1.5,
+              "openings": [
+                {
+                  "at": 30.5,
+                  "construction": "window",
+                  "height": 3.5,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Left dormer",
+                  "width": 8
+                }
+              ],
+              "side": "left",
+              "span": [23, 38]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "bedroom_hall",
+          "kind": "interior",
+          "name": "Bedroom hall",
+          "outline": { "level": 2, "rects": [[14.6, 23.3, 18.6, 37.2]] },
+          "rooms": [{ "at": [16.6, 30.3], "id": "hall", "level": 2, "name": "Hallway" }],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 68.666,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "passage",
+          "walls": []
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [
+            {
+              "at": [26.2, 30],
+              "id": "right_bedroom_radiator",
+              "kind": "radiator",
+              "name": "Radiator",
+              "rating": null,
+              "size": { "depth": 0.6, "height": 2.17, "length": 1.5 },
+              "valve": "right_bedroom_valve",
+              "wall": "right"
+            }
+          ],
+          "id": "right_bedroom",
+          "kind": "interior",
+          "name": "Right bedroom",
+          "outline": { "level": 2, "rects": [[18.6, 23.3, 26.8, 37.2]] },
+          "rooms": [
+            { "at": [22.4, 30.8], "id": "right_bedroom", "level": 2, "name": "Right bedroom" }
+          ],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 140.79,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "right_bedroom_thermostat",
+            "name": "Right bedroom thermostat",
+            "valves": [{ "circuit": "cast_iron", "id": "right_bedroom_valve" }]
+          },
+          "use": "sleeping",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "siding",
+              "height": 3.07,
+              "id": "back",
+              "line": 37.75,
+              "openings": [],
+              "side": "back",
+              "span": [19, 28]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "siding",
+              "height": 3.09,
+              "id": "front",
+              "line": 23.5,
+              "openings": [],
+              "side": "front",
+              "span": [19, 28]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "siding",
+              "height": 5.23,
+              "id": "right",
+              "line": 27.25,
+              "openings": [
+                {
+                  "at": 30,
+                  "construction": "window",
+                  "height": 3.5,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Right dormer",
+                  "width": 8
+                }
+              ],
+              "side": "right",
+              "span": [23, 38]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "left_closet",
+          "kind": "interior",
+          "name": "Left bedroom closet",
+          "outline": { "level": 2, "rects": [[6.5, 37.2, 11.5, 41], [6.5, 41, 10.4, 43.3]] },
+          "rooms": [{ "at": [8.8, 39.8], "id": "closet", "level": 2, "name": "Closet" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 28,
+              "id": "attic",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "storage",
+          "walls": [
+            {
+              "beyond": "attic",
+              "construction": "attic_wall",
+              "height": 7.5,
+              "id": "left_to_attic",
+              "line": 6.5,
+              "openings": [],
+              "side": "left",
+              "span": [39.93, 43.3]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "second_hall",
+          "kind": "interior",
+          "name": "Second-floor hall",
+          "outline": {
+            "level": 2,
+            "rects": [
+              [11.5, 37.2, 20.6, 43.9],
+              [10.4, 41, 11.5, 43.3],
+              [9.5, 43.3, 11.5, 43.9],
+              [9.5, 43.9, 12.9, 49.77]
+            ]
+          },
+          "rooms": [{ "at": [16.2, 40.5], "id": "hall", "level": 2, "name": "Hall" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 84.7,
+              "id": "attic",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "passage",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 7.16,
+              "id": "back",
+              "line": 50.5,
+              "openings": [
+                {
+                  "at": 10.78,
+                  "construction": "window",
+                  "height": 4.3,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Second-floor hall",
+                  "width": 2.46
+                }
+              ],
+              "side": "back",
+              "span": [9, 13]
+            },
+            {
+              "beyond": "attic",
+              "construction": "attic_wall",
+              "height": 7.5,
+              "id": "right_to_attic",
+              "line": 20.6,
+              "openings": [],
+              "side": "right",
+              "span": [38.27, 43.9]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [[[3.55, 43.3], [3.55, 46.65], [9.5, 46.65]]], "walls": [] },
+          "emitters": [],
+          "id": "stairs",
+          "kind": "interior",
+          "name": "Stairs",
+          "outline": { "level": 2, "rects": [[0.74, 43.3, 9.5, 49.77]] },
+          "rooms": [{ "at": [5.1, 46.5], "id": "stairs", "level": 2, "name": "Stairs" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 56.7,
+              "id": "attic",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "passage",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 2.23,
+              "id": "back",
+              "line": 50.5,
+              "openings": [],
+              "side": "back",
+              "span": [0, 9]
+            },
+            {
+              "beyond": "attic",
+              "construction": "attic_wall",
+              "height": 7.5,
+              "id": "back_to_attic",
+              "line": 49.77,
+              "openings": [],
+              "side": "back",
+              "span": [0.74, 3.66]
+            },
+            {
+              "beyond": "attic",
+              "construction": "attic_wall",
+              "height": 7.5,
+              "id": "front_to_attic",
+              "line": 43.3,
+              "openings": [],
+              "side": "front",
+              "span": [0.74, 6.9]
+            },
+            {
+              "beyond": "attic",
+              "construction": "attic_wall",
+              "height": 7.5,
+              "id": "left_to_attic",
+              "line": 0.74,
+              "openings": [],
+              "side": "left",
+              "span": [43.3, 49.77]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [
+            {
+              "at": [16.9, 49.3],
+              "id": "second_bath_radiator",
+              "kind": "radiator",
+              "name": "Radiator",
+              "rating": null,
+              "size": { "depth": 0.6, "height": 1.5, "length": 2 },
+              "valve": null,
+              "wall": "back"
+            }
+          ],
+          "id": "second_bath",
+          "kind": "interior",
+          "name": "Second-floor bath",
+          "outline": { "level": 2, "rects": [[12.9, 43.9, 20.6, 49.77]] },
+          "rooms": [{ "at": [16.75, 46.8], "id": "bath", "level": 2, "name": "Bath" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 45.2,
+              "id": "attic",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "living",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 6.88,
+              "id": "back",
+              "line": 50.5,
+              "openings": [
+                {
+                  "at": 15.71,
+                  "construction": "window",
+                  "height": 3.6,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Second-floor bath",
+                  "width": 2.46
+                }
+              ],
+              "side": "back",
+              "span": [13, 22]
+            },
+            {
+              "beyond": "attic",
+              "construction": "attic_wall",
+              "height": 7.5,
+              "id": "right_to_attic",
+              "line": 20.6,
+              "openings": [],
+              "side": "right",
+              "span": [43.9, 47.66]
+            }
+          ]
+        },
+        {
+          "airCfm": 34.27,
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "attic",
+          "kind": "buffer",
+          "name": "Attic",
+          "outline": null,
+          "rooms": [{ "at": [4.4, 40.2], "id": "attic", "level": 2, "name": "Attic" }],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "bare_roof",
+              "ft2": 442,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "living",
+          "volumeFt3": 1370.8,
+          "walls": []
+        },
+        {
+          "airCfm": 57.53901825,
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "ground": {
+            "depthFt": 3,
+            "floor": [{ "name": "Concrete", "r": 0.32 }],
+            "floorFt2": 1198.0125,
+            "perimeterFt": 140.84,
+            "wall": [{ "name": "Hollow concrete block, 8 in", "r": 1.11 }],
+            "wallThicknessFt": 0.74
+          },
+          "id": "basement",
+          "kind": "buffer",
+          "name": "Basement",
+          "outline": null,
+          "rooms": [],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foundation",
+              "ft2": 384.2,
+              "id": "wall",
+              "kind": "wall"
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "window",
+              "ft2": 31.4,
+              "id": "windows",
+              "kind": "window"
+            }
+          ],
+          "use": "living",
+          "volumeFt3": 5753.901825,
+          "walls": []
+        }
+      ],
+      "built": true,
+      "constructions": {
+        "attic_ceiling": {
+          "filmsR": 1.22,
+          "layers": [{ "name": "Drywall", "r": 0.45 }, { "name": "Insulation", "r": 0 }],
+          "measuredShare": 1,
+          "name": "Ceiling under the attic"
+        },
+        "attic_wall": {
+          "filmsR": 1.36,
+          "layers": [{ "name": "Drywall", "r": 0.45 }, { "name": "Insulation", "r": 0 }],
+          "measuredShare": 1,
+          "name": "Wall to the attic"
+        },
+        "bare_roof": {
+          "filmsR": 0.78,
+          "layers": [{ "name": "Boards", "r": 0.9375 }, { "name": "Shingles", "r": 0.44 }],
+          "measuredShare": 1,
+          "name": "Roof over the attic"
+        },
+        "batt_ceiling": {
+          "filmsR": 1.22,
+          "layers": [
+            { "name": "Drywall", "r": 0.45 },
+            { "cavityR": 38.4, "framing": 0.1, "name": "Fiberglass", "studR": 15 }
+          ],
+          "measuredShare": 1,
+          "name": "Ceiling under the attic, batts"
+        },
+        "brick": {
+          "filmsR": 0.85,
+          "layers": [
+            { "name": "Brick", "r": 1.525 },
+            { "name": "Air space", "r": 0.9 },
+            { "name": "Drywall", "r": 0.45 }
+          ],
+          "measuredShare": 0.83,
+          "name": "Brick wall"
+        },
+        "door": { "name": "Door", "u": 0.4 },
+        "first_floor": { "name": "Floor over the basement", "u": 0.25 },
+        "foam_roof": {
+          "filmsR": 0.78,
+          "layers": [
+            { "name": "Boards", "r": 0.9375 },
+            { "name": "Shingles", "r": 0.44 },
+            { "cavityR": 32.5, "framing": 0.1, "name": "Closed-cell foam", "studR": 6.25 },
+            { "name": "Drywall", "r": 0.45 }
+          ],
+          "measuredShare": 1,
+          "name": "Foam-insulated roof"
+        },
+        "foundation": {
+          "filmsR": 0.85,
+          "layers": [{ "name": "Hollow concrete block, 8 in", "r": 1.11 }],
+          "measuredShare": 1,
+          "name": "Foundation above grade"
+        },
+        "new_porch_floor": { "name": "Insulated porch floor", "u": 0.05 },
+        "new_siding": {
+          "filmsR": 0.85,
+          "layers": [
+            { "name": "Siding", "r": 0.8025 },
+            { "name": "ZIP R-6 panel", "r": 6 },
+            { "cavityR": 15, "framing": 0.25, "name": "Rockwool", "studR": 4.375 },
+            { "name": "Drywall", "r": 0.45 }
+          ],
+          "measuredShare": 1,
+          "name": "New wood wall"
+        },
+        "porch_deck": { "name": "Porch roof and floor", "u": 0.3 },
+        "siding": {
+          "filmsR": 0.85,
+          "layers": [
+            { "name": "Siding", "r": 0.8025 },
+            { "name": "Boards", "r": 0.625 },
+            { "cavityR": 1, "framing": 0.25, "name": "Cavity", "studR": 4.375 },
+            { "name": "Drywall", "r": 0.45 }
+          ],
+          "measuredShare": 1,
+          "name": "Wood wall"
+        },
+        "window": { "name": "Window", "u": 0.49 }
+      },
+      "doors": [
+        {
+          "between": ["first_hall", "first_bath"],
+          "id": "first_bath",
+          "level": 1,
+          "line": [[15.4, 40.45], [18.44, 40.45]],
+          "usually": "open"
+        },
+        {
+          "between": ["front_bedroom", "bedroom_hall"],
+          "id": "front_bedroom",
+          "level": 2,
+          "line": [[14.75, 23.3], [18.24, 23.3]],
+          "usually": "closed"
+        },
+        {
+          "between": ["front_bedroom", "front_closet_north"],
+          "id": "front_closet_north",
+          "level": 2,
+          "line": [[21.5, 14.4], [21.5, 22.9]],
+          "usually": "closed"
+        },
+        {
+          "between": ["front_closet_south", "front_bedroom"],
+          "id": "front_closet_south",
+          "level": 2,
+          "line": [[11.7, 20.7], [11.7, 22.5]],
+          "usually": "closed"
+        },
+        {
+          "between": ["bedroom_hall", "second_hall"],
+          "id": "halls",
+          "level": 2,
+          "line": [[15.35, 37.2], [17.85, 37.2]],
+          "usually": "open"
+        },
+        {
+          "between": ["left_bedroom", "bedroom_hall"],
+          "id": "left_bedroom",
+          "level": 2,
+          "line": [[14.6, 32.32], [14.6, 35]],
+          "usually": "closed"
+        },
+        {
+          "between": ["left_bedroom", "left_closet"],
+          "id": "left_closet",
+          "level": 2,
+          "line": [[9.4, 37.2], [11.5, 37.2]],
+          "usually": "closed"
+        },
+        {
+          "between": ["living", "coat_closet"],
+          "id": "living_coat_closet",
+          "level": 1,
+          "line": [[18.5, 34.6], [21.85, 34.6]],
+          "usually": "closed"
+        },
+        {
+          "between": ["living", "fridge"],
+          "id": "living_fridge",
+          "level": 1,
+          "line": [[22.07, 34.6], [25.21, 34.6]],
+          "usually": "open"
+        },
+        {
+          "between": ["living", "first_hall"],
+          "id": "living_hall",
+          "level": 1,
+          "line": [[11.65, 34.6], [14.84, 34.6]],
+          "usually": "open"
+        },
+        {
+          "between": ["living", "laundry"],
+          "id": "living_laundry",
+          "level": 1,
+          "line": [[7.5, 34.6], [11.5, 34.6]],
+          "usually": "open"
+        },
+        {
+          "between": ["rear_closet", "rear_room"],
+          "id": "rear_closet",
+          "level": 1,
+          "line": [[25.5, 37.5], [28, 37.5]],
+          "usually": "closed"
+        },
+        {
+          "between": ["first_hall", "rear_room"],
+          "id": "rear_room",
+          "level": 1,
+          "line": [[18.5, 37.71], [18.5, 40.7]],
+          "usually": "closed"
+        },
+        {
+          "between": ["bedroom_hall", "right_bedroom"],
+          "id": "right_bedroom",
+          "level": 2,
+          "line": [[18.6, 32.4], [18.6, 34.92]],
+          "usually": "closed"
+        },
+        {
+          "between": ["second_hall", "second_bath"],
+          "id": "second_bath",
+          "level": 2,
+          "line": [[14.19, 43.9], [16.32, 43.9]],
+          "usually": "open"
+        },
+        {
+          "between": ["stairs", "second_hall"],
+          "id": "stairs",
+          "level": 2,
+          "line": [[9.5, 43.3], [9.5, 49.77]],
+          "usually": "open"
+        }
+      ],
+      "floors": [
+        {
+          "ceilingFt": 8.5,
+          "id": "first",
+          "inside": [[0.74, 9.2, 28, 49.77], [14.69, 0.47, 27.6, 9.2]],
+          "level": 1,
+          "name": "First floor"
+        },
+        {
+          "ceilingFt": 7.5,
+          "id": "second",
+          "inside": [
+            [2, 23.3, 26.8, 37.2],
+            [7.3, 9.57, 21.5, 18.4],
+            [21.5, 14.1, 24.4, 23.3],
+            [5.3, 18.4, 21.5, 23.3],
+            [6.5, 37.2, 20.6, 43.3],
+            [0.74, 43.3, 20.6, 49.77]
+          ],
+          "level": 2,
+          "name": "Second floor"
+        }
+      ],
+      "gains": { "btuh": 3000, "shares": { "living": 0.6 } },
+      "id": "today",
+      "name": "2166 Niagara",
+      "plant": {
+        "boiler": { "id": "boiler", "model": "B1HE-120", "name": "Vitodens 100-W" },
+        "circuits": [
+          {
+            "dropF": 20,
+            "id": "cast_iron",
+            "meter": { "id": "cast_iron_meter", "model": "TM1", "name": "Cast iron meter" },
+            "name": "Cast iron",
+            "pump": { "id": "cast_iron_pump", "name": "Grundfos ALPHA 15" },
+            "supplyF": 160
+          },
+          {
+            "dropF": 10,
+            "id": "underfloor",
+            "meter": { "id": "underfloor_meter", "model": "TM1", "name": "Underfloor meter" },
+            "mixing": { "id": "mixing_block", "name": "Taco RMB-1" },
+            "name": "Underfloor",
+            "pump": { "id": "underfloor_pump", "name": "Taco RMB-1 pump" },
+            "supplyF": 120
+          }
+        ],
+        "filters": [
+          { "id": "dirt_separator", "name": "Discal DirtMag" },
+          { "id": "strainer", "name": "Y-strainer" }
+        ],
+        "separator": { "id": "separator", "name": "Caleffi SEP4" }
+      },
+      "reading": {
+        "btuPerM3": 36600,
+        "date": "2026-12-21",
+        "efficiency": 0.95,
+        "gainsBtuh": 4800,
+        "gasM3": 5,
+        "hours": 15.07,
+        "indoorF": 69,
+        "outdoorF": 38
+      },
+      "site": { "designOutdoorF": -10, "frontAzimuth": 91, "groundF": 51, "indoorF": 68 },
+      "stairwell": { "from": "laundry", "to": "stairs", "width": 3 }
+    },
+    "questions": [
+      {
+        "id": "attic",
+        "label": "Attic",
+        "options": [
+          { "changes": [], "id": "none", "label": "Bare" },
+          {
+            "changes": [
+              { "path": ["constructions", "attic_ceiling", "layers", 1, "r"], "value": 19 },
+              { "path": ["constructions", "attic_wall", "layers", 1, "r"], "value": 19 }
+            ],
+            "id": "r19",
+            "label": "R-19"
+          },
+          {
+            "changes": [
+              { "path": ["constructions", "attic_ceiling", "layers", 1, "r"], "value": 30 },
+              { "path": ["constructions", "attic_wall", "layers", 1, "r"], "value": 30 }
+            ],
+            "id": "r30",
+            "label": "R-30"
+          },
+          {
+            "changes": [
+              { "path": ["constructions", "attic_ceiling", "layers", 1, "r"], "value": 38 },
+              { "path": ["constructions", "attic_wall", "layers", 1, "r"], "value": 38 }
+            ],
+            "id": "r38",
+            "label": "R-38"
+          },
+          {
+            "changes": [
+              { "path": ["constructions", "attic_ceiling", "layers", 1, "r"], "value": 49 },
+              { "path": ["constructions", "attic_wall", "layers", 1, "r"], "value": 49 }
+            ],
+            "id": "r49",
+            "label": "R-49"
+          }
+        ]
+      },
+      {
+        "id": "basement_depth",
+        "label": "Basement depth",
+        "options": [
+          { "changes": [], "id": "shallow", "label": "3 ft" },
+          {
+            "changes": [
+              { "path": ["areas", 20, "airCfm"], "value": 76.718691 },
+              { "path": ["areas", 20, "ground", "depthFt"], "value": 4.75 },
+              { "path": ["areas", 20, "volumeFt3"], "value": 7671.8691 }
+            ],
+            "id": "full",
+            "label": "4¾ ft"
+          }
+        ]
+      },
+      {
+        "id": "basement_walls",
+        "label": "Basement walls",
+        "options": [
+          { "changes": [], "id": "none", "label": "Bare" },
+          {
+            "changes": [
+              {
+                "path": ["areas", 20, "ground", "wall", 1],
+                "value": { "name": "Closed-cell foam", "r": 13 }
+              },
+              {
+                "path": ["constructions", "foundation", "layers", 1],
+                "value": { "name": "Closed-cell foam", "r": 13 }
+              }
+            ],
+            "id": "foam_2in",
+            "label": "2 in foam"
+          },
+          {
+            "changes": [
+              {
+                "path": ["areas", 20, "ground", "wall", 1],
+                "value": { "name": "Closed-cell foam", "r": 13 }
+              },
+              {
+                "path": ["areas", 20, "ground", "wall", 2],
+                "value": { "cavityR": 15, "framing": 0.25, "name": "Rockwool", "studR": 4.375 }
+              },
+              {
+                "path": ["areas", 20, "ground", "wall", 3],
+                "value": { "name": "Drywall", "r": 0.45 }
+              },
+              {
+                "path": ["constructions", "foundation", "layers", 1],
+                "value": { "name": "Closed-cell foam", "r": 13 }
+              },
+              {
+                "path": ["constructions", "foundation", "layers", 2],
+                "value": { "cavityR": 15, "framing": 0.25, "name": "Rockwool", "studR": 4.375 }
+              },
+              {
+                "path": ["constructions", "foundation", "layers", 3],
+                "value": { "name": "Drywall", "r": 0.45 }
+              }
+            ],
+            "id": "foam_2in_and_batts",
+            "label": "2 in foam, batts"
+          }
+        ]
+      },
+      {
+        "id": "foundation",
+        "label": "Foundation",
+        "options": [
+          { "changes": [], "id": "block", "label": "Block" },
+          {
+            "changes": [
+              { "path": ["areas", 20, "ground", "wall", 0, "name"], "value": "Concrete" },
+              { "path": ["areas", 20, "ground", "wall", 0, "r"], "value": 0.64 },
+              { "path": ["constructions", "foundation", "layers", 0, "name"], "value": "Concrete" },
+              { "path": ["constructions", "foundation", "layers", 0, "r"], "value": 0.64 }
+            ],
+            "id": "concrete",
+            "label": "Concrete"
+          },
+          {
+            "changes": [
+              { "path": ["areas", 20, "ground", "wall", 0, "name"], "value": "Brick" },
+              { "path": ["areas", 20, "ground", "wall", 0, "r"], "value": 2.4 },
+              { "path": ["constructions", "foundation", "layers", 0, "name"], "value": "Brick" },
+              { "path": ["constructions", "foundation", "layers", 0, "r"], "value": 2.4 }
+            ],
+            "id": "brick",
+            "label": "Brick"
+          }
+        ]
+      },
+      {
+        "id": "windows",
+        "label": "Windows",
+        "options": [
+          { "changes": [], "id": "double_clear", "label": "Double" },
+          {
+            "changes": [{ "path": ["constructions", "window", "u"], "value": 0.89 }],
+            "id": "single",
+            "label": "Single"
+          },
+          {
+            "changes": [{ "path": ["constructions", "window", "u"], "value": 0.5 }],
+            "id": "single_with_storm",
+            "label": "Single and storm"
+          },
+          {
+            "changes": [{ "path": ["constructions", "window", "u"], "value": 0.3 }],
+            "id": "double_low_e",
+            "label": "Double, low-E"
+          }
+        ]
+      },
+      {
+        "id": "wood_walls",
+        "label": "Wood walls",
+        "options": [
+          { "changes": [], "id": "empty", "label": "Empty" },
+          {
+            "changes": [
+              { "path": ["constructions", "siding", "layers", 2, "cavityR"], "value": 6 }
+            ],
+            "id": "partial_fill",
+            "label": "Part filled"
+          },
+          {
+            "changes": [
+              { "path": ["constructions", "siding", "layers", 2, "cavityR"], "value": 11 }
+            ],
+            "id": "r11_batt",
+            "label": "R-11"
+          },
+          {
+            "changes": [
+              { "path": ["constructions", "siding", "layers", 2, "cavityR"], "value": 13 }
+            ],
+            "id": "dense_pack",
+            "label": "Dense pack"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "house": {
+      "airChanges": 0.35,
+      "areas": [
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "entry",
+          "kind": "interior",
+          "name": "Entry",
+          "outline": { "level": 1, "rects": [[14.75, 0.47, 18.7, 9.2]] },
+          "rooms": [{ "at": [16.7, 4.9], "id": "entry", "level": 1, "name": "Entry" }],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "new_porch_floor",
+              "ft2": 34.5,
+              "id": "floor",
+              "kind": "floor"
+            }
+          ],
+          "use": "passage",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 6.6,
+              "id": "front",
+              "line": 0,
+              "openings": [],
+              "side": "front",
+              "span": [14, 19]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 8.94,
+              "id": "left",
+              "line": 14.25,
+              "openings": [
+                {
+                  "at": 3.6,
+                  "construction": "door",
+                  "height": 6.67,
+                  "id": "door",
+                  "kind": "door",
+                  "name": "Porch door",
+                  "width": 3
+                }
+              ],
+              "side": "left",
+              "span": [0, 9]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "tv_room",
+          "kind": "interior",
+          "name": "TV room",
+          "outline": { "level": 1, "rects": [[18.7, 0.47, 27.5, 9.2]] },
+          "rooms": [{ "at": [23.1, 4.9], "id": "tv_room", "level": 1, "name": "TV room" }],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "new_porch_floor",
+              "ft2": 76.8,
+              "id": "floor",
+              "kind": "floor"
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 59.28,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "living",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 10.29,
+              "id": "front",
+              "line": 0,
+              "openings": [
+                {
+                  "at": 21.5,
+                  "construction": "window",
+                  "height": 4.6,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Porch front",
+                  "width": 9
+                }
+              ],
+              "side": "front",
+              "span": [19, 28]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 8.75,
+              "id": "right",
+              "line": 28,
+              "openings": [
+                {
+                  "at": 3.9,
+                  "construction": "window",
+                  "height": 4.8,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Porch side",
+                  "width": 5.8
+                }
+              ],
+              "side": "right",
+              "span": [0, 9]
+            }
+          ]
+        },
+        {
+          "drawing": {
+            "fixtures": [
+              [
+                [16.76, 21.68],
+                [16.76, 30.36],
+                [19.61, 30.36],
+                [19.61, 23.84],
+                [24.86, 23.84],
+                [26.07, 25.05],
+                [26.07, 34.24]
+              ],
+              [[26, 26.6], [28, 26.6]],
+              [[26, 29.2], [28, 29.2]]
+            ],
+            "walls": [[[0.74, 21.68], [5.11, 21.68]], [[18.73, 21.68], [28, 21.68]]]
+          },
+          "emitters": [
+            {
+              "at": [7.75, 10],
+              "id": "baseray",
+              "kind": "radiator",
+              "name": "Burnham Baseray 9A",
+              "rating": { "btuhPerFt": 480, "exponent": 1.24, "lengthFt": 10, "type": "per_foot" },
+              "size": { "depth": 0.21, "height": 0.82, "length": 10 },
+              "valve": "living_valve",
+              "wall": "front"
+            },
+            {
+              "at": [4.3, 34.1],
+              "id": "dining_radiator",
+              "kind": "radiator",
+              "name": "American Radiator Co.",
+              "rating": {
+                "count": 4,
+                "heightIn": 38,
+                "pattern": "column",
+                "sections": 8,
+                "type": "sections"
+              },
+              "size": { "depth": 0.96, "height": 3.17, "length": 1.67 },
+              "valve": "living_valve",
+              "wall": "back"
+            },
+            {
+              "at": [27.55, 10.5],
+              "id": "regent",
+              "kind": "radiator",
+              "name": "Hudson Reed Regent",
+              "rating": { "exponent": 1.35, "type": "watts", "wattsAtDt50": 1355 },
+              "size": { "depth": 0.33, "height": 4.92, "length": 1.54 },
+              "valve": "living_valve",
+              "wall": "right"
+            }
+          ],
+          "id": "living",
+          "kind": "interior",
+          "name": "Living, dining, kitchen",
+          "outline": { "level": 1, "rects": [[0.74, 9.2, 28, 34.6]] },
+          "rooms": [
+            { "at": [8.7, 28.2], "id": "dining", "level": 1, "name": "Dining room" },
+            { "at": [23, 28.2], "id": "kitchen", "level": 1, "name": "Kitchen" },
+            { "at": [12, 15.6], "id": "living", "level": 1, "name": "Living room" }
+          ],
+          "surfaces": [
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" },
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 112.7555,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "living_thermostat",
+            "name": "Living area thermostat",
+            "valves": [{ "circuit": "cast_iron", "id": "living_valve" }]
+          },
+          "use": "living",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 5,
+              "id": "front",
+              "line": 9,
+              "openings": [
+                {
+                  "at": 7.75,
+                  "construction": "window",
+                  "height": 4.8,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Living, front",
+                  "width": 9.5
+                }
+              ],
+              "side": "front",
+              "span": [0, 29]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 7.81,
+              "id": "left",
+              "line": 0,
+              "openings": [
+                {
+                  "at": 29.2,
+                  "construction": "window",
+                  "height": 4.9,
+                  "id": "dining",
+                  "kind": "window",
+                  "name": "Dining",
+                  "width": 6.4
+                },
+                {
+                  "at": 11.7,
+                  "construction": "window",
+                  "height": 2.3,
+                  "id": "front",
+                  "kind": "window",
+                  "name": "Living, left front",
+                  "width": 2.2
+                },
+                {
+                  "at": 20.6,
+                  "construction": "window",
+                  "height": 2.3,
+                  "id": "rear",
+                  "kind": "window",
+                  "name": "Living, left rear",
+                  "width": 2.2
+                }
+              ],
+              "side": "left",
+              "span": [8, 35]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 8.84,
+              "id": "right",
+              "line": 28.75,
+              "openings": [
+                {
+                  "at": 12.65,
+                  "construction": "window",
+                  "height": 4.6,
+                  "id": "front",
+                  "kind": "window",
+                  "name": "Living, right front",
+                  "width": 2.3
+                },
+                {
+                  "at": 23.15,
+                  "construction": "window",
+                  "height": 2.8,
+                  "id": "kitchen_front",
+                  "kind": "window",
+                  "name": "Kitchen front",
+                  "width": 2.3
+                },
+                {
+                  "at": 30.65,
+                  "construction": "window",
+                  "height": 2.8,
+                  "id": "kitchen_rear",
+                  "kind": "window",
+                  "name": "Kitchen rear",
+                  "width": 2.3
+                },
+                {
+                  "at": 17.15,
+                  "construction": "window",
+                  "height": 4.6,
+                  "id": "rear",
+                  "kind": "window",
+                  "name": "Living, right rear",
+                  "width": 2.3
+                }
+              ],
+              "side": "right",
+              "span": [9, 35]
+            }
+          ]
+        },
+        {
+          "drawing": {
+            "fixtures": [
+              [[2.53, 35.32], [2.53, 40.17], [0.74, 40.17]],
+              [[0.74, 46.67], [8.28, 46.67], [8.28, 49.77]],
+              [[6.65, 43.65], [6.65, 46.67]],
+              [[5.77, 43.65], [5.77, 46.67]],
+              [[4.89, 43.65], [4.89, 46.67]],
+              [[4.01, 43.65], [4.01, 46.67]],
+              [[3.13, 43.65], [3.13, 46.67]],
+              [[2.25, 43.65], [2.25, 46.67]],
+              [[1.37, 43.65], [1.37, 46.67]],
+              [[7.4, 46.67], [7.4, 49.77]],
+              [[6.52, 46.67], [6.52, 49.77]],
+              [[5.64, 46.67], [5.64, 49.77]],
+              [[4.76, 46.67], [4.76, 49.77]],
+              [[3.88, 46.67], [3.88, 49.77]],
+              [[3, 46.67], [3, 49.77]],
+              [[2.12, 46.67], [2.12, 49.77]],
+              [[1.24, 46.67], [1.24, 49.77]]
+            ],
+            "walls": [[[0.74, 43.32], [8.11, 43.32]]]
+          },
+          "emitters": [
+            {
+              "build": "warmboard",
+              "id": "laundry_floor",
+              "kind": "floor",
+              "name": "Warmboard",
+              "open": [
+                [3.02, 35.41, 11.64, 40.13],
+                [7.77, 34.8, 11.64, 35.41],
+                [7.34, 40.13, 11.64, 43.3],
+                [11.64, 40.89, 12.59, 43.3],
+                [8.28, 43.3, 12.59, 43.65],
+                [6.65, 43.65, 12.59, 46.67],
+                [8.28, 46.67, 12.59, 49.77]
+              ],
+              "panels": [
+                [0.74, 34.6, 11.65, 43.35],
+                [11.65, 40.7, 12.6, 43.35],
+                [0.74, 43.35, 12.6, 43.65],
+                [6.65, 43.65, 12.6, 46.67],
+                [8.28, 46.67, 12.6, 49.77]
+              ],
+              "tubesAlong": "depth",
+              "valve": "laundry_valve"
+            }
+          ],
+          "id": "laundry",
+          "kind": "interior",
+          "name": "Laundry",
+          "outline": {
+            "level": 1,
+            "rects": [
+              [0.74, 34.6, 11.65, 43.35],
+              [11.65, 40.7, 12.6, 43.35],
+              [0.74, 43.35, 12.6, 49.77]
+            ]
+          },
+          "rooms": [
+            { "at": [10, 46.6], "id": "back_entry", "level": 1, "name": "Back entry" },
+            { "at": [7, 38], "id": "laundry", "level": 1, "name": "Laundry" }
+          ],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "batt_ceiling",
+              "ft2": 35.1,
+              "id": "attic",
+              "kind": "ceiling"
+            },
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" },
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 4.0755,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "laundry_thermostat",
+            "name": "Laundry thermostat",
+            "valves": [{ "circuit": "underfloor", "id": "laundry_valve" }]
+          },
+          "use": "living",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 9.26,
+              "id": "back",
+              "line": 50.5,
+              "openings": [
+                {
+                  "at": 9.5,
+                  "construction": "door",
+                  "height": 6.67,
+                  "id": "door",
+                  "kind": "door",
+                  "name": "Rear door",
+                  "width": 2.57
+                },
+                {
+                  "at": 3.7,
+                  "construction": "window",
+                  "height": 4.4,
+                  "id": "stair",
+                  "kind": "window",
+                  "name": "Back stair",
+                  "width": 2.46
+                }
+              ],
+              "side": "back",
+              "span": [0, 13]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 8.91,
+              "id": "left",
+              "line": 0,
+              "openings": [
+                {
+                  "at": 45.45,
+                  "construction": "door",
+                  "height": 6.67,
+                  "id": "door",
+                  "kind": "door",
+                  "name": "Side door",
+                  "width": 2.3
+                },
+                {
+                  "at": 38.4,
+                  "construction": "window",
+                  "height": 3.4,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Laundry",
+                  "width": 2.4
+                }
+              ],
+              "side": "left",
+              "span": [35, 51]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "first_hall",
+          "kind": "interior",
+          "name": "First-floor hall",
+          "outline": {
+            "level": 1,
+            "rects": [[11.65, 34.6, 18.5, 40.45], [11.65, 40.45, 12.6, 40.7]]
+          },
+          "rooms": [{ "at": [15, 37.6], "id": "hall", "level": 1, "name": "Hall" }],
+          "surfaces": [
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" }
+          ],
+          "use": "passage",
+          "walls": []
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "coat_closet",
+          "kind": "interior",
+          "name": "Closet 1",
+          "outline": { "level": 1, "rects": [[18.5, 34.6, 21.85, 37.5]] },
+          "rooms": [{ "at": [20.2, 36], "id": "closet", "level": 1, "name": "Closet" }],
+          "surfaces": [
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" }
+          ],
+          "use": "storage",
+          "walls": []
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "fridge",
+          "kind": "interior",
+          "name": "Fridge",
+          "outline": { "level": 1, "rects": [[21.85, 34.6, 25.5, 37.5]] },
+          "rooms": [{ "at": [23.7, 36], "id": "fridge", "level": 1, "name": "Fridge" }],
+          "surfaces": [
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" }
+          ],
+          "use": "storage",
+          "walls": []
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "rear_closet",
+          "kind": "interior",
+          "name": "Rear closet",
+          "outline": { "level": 1, "rects": [[25.5, 34.6, 28, 37.5]] },
+          "rooms": [{ "at": [26.75, 36], "id": "closet", "level": 1, "name": "Closet" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 0.6,
+              "id": "attic",
+              "kind": "ceiling"
+            },
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" },
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 3.8285,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "storage",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 8.66,
+              "id": "right",
+              "line": 28.75,
+              "openings": [],
+              "side": "right",
+              "span": [35, 37]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [
+            {
+              "at": [27.4, 43],
+              "id": "rear_room_radiator",
+              "kind": "radiator",
+              "name": "Radiator",
+              "rating": null,
+              "size": { "depth": 0.6, "height": 2.17, "length": 2.7 },
+              "valve": "rear_room_valve",
+              "wall": "right"
+            }
+          ],
+          "id": "rear_room",
+          "kind": "interior",
+          "name": "Rear room",
+          "outline": { "level": 1, "rects": [[18.5, 37.5, 28, 49.77]] },
+          "rooms": [{ "at": [23.25, 43.2], "id": "rear_room", "level": 1, "name": "Rear room" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 26.4,
+              "id": "attic",
+              "kind": "ceiling"
+            },
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "rear_room_thermostat",
+            "name": "Rear room thermostat",
+            "valves": [{ "circuit": "cast_iron", "id": "rear_room_valve" }]
+          },
+          "use": "sleeping",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 8.93,
+              "id": "back",
+              "line": 50.5,
+              "openings": [
+                {
+                  "at": 20.23,
+                  "construction": "window",
+                  "height": 4.5,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Rear room, back",
+                  "width": 2.46
+                }
+              ],
+              "side": "back",
+              "span": [19, 29]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 8.3,
+              "id": "right",
+              "line": 28.75,
+              "openings": [
+                {
+                  "at": 38.65,
+                  "construction": "window",
+                  "height": 4.7,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Rear room, right",
+                  "width": 2.3
+                }
+              ],
+              "side": "right",
+              "span": [37, 51]
+            }
+          ]
+        },
+        {
+          "drawing": {
+            "fixtures": [
+              [[12.96, 47.64], [17.68, 47.64], [17.68, 49.64], [12.96, 49.64], [12.96, 47.64]],
+              [[14.36, 41.15], [14.36, 43.96]],
+              [[12.96, 44.9], [14.8, 44.9], [14.8, 46.15], [12.96, 46.15]]
+            ],
+            "walls": []
+          },
+          "emitters": [
+            {
+              "build": "mortar_bed",
+              "id": "first_bath_floor",
+              "kind": "floor",
+              "name": "Mortar bed",
+              "panels": [[12.6, 40.45, 18.5, 47.64]],
+              "tubesAlong": "width",
+              "valve": "first_bath_valve"
+            }
+          ],
+          "id": "first_bath",
+          "kind": "interior",
+          "name": "First-floor bath",
+          "outline": { "level": 1, "rects": [[12.6, 40.45, 18.5, 49.77]] },
+          "rooms": [{ "at": [15.55, 45.1], "id": "bath", "level": 1, "name": "Bath" }],
+          "surfaces": [
+            { "beyond": "basement", "construction": "first_floor", "id": "floor", "kind": "floor" }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "first_bath_thermostat",
+            "name": "First-floor bath thermostat",
+            "valves": [{ "circuit": "underfloor", "id": "first_bath_valve" }]
+          },
+          "use": "living",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 9.23,
+              "id": "back",
+              "line": 50.5,
+              "openings": [
+                {
+                  "at": 15.45,
+                  "construction": "window",
+                  "height": 1.5,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "First-floor bath",
+                  "width": 2.57
+                }
+              ],
+              "side": "back",
+              "span": [13, 19]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [
+            {
+              "build": "warmboard",
+              "id": "primary_bedroom_floor",
+              "kind": "floor",
+              "name": "Warmboard",
+              "panels": [[7.1, 0.47, 22, 11.8], [7.1, 11.8, 18.5, 15.6], [14.6, 15.6, 18.5, 23.3]],
+              "tubesAlong": "depth",
+              "valve": null
+            }
+          ],
+          "id": "primary_bedroom",
+          "kind": "interior",
+          "name": "Primary bedroom",
+          "outline": {
+            "level": 2,
+            "rects": [[7.1, 0.47, 22, 11.8], [7.1, 11.8, 18.5, 15.6], [14.6, 15.6, 18.5, 23.3]]
+          },
+          "rooms": [
+            { "at": [14.4, 6.4], "id": "primary_bedroom", "level": 2, "name": "Primary bedroom" }
+          ],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 299.117,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "sleeping",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 6.25,
+              "id": "front",
+              "line": 0,
+              "openings": [
+                {
+                  "at": 14.38,
+                  "construction": "window",
+                  "height": 4,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Primary bedroom",
+                  "width": 8
+                }
+              ],
+              "side": "front",
+              "span": [6, 23]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 0.92,
+              "id": "front_above",
+              "line": 12,
+              "openings": [],
+              "side": "front",
+              "span": [7, 19]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [
+            {
+              "build": "warmboard",
+              "id": "primary_bath_floor",
+              "kind": "floor",
+              "name": "Warmboard",
+              "panels": [[18.5, 11.8, 26.8, 23.3]],
+              "tubesAlong": "depth",
+              "valve": null
+            }
+          ],
+          "id": "primary_bath",
+          "kind": "interior",
+          "name": "Primary bath",
+          "outline": { "level": 2, "rects": [[18.5, 11.8, 26.8, 23.3]] },
+          "rooms": [{ "at": [22.6, 17.5], "id": "bath", "level": 2, "name": "Bath" }],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 117.9425,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "living",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 3.14,
+              "id": "front",
+              "line": 12,
+              "openings": [],
+              "side": "front",
+              "span": [19, 28]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 5.09,
+              "id": "right",
+              "line": 27.25,
+              "openings": [
+                {
+                  "at": 17.6,
+                  "construction": "window",
+                  "height": 3.5,
+                  "id": "front",
+                  "kind": "window",
+                  "name": "Primary bath, front",
+                  "width": 2.2
+                },
+                {
+                  "at": 21.4,
+                  "construction": "window",
+                  "height": 2.2,
+                  "id": "rear",
+                  "kind": "window",
+                  "name": "Primary bath, rear",
+                  "width": 2.2
+                }
+              ],
+              "side": "right",
+              "span": [11, 23]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "storage",
+          "kind": "interior",
+          "name": "Storage",
+          "outline": { "level": 2, "rects": [[2, 12.4, 7.1, 15.6]] },
+          "rooms": [{ "at": [4.5, 14], "id": "storage", "level": 2, "name": "Storage" }],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 20.1305,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "storage",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 3.81,
+              "id": "front",
+              "line": 12,
+              "openings": [],
+              "side": "front",
+              "span": [1, 7]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 4.44,
+              "id": "left",
+              "line": 1.5,
+              "openings": [],
+              "side": "left",
+              "span": [11, 16]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [
+            {
+              "build": "warmboard",
+              "id": "walk_in_closet_floor",
+              "kind": "floor",
+              "name": "Warmboard",
+              "panels": [[2, 15.6, 14.6, 23.3]],
+              "tubesAlong": "depth",
+              "valve": null
+            }
+          ],
+          "id": "walk_in_closet",
+          "kind": "interior",
+          "name": "Walk-in closet",
+          "outline": { "level": 2, "rects": [[2, 15.6, 14.6, 23.3]] },
+          "rooms": [{ "at": [8.3, 19.4], "id": "closet", "level": 2, "name": "Closet" }],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 119.795,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "storage",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 5.31,
+              "id": "left",
+              "line": 1.5,
+              "openings": [],
+              "side": "left",
+              "span": [16, 23]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [
+            {
+              "at": [2.6, 30.5],
+              "id": "left_bedroom_radiator",
+              "kind": "radiator",
+              "name": "Radiator",
+              "rating": null,
+              "size": { "depth": 0.6, "height": 2.17, "length": 1.9 },
+              "valve": "left_bedroom_valve",
+              "wall": "left"
+            }
+          ],
+          "id": "left_bedroom",
+          "kind": "interior",
+          "name": "Left bedroom",
+          "outline": { "level": 2, "rects": [[2, 23.3, 14.6, 37.2]] },
+          "rooms": [
+            { "at": [8.3, 30.8], "id": "left_bedroom", "level": 2, "name": "Left bedroom" }
+          ],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 216.2485,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "left_bedroom_thermostat",
+            "name": "Left bedroom thermostat",
+            "valves": [{ "circuit": "cast_iron", "id": "left_bedroom_valve" }]
+          },
+          "use": "sleeping",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 2.65,
+              "id": "back",
+              "line": 37.75,
+              "openings": [],
+              "side": "back",
+              "span": [1, 13]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 5.27,
+              "id": "left",
+              "line": 1.5,
+              "openings": [
+                {
+                  "at": 30.5,
+                  "construction": "window",
+                  "height": 3.5,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Left dormer",
+                  "width": 8
+                }
+              ],
+              "side": "left",
+              "span": [23, 37]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "second_hall",
+          "kind": "interior",
+          "name": "Second-floor hall",
+          "outline": {
+            "level": 2,
+            "rects": [
+              [14.6, 23.3, 18.5, 37.2],
+              [11.8, 37.2, 17.8, 44],
+              [10.5, 41.2, 11.8, 43.3],
+              [9.5, 43.3, 11.8, 44],
+              [9.5, 44, 12.4, 49.77]
+            ]
+          },
+          "rooms": [{ "at": [14.8, 40.6], "id": "hall", "level": 2, "name": "Hall" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 61.9,
+              "id": "attic",
+              "kind": "ceiling"
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 66.937,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "passage",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 6.73,
+              "id": "back",
+              "line": 50.5,
+              "openings": [
+                {
+                  "at": 10.78,
+                  "construction": "window",
+                  "height": 4.3,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Second-floor hall",
+                  "width": 2.46
+                }
+              ],
+              "side": "back",
+              "span": [9, 12]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [
+            {
+              "at": [26.2, 30],
+              "id": "right_bedroom_radiator",
+              "kind": "radiator",
+              "name": "Radiator",
+              "rating": null,
+              "size": { "depth": 0.6, "height": 2.17, "length": 1.5 },
+              "valve": "right_bedroom_valve",
+              "wall": "right"
+            }
+          ],
+          "id": "right_bedroom",
+          "kind": "interior",
+          "name": "Right bedroom",
+          "outline": { "level": 2, "rects": [[18.5, 23.3, 26.8, 37.2]] },
+          "rooms": [
+            { "at": [22.4, 30.8], "id": "right_bedroom", "level": 2, "name": "Right bedroom" }
+          ],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foam_roof",
+              "ft2": 142.519,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "thermostat": {
+            "at": null,
+            "id": "right_bedroom_thermostat",
+            "name": "Right bedroom thermostat",
+            "valves": [{ "circuit": "cast_iron", "id": "right_bedroom_valve" }]
+          },
+          "use": "sleeping",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 0.57,
+              "id": "back",
+              "line": 37.75,
+              "openings": [],
+              "side": "back",
+              "span": [18, 28]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 5.05,
+              "id": "right",
+              "line": 27.25,
+              "openings": [
+                {
+                  "at": 30,
+                  "construction": "window",
+                  "height": 3.5,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Right dormer",
+                  "width": 8
+                }
+              ],
+              "side": "right",
+              "span": [23, 38]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "left_closet",
+          "kind": "interior",
+          "name": "Left bedroom closet",
+          "outline": { "level": 2, "rects": [[6.2, 37.2, 11.8, 41.2], [6.2, 41.2, 10.5, 43.3]] },
+          "rooms": [{ "at": [8.8, 39.8], "id": "closet", "level": 2, "name": "Closet" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 31.4,
+              "id": "attic",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "storage",
+          "walls": [
+            {
+              "beyond": "attic",
+              "construction": "attic_wall",
+              "height": 7.5,
+              "id": "left_to_attic",
+              "line": 6.2,
+              "openings": [],
+              "side": "left",
+              "span": [40, 43.3]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "right_closet",
+          "kind": "interior",
+          "name": "Right bedroom closet",
+          "outline": { "level": 2, "rects": [[17.8, 37.2, 25.85, 39.9]] },
+          "rooms": [{ "at": [21.8, 38.5], "id": "closet", "level": 2, "name": "Closet" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 21.7,
+              "id": "attic",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "storage",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 4.07,
+              "id": "right",
+              "line": 26.25,
+              "openings": [],
+              "side": "right",
+              "span": [37, 40]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "linen",
+          "kind": "interior",
+          "name": "Linen",
+          "outline": { "level": 2, "rects": [[17.8, 39.9, 20.2, 44]] },
+          "rooms": [{ "at": [19, 42], "id": "linen", "level": 2, "name": "Linen" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 9.8,
+              "id": "attic",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "storage",
+          "walls": []
+        },
+        {
+          "drawing": { "fixtures": [[[3.55, 43.3], [3.55, 46.65], [9.5, 46.65]]], "walls": [] },
+          "emitters": [],
+          "id": "stairs",
+          "kind": "interior",
+          "name": "Stairs",
+          "outline": { "level": 2, "rects": [[0.74, 43.3, 9.5, 49.77]] },
+          "rooms": [{ "at": [5.1, 46.5], "id": "stairs", "level": 2, "name": "Stairs" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 56.7,
+              "id": "attic",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "passage",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 2.35,
+              "id": "back",
+              "line": 50.5,
+              "openings": [],
+              "side": "back",
+              "span": [0, 9]
+            },
+            {
+              "beyond": "attic",
+              "construction": "attic_wall",
+              "height": 7.5,
+              "id": "back_to_attic",
+              "line": 49.77,
+              "openings": [],
+              "side": "back",
+              "span": [0.74, 3.66]
+            },
+            {
+              "beyond": "attic",
+              "construction": "attic_wall",
+              "height": 7.5,
+              "id": "front_to_attic",
+              "line": 43.3,
+              "openings": [],
+              "side": "front",
+              "span": [0.74, 6.6]
+            },
+            {
+              "beyond": "attic",
+              "construction": "attic_wall",
+              "height": 7.5,
+              "id": "left_to_attic",
+              "line": 0.74,
+              "openings": [],
+              "side": "left",
+              "span": [43.3, 49.77]
+            }
+          ]
+        },
+        {
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [
+            {
+              "build": "warmboard",
+              "id": "second_bath_floor",
+              "kind": "floor",
+              "name": "Warmboard",
+              "panels": [[12.4, 44, 20.2, 49.77], [20.2, 39.9, 25.85, 49.77]],
+              "tubesAlong": "depth",
+              "valve": null
+            }
+          ],
+          "id": "second_bath",
+          "kind": "interior",
+          "name": "Second-floor bath",
+          "outline": { "level": 2, "rects": [[12.4, 44, 20.2, 49.77], [20.2, 39.9, 25.85, 49.77]] },
+          "rooms": [{ "at": [23, 44.8], "id": "bath", "level": 2, "name": "Bath" }],
+          "surfaces": [
+            {
+              "beyond": "attic",
+              "construction": "attic_ceiling",
+              "ft2": 100.8,
+              "id": "attic",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "living",
+          "walls": [
+            {
+              "beyond": "outdoors",
+              "construction": "brick",
+              "height": 5.48,
+              "id": "back",
+              "line": 50.5,
+              "openings": [
+                {
+                  "at": 15.71,
+                  "construction": "window",
+                  "height": 3.6,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Second-floor bath",
+                  "width": 2.46
+                }
+              ],
+              "side": "back",
+              "span": [12, 27]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 2.12,
+              "id": "back_above",
+              "line": 50.5,
+              "openings": [],
+              "side": "back",
+              "span": [16, 27]
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "new_siding",
+              "height": 4.45,
+              "id": "right",
+              "line": 26.25,
+              "openings": [
+                {
+                  "at": 46.25,
+                  "construction": "window",
+                  "height": 2.2,
+                  "id": "window",
+                  "kind": "window",
+                  "name": "Second-floor bath, right",
+                  "width": 2.5
+                }
+              ],
+              "side": "right",
+              "span": [40, 51]
+            }
+          ]
+        },
+        {
+          "airCfm": 34.27,
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "id": "attic",
+          "kind": "buffer",
+          "name": "Attic",
+          "outline": null,
+          "rooms": [{ "at": [4.4, 40.2], "id": "attic", "level": 2, "name": "Attic" }],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "bare_roof",
+              "ft2": 430,
+              "id": "roof",
+              "kind": "ceiling"
+            }
+          ],
+          "use": "living",
+          "volumeFt3": 1370.8,
+          "walls": []
+        },
+        {
+          "airCfm": 33.5644273125,
+          "drawing": { "fixtures": [], "walls": [] },
+          "emitters": [],
+          "ground": {
+            "depthFt": 3,
+            "floor": [{ "name": "Concrete", "r": 0.32 }],
+            "floorFt2": 1198.0125,
+            "perimeterFt": 140.84,
+            "wall": [{ "name": "Hollow concrete block, 8 in", "r": 1.11 }],
+            "wallThicknessFt": 0.74
+          },
+          "id": "basement",
+          "kind": "buffer",
+          "name": "Basement",
+          "outline": null,
+          "rooms": [],
+          "surfaces": [
+            {
+              "beyond": "outdoors",
+              "construction": "foundation",
+              "ft2": 384.2,
+              "id": "wall",
+              "kind": "wall"
+            },
+            {
+              "beyond": "outdoors",
+              "construction": "window",
+              "ft2": 31.4,
+              "id": "windows",
+              "kind": "window"
+            }
+          ],
+          "use": "living",
+          "volumeFt3": 5753.901825,
+          "walls": []
+        }
+      ],
+      "built": false,
+      "constructions": {
+        "attic_ceiling": {
+          "filmsR": 1.22,
+          "layers": [{ "name": "Drywall", "r": 0.45 }, { "name": "Insulation", "r": 30 }],
+          "measuredShare": 1,
+          "name": "Ceiling under the attic"
+        },
+        "attic_wall": {
+          "filmsR": 1.36,
+          "layers": [{ "name": "Drywall", "r": 0.45 }, { "name": "Insulation", "r": 30 }],
+          "measuredShare": 1,
+          "name": "Wall to the attic"
+        },
+        "bare_roof": {
+          "filmsR": 0.78,
+          "layers": [{ "name": "Boards", "r": 0.9375 }, { "name": "Shingles", "r": 0.44 }],
+          "measuredShare": 1,
+          "name": "Roof over the attic"
+        },
+        "batt_ceiling": {
+          "filmsR": 1.22,
+          "layers": [
+            { "name": "Drywall", "r": 0.45 },
+            { "cavityR": 38.4, "framing": 0.1, "name": "Fiberglass", "studR": 15 }
+          ],
+          "measuredShare": 1,
+          "name": "Ceiling under the attic, batts"
+        },
+        "brick": {
+          "filmsR": 0.85,
+          "layers": [
+            { "name": "Brick", "r": 1.525 },
+            { "name": "Air space", "r": 0.9 },
+            { "name": "Drywall", "r": 0.45 }
+          ],
+          "measuredShare": 0.83,
+          "name": "Brick wall"
+        },
+        "door": { "name": "Door", "u": 0.4 },
+        "first_floor": { "name": "Floor over the basement", "u": 0.25 },
+        "foam_roof": {
+          "filmsR": 0.78,
+          "layers": [
+            { "name": "Boards", "r": 0.9375 },
+            { "name": "Shingles", "r": 0.44 },
+            { "cavityR": 32.5, "framing": 0.1, "name": "Closed-cell foam", "studR": 6.25 },
+            { "name": "Drywall", "r": 0.45 }
+          ],
+          "measuredShare": 1,
+          "name": "Foam-insulated roof"
+        },
+        "foundation": {
+          "filmsR": 0.85,
+          "layers": [{ "name": "Hollow concrete block, 8 in", "r": 1.11 }],
+          "measuredShare": 1,
+          "name": "Foundation above grade"
+        },
+        "new_porch_floor": { "name": "Insulated porch floor", "u": 0.05 },
+        "new_siding": {
+          "filmsR": 0.85,
+          "layers": [
+            { "name": "Siding", "r": 0.8025 },
+            { "name": "ZIP R-6 panel", "r": 6 },
+            { "cavityR": 15, "framing": 0.25, "name": "Rockwool", "studR": 4.375 },
+            { "name": "Drywall", "r": 0.45 }
+          ],
+          "measuredShare": 1,
+          "name": "New wood wall"
+        },
+        "porch_deck": { "name": "Porch roof and floor", "u": 0.3 },
+        "siding": {
+          "filmsR": 0.85,
+          "layers": [
+            { "name": "Siding", "r": 0.8025 },
+            { "name": "Boards", "r": 0.625 },
+            { "cavityR": 1, "framing": 0.25, "name": "Cavity", "studR": 4.375 },
+            { "name": "Drywall", "r": 0.45 }
+          ],
+          "measuredShare": 1,
+          "name": "Wood wall"
+        },
+        "window": { "name": "Window", "u": 0.49 }
+      },
+      "doors": [
+        {
+          "between": ["entry", "living"],
+          "id": "entry_living",
+          "level": 1,
+          "line": [[15.6, 9.2], [18.6, 9.2]],
+          "usually": "open"
+        },
+        {
+          "between": ["entry", "tv_room"],
+          "id": "entry_tv_room",
+          "level": 1,
+          "line": [[18.7, 0.47], [18.7, 8.65]],
+          "usually": "open"
+        },
+        {
+          "between": ["first_hall", "first_bath"],
+          "id": "first_bath",
+          "level": 1,
+          "line": [[15.4, 40.45], [18.44, 40.45]],
+          "usually": "open"
+        },
+        {
+          "between": ["left_bedroom", "second_hall"],
+          "id": "left_bedroom",
+          "level": 2,
+          "line": [[14.6, 32.32], [14.6, 35]],
+          "usually": "closed"
+        },
+        {
+          "between": ["left_bedroom", "left_closet"],
+          "id": "left_closet",
+          "level": 2,
+          "line": [[9.4, 37.2], [11.8, 37.2]],
+          "usually": "closed"
+        },
+        {
+          "between": ["second_hall", "linen"],
+          "id": "linen",
+          "level": 2,
+          "line": [[17.8, 40.07], [17.8, 43.81]],
+          "usually": "closed"
+        },
+        {
+          "between": ["living", "coat_closet"],
+          "id": "living_coat_closet",
+          "level": 1,
+          "line": [[18.5, 34.6], [21.85, 34.6]],
+          "usually": "closed"
+        },
+        {
+          "between": ["living", "fridge"],
+          "id": "living_fridge",
+          "level": 1,
+          "line": [[22.07, 34.6], [25.21, 34.6]],
+          "usually": "open"
+        },
+        {
+          "between": ["living", "first_hall"],
+          "id": "living_hall",
+          "level": 1,
+          "line": [[11.65, 34.6], [14.84, 34.6]],
+          "usually": "open"
+        },
+        {
+          "between": ["living", "laundry"],
+          "id": "living_laundry",
+          "level": 1,
+          "line": [[7.5, 34.6], [11.5, 34.6]],
+          "usually": "open"
+        },
+        {
+          "between": ["primary_bedroom", "primary_bath"],
+          "id": "primary_bath",
+          "level": 2,
+          "line": [[18.5, 16.4], [18.5, 19.36]],
+          "usually": "closed"
+        },
+        {
+          "between": ["primary_bedroom", "second_hall"],
+          "id": "primary_bedroom",
+          "level": 2,
+          "line": [[14.75, 23.3], [18.24, 23.3]],
+          "usually": "closed"
+        },
+        {
+          "between": ["rear_closet", "rear_room"],
+          "id": "rear_closet",
+          "level": 1,
+          "line": [[25.5, 37.5], [28, 37.5]],
+          "usually": "closed"
+        },
+        {
+          "between": ["first_hall", "rear_room"],
+          "id": "rear_room",
+          "level": 1,
+          "line": [[18.5, 37.71], [18.5, 40.7]],
+          "usually": "closed"
+        },
+        {
+          "between": ["second_hall", "right_bedroom"],
+          "id": "right_bedroom",
+          "level": 2,
+          "line": [[18.5, 32.4], [18.5, 34.92]],
+          "usually": "closed"
+        },
+        {
+          "between": ["right_bedroom", "right_closet"],
+          "id": "right_closet",
+          "level": 2,
+          "line": [[19.6, 37.2], [22.2, 37.2]],
+          "usually": "closed"
+        },
+        {
+          "between": ["second_hall", "right_closet"],
+          "id": "right_closet_hall",
+          "level": 2,
+          "line": [[17.8, 37.64], [17.8, 39.48]],
+          "usually": "closed"
+        },
+        {
+          "between": ["second_hall", "second_bath"],
+          "id": "second_bath",
+          "level": 2,
+          "line": [[15.99, 44], [17.57, 44]],
+          "usually": "open"
+        },
+        {
+          "between": ["stairs", "second_hall"],
+          "id": "stairs",
+          "level": 2,
+          "line": [[9.5, 43.3], [9.5, 49.77]],
+          "usually": "open"
+        },
+        {
+          "between": ["walk_in_closet", "primary_bedroom"],
+          "id": "walk_in_closet",
+          "level": 2,
+          "line": [[14.6, 17.4], [14.6, 20.88]],
+          "usually": "closed"
+        }
+      ],
+      "floors": [
+        {
+          "ceilingFt": 8.5,
+          "id": "first",
+          "inside": [[0.74, 9.2, 28, 49.77], [14.75, 0.47, 27.5, 9.2]],
+          "level": 1,
+          "name": "First floor"
+        },
+        {
+          "ceilingFt": 7.5,
+          "id": "second",
+          "inside": [
+            [7.1, 11.8, 26.8, 15.6],
+            [2, 15.6, 26.8, 37.2],
+            [7.1, 0.47, 22, 11.8],
+            [6.2, 37.2, 25.85, 43.3],
+            [0.74, 43.3, 25.85, 49.77],
+            [2, 12.4, 7.1, 15.6]
+          ],
+          "level": 2,
+          "name": "Second floor"
+        }
+      ],
+      "gains": { "btuh": 3000, "shares": { "living": 0.6 } },
+      "id": "planned",
+      "name": "Planned",
+      "plant": {
+        "boiler": { "id": "boiler", "model": "B1HE-120", "name": "Vitodens 100-W" },
+        "circuits": [
+          {
+            "dropF": 20,
+            "id": "cast_iron",
+            "meter": { "id": "cast_iron_meter", "model": "TM1", "name": "Cast iron meter" },
+            "name": "Cast iron",
+            "pump": { "id": "cast_iron_pump", "name": "Grundfos ALPHA 15" },
+            "supplyF": 160
+          },
+          {
+            "dropF": 10,
+            "id": "underfloor",
+            "meter": { "id": "underfloor_meter", "model": "TM1", "name": "Underfloor meter" },
+            "mixing": { "id": "mixing_block", "name": "Taco RMB-1" },
+            "name": "Underfloor",
+            "pump": { "id": "underfloor_pump", "name": "Taco RMB-1 pump" },
+            "supplyF": 120
+          }
+        ],
+        "filters": [
+          { "id": "dirt_separator", "name": "Discal DirtMag" },
+          { "id": "strainer", "name": "Y-strainer" }
+        ],
+        "separator": { "id": "separator", "name": "Caleffi SEP4" }
+      },
+      "reading": null,
+      "site": { "designOutdoorF": -10, "frontAzimuth": 91, "groundF": 51, "indoorF": 68 },
+      "stairwell": { "from": "laundry", "to": "stairs", "width": 3 }
+    },
+    "questions": [
+      {
+        "id": "basement_depth",
+        "label": "Basement depth",
+        "options": [
+          { "changes": [], "id": "shallow", "label": "3 ft" },
+          {
+            "changes": [
+              { "path": ["areas", 23, "airCfm"], "value": 44.75256975 },
+              { "path": ["areas", 23, "ground", "depthFt"], "value": 4.75 },
+              { "path": ["areas", 23, "volumeFt3"], "value": 7671.8691 }
+            ],
+            "id": "full",
+            "label": "4¾ ft"
+          }
+        ]
+      },
+      {
+        "id": "basement_walls",
+        "label": "Basement walls",
+        "options": [
+          { "changes": [], "id": "none", "label": "Bare" },
+          {
+            "changes": [
+              {
+                "path": ["areas", 23, "ground", "wall", 1],
+                "value": { "name": "Closed-cell foam", "r": 13 }
+              },
+              {
+                "path": ["constructions", "foundation", "layers", 1],
+                "value": { "name": "Closed-cell foam", "r": 13 }
+              }
+            ],
+            "id": "foam_2in",
+            "label": "2 in foam"
+          },
+          {
+            "changes": [
+              {
+                "path": ["areas", 23, "ground", "wall", 1],
+                "value": { "name": "Closed-cell foam", "r": 13 }
+              },
+              {
+                "path": ["areas", 23, "ground", "wall", 2],
+                "value": { "cavityR": 15, "framing": 0.25, "name": "Rockwool", "studR": 4.375 }
+              },
+              {
+                "path": ["areas", 23, "ground", "wall", 3],
+                "value": { "name": "Drywall", "r": 0.45 }
+              },
+              {
+                "path": ["constructions", "foundation", "layers", 1],
+                "value": { "name": "Closed-cell foam", "r": 13 }
+              },
+              {
+                "path": ["constructions", "foundation", "layers", 2],
+                "value": { "cavityR": 15, "framing": 0.25, "name": "Rockwool", "studR": 4.375 }
+              },
+              {
+                "path": ["constructions", "foundation", "layers", 3],
+                "value": { "name": "Drywall", "r": 0.45 }
+              }
+            ],
+            "id": "foam_2in_and_batts",
+            "label": "2 in foam, batts"
+          }
+        ]
+      },
+      {
+        "id": "foundation",
+        "label": "Foundation",
+        "options": [
+          { "changes": [], "id": "block", "label": "Block" },
+          {
+            "changes": [
+              { "path": ["areas", 23, "ground", "wall", 0, "name"], "value": "Concrete" },
+              { "path": ["areas", 23, "ground", "wall", 0, "r"], "value": 0.64 },
+              { "path": ["constructions", "foundation", "layers", 0, "name"], "value": "Concrete" },
+              { "path": ["constructions", "foundation", "layers", 0, "r"], "value": 0.64 }
+            ],
+            "id": "concrete",
+            "label": "Concrete"
+          },
+          {
+            "changes": [
+              { "path": ["areas", 23, "ground", "wall", 0, "name"], "value": "Brick" },
+              { "path": ["areas", 23, "ground", "wall", 0, "r"], "value": 2.4 },
+              { "path": ["constructions", "foundation", "layers", 0, "name"], "value": "Brick" },
+              { "path": ["constructions", "foundation", "layers", 0, "r"], "value": 2.4 }
+            ],
+            "id": "brick",
+            "label": "Brick"
+          }
+        ]
+      },
+      {
+        "id": "windows",
+        "label": "Windows",
+        "options": [
+          { "changes": [], "id": "double_clear", "label": "Double" },
+          {
+            "changes": [{ "path": ["constructions", "window", "u"], "value": 0.89 }],
+            "id": "single",
+            "label": "Single"
+          },
+          {
+            "changes": [{ "path": ["constructions", "window", "u"], "value": 0.5 }],
+            "id": "single_with_storm",
+            "label": "Single and storm"
+          },
+          {
+            "changes": [{ "path": ["constructions", "window", "u"], "value": 0.3 }],
+            "id": "double_low_e",
+            "label": "Double, low-E"
+          }
+        ]
+      },
+      {
+        "id": "wood_walls",
+        "label": "Wood walls",
+        "options": [
+          { "changes": [], "id": "empty", "label": "Empty" },
+          {
+            "changes": [
+              { "path": ["constructions", "siding", "layers", 2, "cavityR"], "value": 6 }
+            ],
+            "id": "partial_fill",
+            "label": "Part filled"
+          },
+          {
+            "changes": [
+              { "path": ["constructions", "siding", "layers", 2, "cavityR"], "value": 11 }
+            ],
+            "id": "r11_batt",
+            "label": "R-11"
+          },
+          {
+            "changes": [
+              { "path": ["constructions", "siding", "layers", 2, "cavityR"], "value": 13 }
+            ],
+            "id": "dense_pack",
+            "label": "Dense pack"
+          }
+        ]
+      }
+    ]
+  }
+]
