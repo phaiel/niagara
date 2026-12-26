@@ -131,6 +131,13 @@ describe('a recorded week', () => {
   });
 });
 
+test('the first day compared starts as warm as the real one did, however the days before it went', () => {
+  const heavy = tuned(model, { heat_loss: 0.8, heat_held: 1.4 });
+  const replay = replayOf(house, pretendRecording({ model: heavy, startMs: START, days: 3 }));
+  const accuracy = accuracyOf(rehearse(heavy, replay, [2]));
+  expect(accuracy?.roomsF).toBeLessThan(0.35);
+});
+
 describe('a new tuning', () => {
   test('takes over only when it is clearly better', () => {
     const current = { roomsF: 1, heat: 0.1 };
