@@ -24,8 +24,11 @@ export const thermostats: System = ({ controls }, state, { setpointF }) => ({
 });
 
 /** A zone valve takes about a minute to open, so it follows the call of the minute before. */
-export const valves: System = (_, state) => ({
-  controls: state.controls.map((control) => ({ ...control, open: control.calling })),
+export const valves: System = ({ controls }, state, { valveOpen }) => ({
+  controls: state.controls.map((control, i) => {
+    const recorded = valveOpen(controls[i]?.area ?? '', state.minute);
+    return { ...control, open: recorded ?? control.calling };
+  }),
 });
 
 /** Supply water by the weather: a circuit's design temperature on the design day, less in milder weather. */

@@ -10,6 +10,7 @@ import {
   worldOf,
 } from '@niagara/physics';
 import { areaSignals, BOILER, circuitSignals, valveSignal, WATER_BTU } from '@niagara/telemetry';
+import { recentAnswers } from './recent.ts';
 import { inputsOf, type Scenario } from './scenario.ts';
 
 // One house running through one scenario, up to now. It remembers what its sensors would have said every minute.
@@ -126,18 +127,12 @@ async function catchUp(run: Run, now: Date): Promise<Run> {
   return run;
 }
 
-const runs = new Map<string, Promise<Run>>();
 /** Runs kept. Older ones are worked out again if they are asked for. */
 const KEPT = 4;
+const recentRun = recentAnswers<Run>(KEPT);
 
 /** The run for a scenario, brought up to now. A longer window is a run of its own, so the short one stays quick. */
-export function runFor(houseId: string, scenario: Scenario, days: number, now: Date): Promise<Run> {
-  const key = JSON.stringify([houseId, scenario, days]);
-  const before = runs.get(key) ?? Promise.resolve().then(() => begin(houseId, scenario, days, now));
-  const after = before.then((run) => catchUp(run, now));
-  runs.delete(key);
-  runs.set(key, after);
-  const oldest = runs.keys().next().value;
-  if (runs.size > KEPT && oldest) runs.delete(oldest);
-  return after;
-}
+export const runFor = (houseId: string, scenario: Scenario, days: number, now: Date) =>
+  recentRun(JSON.stringify([houseId, scenario, days]), async (before) =>
+    catchUp((await before) ?? begin(houseId, scenario, days, now), now),
+  );

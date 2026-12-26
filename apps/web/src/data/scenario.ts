@@ -60,6 +60,7 @@ export function inputsOf(house: House, { weather, setback, doors }: Scenario): I
   const shut = { usual: usuallyShut(house), open: new Set<string>(), shut: everyDoor }[doors];
   return {
     shut,
+    valveOpen: () => null,
     outdoorF: (minute) => {
       const turn = (hourOf(minute) - WARMEST_HOUR) / HOURS_PER_DAY;
       return (low + high) / 2 + ((high - low) / 2) * Math.cos(2 * Math.PI * turn);

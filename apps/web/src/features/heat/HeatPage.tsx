@@ -37,6 +37,13 @@ function LayerText({ lines: [value, unit] }: { lines: string[] }) {
   );
 }
 
+/** Marks an area whose temperature is a guess. */
+const Estimated = ({ y }: { y: string }) => (
+  <text className={styles.unit} y={y}>
+    Estimated
+  </text>
+);
+
 export function HeatPage() {
   const { house: shown } = useApp();
   return <HouseHeatPage key={shown.id} houseId={shown.id} built={shown.built} />;
@@ -118,7 +125,14 @@ function drawing(
   const map = layer === 'temperature';
   return {
     reading:
-      map && condition === 'now' ? measured : (area: Area) => <LayerText lines={of(area).lines} />,
+      map && condition === 'now'
+        ? (area: Area) => (picture.estimated.has(area.id) ? <Estimated y="1.2" /> : measured(area))
+        : (area: Area) => (
+            <>
+              <LayerText lines={of(area).lines} />
+              {picture.estimated.has(area.id) ? <Estimated y="3.8" /> : null}
+            </>
+          ),
     fill: (area: Area) => of(area).fill,
     ...(map
       ? { underlay: (level: number) => <TemperatureLayer picture={picture} level={level} /> }

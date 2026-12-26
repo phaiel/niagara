@@ -28,9 +28,13 @@ function baseCalibration(): number {
   if (!measured) throw new Error('No house has an energy reading to calibrate by');
   return calibrationFactor(measured);
 }
-const CALIBRATION = baseCalibration();
+/** Worked out the first time it is wanted: loading this file must not be able to fail. */
+let calibration: number | undefined;
 
-export const calibratedModel = (house: House): HeatModel => heatModel(house, CALIBRATION);
+export function calibratedModel(house: House): HeatModel {
+  calibration ??= baseCalibration();
+  return heatModel(house, calibration);
+}
 
 /** Mean water in an emitter on the design day. */
 export function designWaterF({ plant, areas }: House, emitter: Emitter): number {

@@ -65,7 +65,7 @@ export function HouseHeat({
                 </button>
               }
             >
-              {heat(amount)}
+              {picture?.estimated.has(id) ? `About ${heat(amount)}` : heat(amount)}
             </Row>
           ))}
           <Row label={<b>House</b>}>{btuh(picture ? total : null)}</Row>

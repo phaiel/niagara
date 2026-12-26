@@ -20,6 +20,7 @@ const steadyInputs = (house: House, outdoorF: number, setpointF = 68): Inputs =>
   outdoorF: () => outdoorF,
   setpointF: () => setpointF,
   shut: usuallyShut(house),
+  valveOpen: () => null,
 });
 
 /** A house that has been running for `days` in unchanging weather. */
@@ -147,6 +148,25 @@ describe('the rules of the loop', () => {
     expect(Math.abs((a?.btuh ?? 0) / (b?.btuh ?? 1) - 1)).toBeLessThan(0.02);
     for (const [i, f] of (a?.rooms ?? []).entries())
       expect(Math.abs(f - (b?.rooms[i] ?? 0))).toBeLessThan(0.2);
+  });
+
+  test('a recorded day drives it: the same valves give the same rooms, whatever the thermostats say', () => {
+    const { world, inputs, state } = run;
+    const recorded: boolean[][] = [];
+    const end = { minute: state.minute + DAY };
+    const lived = runTo(world, state, inputs, {
+      ...end,
+      see: ({ controls }) => recorded.push(controls.map((c) => c.open)),
+    });
+    const replay: Inputs = {
+      ...inputs,
+      setpointF: () => 0,
+      valveOpen: (area, minute) =>
+        recorded[minute - state.minute]?.[world.controls.findIndex((c) => c.area === area)] ?? null,
+    };
+    const replayed = runTo(world, state, replay, end);
+    expect(replayed.rooms).toEqual(lived.rooms);
+    expect(replayed.meters).toEqual(lived.meters);
   });
 
   test('no thermostat turns round in under ten minutes', () => {

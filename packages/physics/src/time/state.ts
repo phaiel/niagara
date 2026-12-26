@@ -1,4 +1,4 @@
-import { settledLayers } from './slab.ts';
+import { settledPieces } from './slab.ts';
 import type { World } from './world.ts';
 
 /**
@@ -10,7 +10,7 @@ export type State = {
   outdoorF: number;
   /** Areas. */
   rooms: number[];
-  /** The layers of every slab. */
+  /** The pieces of every slab. */
   slabs: number[][];
   emitters: number[];
   /** Boiler, separator and mains, mixed. */
@@ -34,6 +34,8 @@ export type Inputs = {
   outdoorF: (minute: number) => number;
   setpointF: (area: string, minute: number) => number;
   shut: ReadonlySet<string>;
+  /** Whether an area's zone valve stood open, where that was recorded. Null leaves it to the thermostat. */
+  valveOpen: (area: string, minute: number) => boolean | null;
 };
 
 /** The house at rest at `minute`, every heated area and every wall already where steady weather would put them. */
@@ -48,7 +50,7 @@ export function startOf(world: World, inputs: Inputs, settled: ReadonlyMap<strin
     minute,
     outdoorF,
     rooms,
-    slabs: world.fabric.slabs.map((s) => settledLayers(s, at[s.from] ?? 0, at[s.to] ?? 0)),
+    slabs: world.fabric.slabs.map((s) => settledPieces(s, at[s.from] ?? 0, at[s.to] ?? 0)),
     emitters: world.emitters.map((e) => roomF(e.room)),
     waterF,
     controls: world.controls.map(({ area, room }) => ({

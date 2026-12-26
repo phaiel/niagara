@@ -23,7 +23,7 @@ export function AreaHeat({
   picture: HeatPicture;
   onClose: () => void;
 }) {
-  const { model, state, flows, heating } = picture;
+  const { model, state, flows, heating, estimated } = picture;
   const { house, gains } = model;
   const own = flows.get(area.id);
   const supply = supplyOf(picture, area);
@@ -32,6 +32,7 @@ export function AreaHeat({
   const incoming = between.filter(([, amount]) => amount < 0).reverse();
   const outgoing = between.filter(([, amount]) => amount > 0);
   const f = state.temperatures.get(area.id);
+  const guessed = estimated.has(area.id);
   return (
     <>
       <Section
@@ -43,7 +44,9 @@ export function AreaHeat({
         }
       >
         <Rows>
-          <Row label="Temperature">{supply ? roomDegrees(f) : `About ${degrees(f)}`}</Row>
+          <Row label="Temperature">
+            {supply && !guessed ? roomDegrees(f) : `About ${degrees(f)}`}
+          </Row>
           {supply ? <Row label="Heat needed">{btuh(supply.needed)}</Row> : null}
           {supply ? <Row label="Emitters give">{btuh(supply.available)}</Row> : null}
         </Rows>
@@ -51,7 +54,7 @@ export function AreaHeat({
       <Section title="In, Btu/h">
         <Rows>
           {supply ? (
-            <Row label={heating.has(area.id) ? 'Emitters' : 'Stored heat'}>
+            <Row label={heating.has(area.id) || guessed ? 'Emitters' : 'Stored heat'}>
               {heat(supply.needed)}
             </Row>
           ) : null}

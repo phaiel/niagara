@@ -39,6 +39,8 @@ A rule moves up a level only when a tool can check it. A rule nobody can check d
 | The order areas and emitters are listed in makes no difference | |
 | Steps of 15 seconds find the same day as steps of a minute | |
 | In steady weather it agrees with the steady model | |
+| A recorded day drives it: the same valves give the same rooms | |
+| Walls agree with ISO 13786's reference wall and with the exact answer to a sudden change | `slab.test.ts` |
 | **The house** | |
 | The house is whole: every interior square foot in exactly one area, every name known, no field misspelled | contracts in `nickel/schema/` |
 | What is exported is what the Nickel files give, and nobody edits it by hand | `house:check` |
@@ -74,7 +76,7 @@ An ignore comment needs a reason on the same line, and is a last resort.
 
 **Fail loudly at the start, calmly while running.** A bad house or environment stops the program. A source that stops answering is recorded in `health` and tried again.
 
-**Unknown is a value.** Use `null` for "nobody knows" and show it as "–". Never put in a likely number.
+**Unknown is a value.** Use `null` for "nobody knows" and show it as "–". Never put in a likely number. Where something cannot be drawn without one, as a heated room nobody reads on the map, the screen says it is estimated.
 
 **Tests.** They sit beside the code as `*.test.ts`, and their names say what is true (`a floor gives no more than its surface limit allows`). Test behavior through the public function. Prefer a real database to a mock of one. Check physics by what must hold (energy in equals energy out) as well as by numbers.
 
