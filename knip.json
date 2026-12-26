@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "entry": [],
+      "ignore": ["dist/**"]
+    },
+    "packages/physics": {
+      "entry": ["scripts/*.ts"]
+    }
+  }
+}

@@ -1,0 +1,134 @@
+import type { Area, Emitter, House, Radiator } from '@niagara/house';
+import { radiatorOutput } from './emitters/radiator.ts';
+import { warmFloorOutput } from './emitters/warmFloor.ts';
+import { type Climate, calibrationFactor } from './envelope/calibrate.ts';
+import { type HeatPath, heatPaths } from './envelope/heatPaths.ts';
+import { gainsByArea } from './gains.ts';
+import { buildNetwork, doorId, type Network } from './solve/network.ts';
+import type { HeatSource } from './solve/sources.ts';
+import { type SteadyState, steadyState, type Target } from './solve/steady.ts';
+
+/** A house made ready to ask questions of. Building one takes a moment; each question after that is quick. */
+export type HeatModel = {
+  house: House;
+  /** Calibrated heat paths. */
+  paths: HeatPath[];
+  network: Network;
+  gains: Map<string, number>;
+};
+
+export function heatModel(house: House, calibration: number): HeatModel {
+  const paths = heatPaths(house).map((path) => ({ ...path, ua: path.ua * calibration }));
+  return { house, paths, network: buildNetwork(house, paths), gains: gainsByArea(house) };
+}
+
+/** Models for a list of houses, all calibrated by the one that has a boiler reading. */
+export function heatModels(houses: House[]): HeatModel[] {
+  const built = houses.find((house) => house.reading);
+  if (!built) throw new Error('No house has an energy reading to calibrate by');
+  const factor = calibrationFactor(built);
+  return houses.map((house) => heatModel(house, factor));
+}
+
+/** Mean water in an emitter on the design day. */
+export function designWaterF({ plant, areas }: House, emitter: Emitter): number {
+  const kind = emitter.kind === 'floor' ? 'mixing' : 'direct';
+  const valve = areas
+    .flatMap((a) => a.thermostat?.valves ?? [])
+    .find((v) => v.id === emitter.valve);
+  const circuit =
+    plant.circuits.find((c) => c.id === valve?.circuit) ??
+    plant.circuits.find((c) => (c.mixing ? 'mixing' : 'direct') === kind);
+  if (!circuit) throw new Error(`${emitter.id} is on no circuit`);
+  return circuit.supplyF - circuit.dropF / 2;
+}
+
+/** Btu/h from everything in an area at the design water temperature; null when something there is unmeasured. */
+export function designOutput(house: House, area: Area): number | null {
+  const outputs = area.emitters.map((emitter) => {
+    const water = designWaterF(house, emitter);
+    return emitter.kind === 'floor'
+      ? warmFloorOutput(emitter, water, house.site.indoorF)
+      : radiatorOutput(emitter, water, house.site.indoorF);
+  });
+  return outputs.reduce<number | null>(
+    (sum, btuh) => (sum === null || btuh === null ? null : sum + btuh),
+    0,
+  );
+}
+
+export const alongWall = ({ wall, at: [x, d], size }: Radiator): [number, number] => {
+  const middle = wall === 'front' || wall === 'back' ? x : d;
+  return [middle - size.length / 2, middle + size.length / 2];
+};
+
+/** Where an area's emitters put their heat. Radiators share it by output, or by length until all are measured. */
+export function heatSource(house: House, area: Area): HeatSource {
+  const radiators = area.emitters.filter((e) => e.kind === 'radiator');
+  const outputs = radiators.map((r) =>
+    radiatorOutput(r, designWaterF(house, r), house.site.indoorF),
+  );
+  const measured = outputs.every((btuh) => btuh !== null);
+  return {
+    radiators: radiators.map((r, i) => ({
+      side: r.wall,
+      span: alongWall(r),
+      share: (measured ? outputs[i] : null) ?? r.size.length,
+    })),
+    panels: area.emitters.flatMap((e) => (e.kind === 'floor' ? e.panels : [])),
+  };
+}
+
+export const usuallyShut = ({ doors }: House): Set<string> =>
+  new Set(doors.filter((d) => d.usually === 'closed').map((d) => doorId(d.between)));
+
+export const designClimate = ({ site }: House): Climate => ({
+  outdoorF: site.designOutdoorF,
+  groundF: site.groundF,
+});
+
+/** Every heated area held at the indoor design temperature on the coldest day. */
+export function coldestDay(
+  model: HeatModel,
+  climate = designClimate(model.house),
+  shut: ReadonlySet<string> = usuallyShut(model.house),
+): SteadyState {
+  const { house, network, gains } = model;
+  const targets = house.areas
+    .filter((area) => area.emitters.length > 0)
+    .map(
+      (area): Target => ({
+        area: area.id,
+        temperatureF: house.site.indoorF,
+        at: area.thermostat?.at ?? null,
+        source: heatSource(house, area),
+      }),
+    );
+  return steadyState(network, { targets, climate, gains, shut });
+}
+
+/** One thermostat's word on its area. */
+export type Reading = { area: string; temperatureF: number; heating: boolean };
+
+/** The house as its thermostats read it now. An area that is not calling is held up by the heat stored in it. */
+export function houseNow(
+  model: HeatModel,
+  readings: Reading[],
+  climate: Climate,
+  shut: ReadonlySet<string> = usuallyShut(model.house),
+): SteadyState {
+  const { house, network, gains } = model;
+  const targets = readings.flatMap((reading): Target[] => {
+    const area = house.areas.find((a) => a.id === reading.area);
+    if (!area) return [];
+    return [
+      {
+        area: area.id,
+        temperatureF: reading.temperatureF,
+        at: area.thermostat?.at ?? null,
+        source: reading.heating ? heatSource(house, area) : {},
+      },
+    ];
+  });
+  return steadyState(network, { targets, climate, gains, shut });
+}

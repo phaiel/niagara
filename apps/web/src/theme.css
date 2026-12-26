@@ -1,0 +1,65 @@
+/* Every color, size and spacing step in the app. Nothing outside this file names a raw one.
+   Each color has one meaning: gray is structure, ink is a reading or a control, green is on, orange is heat, blue is
+   cold, amber is stale, red is a fault. Dark mode changes these values and leaves the components alone. */
+:root {
+  color-scheme: light dark;
+
+  --ink: light-dark(#17181c, #dddee1);
+  --text-2: light-dark(#5b5e68, #c2c5cb);
+  --text-3: light-dark(#72757f, #b3b5bd);
+  --canvas: light-dark(#f3f3f5, #1f2023);
+  --paper: light-dark(#ffffff, #28292c);
+  --fill: light-dark(#f4f4f6, #303134);
+  --fill-strong: light-dark(#e6e6ea, #404144);
+  --hair: light-dark(#e6e6ea, #3c3d41);
+  --hair-strong: light-dark(#c9cad1, #5f6064);
+  --wall: light-dark(#6b6e79, #a8aab3);
+  --partition: light-dark(#b7b9c1, #6f7179);
+  --fixture: light-dark(#d3d4da, #4b4d52);
+  --radiator: light-dark(#9a9ca6, #868991);
+  --wire: light-dark(#72757f, #8c8f97);
+
+  --on: light-dark(#1e9e5a, #62c385);
+  --heat: light-dark(#ee5a24, #ff8145);
+  --heat-strong: light-dark(#b93c0c, #ffb39a);
+  --heat-tint: light-dark(#fdebe3, #523228);
+  --cool: light-dark(#2b86e3, #5ea9fc);
+  --cool-strong: light-dark(#1862b3, #9ac9ff);
+  --cool-tint: light-dark(#deedfc, #283d55);
+  --warn: light-dark(#a86400, #ecb55a);
+  --fault: light-dark(#cf2638, #ff6c7c);
+
+  --font: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --t-xs: 11px;
+  --t-sm: 12px;
+  --t-md: 13px;
+  --t-lg: 15px;
+  --t-xl: 20px;
+  --w-normal: 400;
+  --w-medium: 500;
+  --w-strong: 600;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --r-md: 7px;
+  --r-lg: 10px;
+  --r-full: 999px;
+  --line: 28px;
+  --row: 32px;
+  --side: 212px;
+  --bar: 48px;
+  --panel: 340px;
+  --shadow: 0 1px 2px light-dark(rgb(23 24 28 / 0.06), rgb(0 0 0 / 0.4));
+  --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

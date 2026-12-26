@@ -1,9 +1,7 @@
 """The AI route: requests are built right for each provider, and only contract-valid replies get through.
 The replies under fixtures/ai/*_claude.json were written by Claude from the prompts beside them."""
-
 import json, pathlib, sys, unittest, datetime as dt
 import httpx2 as httpx  # both official SDKs are built on httpx2
-
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from niagara_analytics import ai, config
 
@@ -20,27 +18,14 @@ def cfg_for(provider):
 
 
 def anthropic_reply(text, stop="end_turn"):
-    return {
-        "id": "msg_test",
-        "type": "message",
-        "role": "assistant",
-        "model": TEST_MODEL,
-        "content": [{"type": "text", "text": text}],
-        "stop_reason": stop,
-        "stop_sequence": None,
-        "usage": {"input_tokens": 1, "output_tokens": 1},
-    }
+    return {"id": "msg_test", "type": "message", "role": "assistant", "model": TEST_MODEL, "content": [{"type": "text", "text": text}],
+            "stop_reason": stop, "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1}}
 
 
 def openai_reply(text, finish="stop"):
-    return {
-        "id": "chat_test",
-        "object": "chat.completion",
-        "created": 0,
-        "model": TEST_MODEL,
-        "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": finish}],
-        "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
-    }
+    return {"id": "chat_test", "object": "chat.completion", "created": 0, "model": TEST_MODEL,
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": finish}],
+            "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}}
 
 
 class Recorder:
@@ -54,11 +39,8 @@ class Recorder:
 
 class RouteTests(unittest.TestCase):
     def run_provider(self, provider, reply_body, task="owner_events"):
-        rec = Recorder(reply_body)
-        cfg = cfg_for(provider)
-        out = ai.call(
-            cfg, task, "prompt text", http_client=httpx.Client(transport=httpx.MockTransport(rec)), api_key="k-test"
-        )
+        rec = Recorder(reply_body); cfg = cfg_for(provider)
+        out = ai.call(cfg, task, "prompt text", http_client=httpx.Client(transport=httpx.MockTransport(rec)), api_key="k-test")
         return out, rec.requests[0], cfg
 
     def test_anthropic_request_and_reply(self):
@@ -70,9 +52,7 @@ class RouteTests(unittest.TestCase):
         self.assertIn("anthropic-version", req.headers)
         self.assertEqual(body["model"], TEST_MODEL)
         self.assertEqual(body["max_tokens"], cfg.ai.max_output_tokens)
-        self.assertEqual(
-            body["output_config"]["format"], {"type": "json_schema", "schema": ai.wire_schema("owner_events")}
-        )
+        self.assertEqual(body["output_config"]["format"], {"type": "json_schema", "schema": ai.wire_schema("owner_events")})
         self.assertNotIn("$schema", body["output_config"]["format"]["schema"])
         self.assertEqual(len(out["events"]), 4)
 
@@ -81,15 +61,10 @@ class RouteTests(unittest.TestCase):
         for provider in ("openai", "xai"):
             out, req, cfg = self.run_provider(provider, openai_reply(text))
             body = json.loads(req.content)
-            self.assertEqual(
-                f"{req.url.scheme}://{req.url.host}", cfg.ai.providers[provider].base_url.rsplit("/v1", 1)[0]
-            )
+            self.assertEqual(f"{req.url.scheme}://{req.url.host}", cfg.ai.providers[provider].base_url.rsplit("/v1", 1)[0])
             self.assertTrue(req.url.path.endswith("/chat/completions"))
             self.assertEqual(req.headers["authorization"], "Bearer k-test")
-            self.assertEqual(
-                body["response_format"]["json_schema"],
-                {"name": "owner_events", "schema": ai.wire_schema("owner_events"), "strict": True},
-            )
+            self.assertEqual(body["response_format"]["json_schema"], {"name": "owner_events", "schema": ai.wire_schema("owner_events"), "strict": True})
             self.assertEqual(body["max_completion_tokens"], cfg.ai.max_output_tokens)
             self.assertEqual(out["events"][1]["room_ids"], ["bed2"])
 
@@ -102,19 +77,16 @@ class RouteTests(unittest.TestCase):
     def test_contract_breaks_are_rejected(self):
         with self.assertRaises(ai.AIError):
             self.run_provider("anthropic", anthropic_reply('{"events": [{"kind": "party"}]}'))
-        bad_room = json.loads((FIX / "owner_events_claude.json").read_text())
-        bad_room["events"][0]["room_ids"] = ["office"]
+        bad_room = json.loads((FIX / "owner_events_claude.json").read_text()); bad_room["events"][0]["room_ids"] = ["office"]
         with self.assertRaises(ai.AIError):
             ai.validate("owner_events", json.dumps(bad_room), ROOMS)
-        backwards = json.loads((FIX / "owner_events_claude.json").read_text())
-        backwards["events"][0]["end"] = backwards["events"][0]["start"]
+        backwards = json.loads((FIX / "owner_events_claude.json").read_text()); backwards["events"][0]["end"] = backwards["events"][0]["start"]
         with self.assertRaises(ai.AIError):
             ai.validate("owner_events", json.dumps(backwards), ROOMS)
 
     def test_missing_key_or_model(self):
         import os
         from unittest import mock
-
         cfg = cfg_for("anthropic")
         with mock.patch.dict(os.environ, {cfg.ai.providers["anthropic"].api_key_env: ""}):
             with self.assertRaises(ai.AIError):
@@ -134,25 +106,12 @@ class ClaudeAnswerTests(unittest.TestCase):
 
     def test_nightly_brief_answer(self):
         results = json.loads((FIX / "nightly_results.json").read_text())
-        data = ai.validate(
-            "nightly_brief", (FIX / "nightly_brief_claude.json").read_text(), [r["room_id"] for r in results["rooms"]]
-        )
+        data = ai.validate("nightly_brief", (FIX / "nightly_brief_claude.json").read_text(), [r["room_id"] for r in results["rooms"]])
         by_room = {r["room_id"]: r["status"] for r in data["rooms"]}
         for r in results["rooms"]:
-            expected = (
-                "published"
-                if r["published"]
-                else (
-                    "needs_identification_night"
-                    if r["single_zone_hours"] < results["min_single_zone_hours"]
-                    else "learning"
-                )
-            )
+            expected = "published" if r["published"] else ("needs_identification_night" if r["single_zone_hours"] < results["min_single_zone_hours"] else "learning")
             self.assertEqual(by_room[r["room_id"]], expected)
-        self.assertEqual(
-            data["identification_night"]["room_ids"],
-            [results["proposed_identification_night"]["design"].split(" alone")[0]],
-        )
+        self.assertEqual(data["identification_night"]["room_ids"], [results["proposed_identification_night"]["design"].split(" alone")[0]])
 
     def test_events_become_training_mask(self):
         data = json.loads((FIX / "owner_events_claude.json").read_text())["events"]
@@ -160,12 +119,11 @@ class ClaudeAnswerTests(unittest.TestCase):
         hours = [dt.datetime(2026, 12, 19, tzinfo=tz) + dt.timedelta(hours=h) for h in range(4 * 24)]
         keep = ai.exclusion_mask(hours, ROOMS, data)
         party = hours.index(dt.datetime(2026, 12, 19, 19, tzinfo=tz))
-        self.assertFalse(keep[ROOMS.index("living"), party])
-        self.assertTrue(keep[ROOMS.index("bed1"), party])
+        self.assertFalse(keep[ROOMS.index("living"), party]); self.assertTrue(keep[ROOMS.index("bed1"), party])
         hatch = hours.index(dt.datetime(2026, 12, 20, 13, tzinfo=tz))
-        self.assertFalse(keep[:, hatch].any())  # empty room_ids means the whole house
+        self.assertFalse(keep[:, hatch].any())                       # empty room_ids means the whole house
         away = hours.index(dt.datetime(2026, 12, 21, 12, tzinfo=tz))
-        self.assertTrue(keep[:, away].all())  # absences stay in training
+        self.assertTrue(keep[:, away].all())                         # absences stay in training
 
 
 if __name__ == "__main__":

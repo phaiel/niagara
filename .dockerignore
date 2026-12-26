@@ -1,0 +1,7 @@
+.git
+.env
+**/node_modules
+analytics
+docs
+apps/web/build
+credentials

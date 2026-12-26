@@ -5,7 +5,7 @@
 
 [house]
 # The house layout (zones, rooms, manifolds, signals and their roles) comes from this file.
-system_json = "../../local/config/system.json"   # relative to this file
+system_json = "first_app_system.json"   # relative to this file
 time_zone = "America/New_York"          # quiet hours and identification windows are in local time
 weather_api_signal = "weather.api"      # outdoor temperature from the weather service (build step 3)
 solar_signal_template = "{zone}.solar"  # per-zone solar gain from the geometry pipeline (build step 7)

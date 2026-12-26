@@ -1,6 +1,6 @@
 # Display standard
 
-How the app states a color, a state, a reading and a number. The rules are the tables in `dist/lib/display.js`; this page gives the reasons. Settings › Key shows the same tables in the app.
+How the app states a color, a state, a reading and a number. The words and formats are in `apps/web/src/format.ts` and the colors in `apps/web/src/theme.css`; this page gives the reasons.
 
 ## Where the rules come from
 
@@ -29,10 +29,11 @@ ISA-101 leaves exact colors to each site. The hex values are ours.
 | Orange | Heat, supply water, above setpoint |
 | Blue | Cold, return water, below setpoint |
 | Amber | Stale |
-| Red | Fault, down |
-| Yellow | Sun |
+| Red | Fault |
 
 Controls have no hue, so a control can never be mistaken for a reading. The logo is the one exception: it is always orange.
+
+Dark mode changes the token values in `theme.css` and leaves the components alone. Settings chooses System, Light or Dark.
 
 ## State
 
@@ -55,7 +56,6 @@ An on/off point is a light and a word: filled green for on, a gray ring for off.
 | --- | --- | --- |
 | OK | Current | Nothing, or "OK" in a table |
 | Stale | Older than its limit | Amber triangle |
-| Down | No contact with the device | Red circle |
 | Fault | The device reports a problem | Red circle |
 | Unknown | Nothing connected | Gray word |
 
@@ -83,10 +83,10 @@ A temperature on the plan is a number only where a sensor reads it. Everything c
 ## Alignment
 
 - Every card and panel insets its content by `--pad`. Text above a card starts at the same inset; a control above a card meets the card's edge.
-- Every label-and-value line is `row()`: label left, value right, `--line` tall.
+- Every label-and-value line is `Row`: label left, value right, `--line` tall.
 - In a table, numbers align right with their header, and words and lights align left.
 - An icon beside centered text is centered with it.
 
 ## Checks
 
-`lint-display` fails a page that writes a state word, a status word, a missing value or a unit itself, a theme color with no meaning or two, a color with no dark value, and a text color below its contrast floor. `test-display` checks the formats, and that every unit in the model has a rule. Alignment has no automatic check yet.
+`format.test.ts` checks the formats, `theme.test.ts` checks that every color has a light and a dark value and that text meets its contrast floor, and the linter refuses a raw color outside the theme. That a screen uses `format.ts` for every number is left to review.

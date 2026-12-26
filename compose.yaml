@@ -1,6 +1,6 @@
 services:
-  db:
-    image: timescale/timescaledb:latest-pg16
+  database:
+    image: timescale/timescaledb:2.32.3-pg16
     restart: unless-stopped
     environment:
       POSTGRES_DB: niagara
@@ -8,35 +8,29 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - database:/var/lib/postgresql/data
-      - ./local/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U niagara -d niagara"]
       interval: 5s
       timeout: 5s
       retries: 20
-  collector:
-    build:
-      context: .
-      dockerfile: local/Dockerfile
+
+  niagara:
+    build: .
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_HOST: db
-      DATABASE_NAME: niagara
-      DATABASE_USER: niagara
-      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      WEB_ROOT: /app/web
-      TOKEN_FILE: /data/viessmann-token.json
-      MODEL_FILE: /config/system.json
-      MQTT_BINDINGS_FILE: /config/mqtt-bindings.json
+      DATABASE_URL: postgres://niagara:${POSTGRES_PASSWORD}@database:5432/niagara
+      VIESSMANN_TOKEN_FILE: /app/credentials/viessmann-token.json
+      PORT: 8080
     depends_on:
-      db:
+      database:
         condition: service_healthy
     volumes:
-      - credentials:/data
-      - ./local/config:/config:ro
+      - credentials:/app/credentials
     ports:
+      # Loopback unless told otherwise: the readings say when people are home.
       - "${NIAGARA_BIND:-127.0.0.1}:${NIAGARA_PORT:-8080}:8080"
+
 volumes:
   database:
   credentials:

@@ -1,13 +1,11 @@
 """Analytics snapshots: what the app reads must agree with the analytics that produced it."""
-
 import json, pathlib, random, subprocess, sys, tempfile, unittest
 import numpy as np
-
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from niagara_analytics import geometry as G, snapshot as S
 
-DIST = ROOT.parent / "dist" / "analytics"
+DIST = ROOT / "snapshots"
 
 
 class EnvelopeSnapshotTests(unittest.TestCase):
@@ -20,11 +18,7 @@ class EnvelopeSnapshotTests(unittest.TestCase):
         """The page adds the elements up for any choice of the unknowns; the base case is written out to check it against."""
         for phase, p in self.data["phases"].items():
             for el in p["elements"]:
-                self.assertEqual(
-                    len(el["values"]),
-                    np.prod([len(self.data["unknowns"][d]) for d in el["depends"]], dtype=int),
-                    el["name"],
-                )
+                self.assertEqual(len(el["values"]), np.prod([len(self.data["unknowns"][d]) for d in el["depends"]], dtype=int), el["name"])
                 self.assertIn(el["group"], self.data["groups"])
             parts = G.breakdown(self.hm, phase)
             self.assertAlmostEqual(sum(v for k, v in parts.items() if k != "total"), p["total"], places=2)
@@ -52,12 +46,8 @@ class EnvelopeSnapshotTests(unittest.TestCase):
         els = {e["key"]: e for e in self.data["phases"]["current"]["elements"]}
         self.assertEqual(els["masonry:left"]["depends"], [])
         self.assertEqual(els["window:left3"]["depends"], ["windows"])
-        self.assertEqual(
-            sorted(els["basement_below"]["depends"]), ["basement_depth_ft", "basement_insulation", "foundation_wall"]
-        )
-        self.assertEqual(
-            [els["roof:front"]["depends"], els["knee_walls:rear"]["depends"]], [[], ["vented_attic_insulation"]]
-        )
+        self.assertEqual(sorted(els["basement_below"]["depends"]), ["basement_depth_ft", "basement_insulation", "foundation_wall"])
+        self.assertEqual([els["roof:front"]["depends"], els["knee_walls:rear"]["depends"]], [[], ["vented_attic_insulation"]])
         self.assertEqual(els["air_leakage"]["depends"], [])
         self.assertEqual(els["basement_air_leakage"]["depends"], ["basement_depth_ft"])
         self.assertEqual(els["first_floor"]["depends"], [])
@@ -100,9 +90,7 @@ class HouseSnapshotTests(unittest.TestCase):
                     model[k] = model.get(k, 0.0) + c.area_ft2
             self.assertEqual(set(model), set(strips), phase)
             for k, area in strips.items():
-                self.assertAlmostEqual(
-                    area, model[k], delta=max(tolerance * model[k], one_strip_ft2), msg=f"{phase} {k}"
-                )
+                self.assertAlmostEqual(area, model[k], delta=max(tolerance * model[k], one_strip_ft2), msg=f"{phase} {k}")
             levels = [f["level"] for f in p["floors"]]
             self.assertEqual(levels, [1, 2])
             self.assertTrue(all(f["floor_ft"] < f["cut_ft"] for f in p["floors"]))
@@ -121,9 +109,7 @@ class SolarAndRoomsTests(unittest.TestCase):
                 self.assertGreaterEqual(k["open_sky"] + 1e-6, k["self_shaded"], name)
                 self.assertGreaterEqual(k["self_shaded"] + 1e-6, k["with_neighbours"], name)
             self.assertLessEqual({"roof:front", "roof:rear"}, set(p["surfaces"]))
-            glass = sum(
-                w["kwh"]["with_neighbours"] for w in p["windows"].values() if w["boundary"] in ("outdoors", "basement")
-            )
+            glass = sum(w["kwh"]["with_neighbours"] for w in p["windows"].values() if w["boundary"] in ("outdoors", "basement"))
             solid = sum(x["kwh"]["with_neighbours"] for x in p["surfaces"].values())
             self.assertAlmostEqual(p["into_house_kwh"]["with_neighbours"], glass + solid, delta=0.1)
 
@@ -143,25 +129,17 @@ class OutputTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             S.document("rooms", {}, "guess")
         with tempfile.TemporaryDirectory() as d:
-            paths = S.write_files(
-                [S.document("solar", {"x": 1}, "house_model"), S.document("rooms", {"rooms": []}, "simulation")], d
-            )
+            paths = S.write_files([S.document("solar", {"x": 1}, "house_model"), S.document("rooms", {"rooms": []}, "simulation")], d)
             self.assertEqual([p.name for p in paths], ["solar.json", "rooms.simulation.json"])
         with self.assertRaises(ValueError):
             S.write_database([S.document("rooms", {}, "simulation")], "")
 
     def test_cli_writes_snapshots(self):
         with tempfile.TemporaryDirectory() as d:
-            subprocess.run(
-                [sys.executable, "-m", "niagara_analytics", "snapshot", "--kinds", "envelope", "--to", d],
-                cwd=ROOT,
-                check=True,
-                capture_output=True,
-            )
+            subprocess.run([sys.executable, "-m", "niagara_analytics", "snapshot", "--kinds", "envelope", "--to", d],
+                           cwd=ROOT, check=True, capture_output=True)
             doc = json.loads((pathlib.Path(d) / "envelope.json").read_text())
-            self.assertEqual(
-                (doc["kind"], doc["source"], doc["schema_version"]), ("envelope", "house_model", S.SCHEMA_VERSION)
-            )
+            self.assertEqual((doc["kind"], doc["source"], doc["schema_version"]), ("envelope", "house_model", S.SCHEMA_VERSION))
 
 
 if __name__ == "__main__":

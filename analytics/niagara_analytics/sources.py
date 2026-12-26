@@ -1,7 +1,6 @@
 """Where hourly data comes from. Every source returns the same thing: an hourly UTC-indexed frame with
 one column per signal id (booleans as the fraction of the hour they were true), so the learner, the
 backtest and tuning run unchanged on synthetic data, a CSV export or the live TimescaleDB."""
-
 from __future__ import annotations
 import datetime as dt
 import pathlib
@@ -33,9 +32,7 @@ class CsvSource:
         raw = pd.read_csv(path, parse_dates=["time"])
         raw["time"] = pd.to_datetime(raw["time"], utc=True)
         raw["value"] = pd.to_numeric(raw["value"].replace({"true": 1, "false": 0, True: 1, False: 0}), errors="coerce")
-        self.frame = raw.pivot_table(
-            index=pd.Grouper(key="time", freq=HOUR), columns="signal_id", values="value", aggfunc="mean"
-        )
+        self.frame = raw.pivot_table(index=pd.Grouper(key="time", freq=HOUR), columns="signal_id", values="value", aggfunc="mean")
 
     def hourly(self, signal_ids, start, end):
         return FrameSource(self.frame).hourly(signal_ids, start, end)
@@ -49,22 +46,14 @@ class TimescaleSource:
 
     def hourly(self, signal_ids, start, end):
         import psycopg
-
         with psycopg.connect(self.conninfo) as c:
-            rows = c.execute(
-                "SELECT bucket, signal_id, coalesce(mean, duty) FROM obs_hourly "
-                "WHERE signal_id = ANY(%s) AND bucket >= %s AND bucket < %s",
-                (list(signal_ids), start, end),
-            ).fetchall()
+            rows = c.execute("SELECT bucket, signal_id, coalesce(mean, duty) FROM obs_hourly "
+                             "WHERE signal_id = ANY(%s) AND bucket >= %s AND bucket < %s", (list(signal_ids), start, end)).fetchall()
         frame = pd.DataFrame(rows, columns=["time", "signal_id", "value"])
         if frame.empty:
             return pd.DataFrame(columns=signal_ids, dtype=float)
         frame["time"] = pd.to_datetime(frame["time"], utc=True)
-        return (
-            frame.pivot_table(index="time", columns="signal_id", values="value")
-            .reindex(columns=signal_ids)
-            .astype(float)
-        )
+        return frame.pivot_table(index="time", columns="signal_id", values="value").reindex(columns=signal_ids).astype(float)
 
 
 def export_csv(source: Source, signal_ids, start, end, path):
