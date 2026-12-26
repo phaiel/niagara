@@ -79,5 +79,12 @@ writeFileSync(
 
 writeFileSync(
   join(dist, 'vercel.json'),
-  `${JSON.stringify({ rewrites: [{ source: '/(.*)', destination: '/index.html' }] }, null, 2)}\n`,
+  `${JSON.stringify(
+    {
+      outputDirectory: 'build',
+      rewrites: [{ source: '/(.*)', destination: '/index.html' }],
+    },
+    null,
+    2,
+  )}\n`,
 );
