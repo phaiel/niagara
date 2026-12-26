@@ -1,9 +1,8 @@
-"""The house as the learner sees it, read from local/config/system.json (zones, manifolds, signal roles).
+"""The house as the learner sees it, read from config/first_app_system.json (zones, manifolds, signal roles).
 
 Rooms are grouped by the heat meter that observes them: one group per manifold with manifold meters,
 or one group for the whole house with a boiler-level meter, modulation estimate, or no meter.
 """
-
 from __future__ import annotations
 import json
 from dataclasses import dataclass, field
@@ -19,14 +18,14 @@ class Room:
     id: str
     manifold: str
     emitter_type: str
-    signals: dict = field(default_factory=dict)  # role -> signal id (temperature, call, end_switch, setpoint)
+    signals: dict = field(default_factory=dict)   # role -> signal id (temperature, call, end_switch, setpoint)
 
 
 @dataclass(frozen=True)
 class MeterGroup:
     id: str
     rooms: tuple
-    meter_signals: dict  # role -> signal id for the heat measurement, if any
+    meter_signals: dict    # role -> signal id for the heat measurement, if any
 
     @property
     def room_ids(self):
@@ -40,8 +39,8 @@ class MeterGroup:
 @dataclass(frozen=True)
 class House:
     rooms: tuple
-    manifolds: dict  # manifold id -> {role: signal id}
-    boiler: dict  # role -> signal id
+    manifolds: dict        # manifold id -> {role: signal id}
+    boiler: dict           # role -> signal id
     outdoor_local: str | None
 
     def room(self, room_id):
@@ -77,11 +76,8 @@ def groups(house: House, cfg: Config) -> list[MeterGroup]:
                 raise HouseError(f"sensors.heat = manifold_meter but manifold {m} has no heat_rate signal")
             out.append(MeterGroup(m, tuple(r for r in house.rooms if r.manifold == m), {"heat_rate": sig["heat_rate"]}))
         return out
-    meter = {
-        "boiler_meter": {"heat_rate": house.boiler.get("heat_rate")},
-        "boiler_modulation": {"modulation": house.boiler.get("modulation")},
-        "none": {},
-    }[heat]
+    meter = {"boiler_meter": {"heat_rate": house.boiler.get("heat_rate")},
+             "boiler_modulation": {"modulation": house.boiler.get("modulation")}, "none": {}}[heat]
     if any(v is None for v in meter.values()):
         raise HouseError(f"sensors.heat = {heat} but the boiler has no {list(meter)} signal")
     return [MeterGroup("house", house.rooms, meter)]
@@ -91,24 +87,16 @@ def signals_needed(house: House, group: MeterGroup, cfg: Config) -> dict:
     """Every signal id the window builder will read for this group, by purpose."""
     s = cfg.sensors
     valve_role = s.valve_state
-    need = {
-        "room_temperature": [r.signals.get("temperature") for r in group.rooms],
-        "valve": [r.signals.get(valve_role) for r in group.rooms],
-        "meter": list(group.meter_signals.values()),
-        "outdoor": [house.outdoor_local if s.outdoor == "local" else cfg.house.weather_api_signal],
-        "solar": [cfg.house.solar_signal_template.format(zone=r.id) for r in group.rooms],
-    }
+    need = {"room_temperature": [r.signals.get("temperature") for r in group.rooms],
+            "valve": [r.signals.get(valve_role) for r in group.rooms],
+            "meter": list(group.meter_signals.values()),
+            "outdoor": [house.outdoor_local if s.outdoor == "local" else cfg.house.weather_api_signal],
+            "solar": [cfg.house.solar_signal_template.format(zone=r.id) for r in group.rooms]}
     if s.water_temperature == "boiler_supply":
         need["water"] = [house.boiler.get("supply_temperature")]
     else:
-        roles = (
-            ["supply_temperature", "return_temperature"]
-            if s.water_temperature == "supply_return"
-            else ["supply_temperature"]
-        )
-        need["water"] = [
-            house.manifolds[m].get(role) for m in sorted({r.manifold for r in group.rooms}) for role in roles
-        ]
+        roles = ["supply_temperature", "return_temperature"] if s.water_temperature == "supply_return" else ["supply_temperature"]
+        need["water"] = [house.manifolds[m].get(role) for m in sorted({r.manifold for r in group.rooms}) for role in roles]
     missing = {k: v for k, v in need.items() if k != "solar" and any(x is None for x in v)}
     if missing:
         raise HouseError(f"sensor set {s.model_dump()} needs signals the house doesn't define: {sorted(missing)}")

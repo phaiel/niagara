@@ -1,8 +1,7 @@
 """What shading and orientation do to solar gain, on January 2026's measured weather (Open-Meteo archive).
 
-python -m eval.solar_january          # writes eval/results/solar_january.json
+    python -m eval.solar_january          # writes eval/results/solar_january.json
 """
-
 from __future__ import annotations
 import json
 import pathlib
@@ -33,18 +32,13 @@ def by_side(cfg, per_window, phase):
     side = {o.name: o.side for o in b.openings}
     heated = {o.name for o in b.openings if o.boundary in (G.OUTDOORS, G.BASEMENT)}
     cols = [c for c in per_window if c in heated]
-    kwh = per_window[cols].sum() / G.BTUH_PER_W / 1000  # BTU/h summed over hours → kWh
-    return {s: round(float(kwh[[c for c in cols if side[c] == s]].sum()), 1) for s in G.SIDES}, round(
-        float(kwh.sum()), 1
-    )
+    kwh = per_window[cols].sum() / G.BTUH_PER_W / 1000          # BTU/h summed over hours → kWh
+    return {s: round(float(kwh[[c for c in cols if side[c] == s]].sum()), 1) for s in G.SIDES}, round(float(kwh.sum()), 1)
 
 
 def main():
     weather = read_compact()
-    out = {
-        "weather": "Open-Meteo archive, Jan 2026, 41.47 N 81.82 W",
-        "unit": "kWh of solar heat into the heated house in January",
-    }
+    out = {"weather": "Open-Meteo archive, Jan 2026, 41.47 N 81.82 W", "unit": "kWh of solar heat into the heated house in January"}
     for phase in ("current", "renovated"):
         cfg = G.load()
         full = G.solar_gains(cfg, weather, phase)
@@ -52,11 +46,7 @@ def main():
         self_only = G.solar_gains(G.load(shading={"include_surroundings": False}), weather, phase)
         open_sky = G.solar_gains(cfg, weather, phase, table=G.unshaded(table))
         rows = {}
-        for label, frame in (
-            ("no shading", open_sky),
-            ("house shades itself", self_only),
-            ("house and neighbours", full),
-        ):
+        for label, frame in (("no shading", open_sky), ("house shades itself", self_only), ("house and neighbours", full)):
             sides, total = by_side(cfg, frame, phase)
             rows[label] = dict(by_side=sides, total=total)
         # The 138° compass reading, without neighbours (they are fixed on the ground, not to the house).

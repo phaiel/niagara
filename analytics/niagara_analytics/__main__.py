@@ -12,10 +12,9 @@ House model (config/house_model.toml and house_model/<phase>/):
   python -m niagara_analytics solar --weather weather.csv --to solar.csv   # per-zone solar gain signals for the learner
 
 App snapshots (served at /api/analytics_snapshots/{kind}):
-  python -m niagara_analytics snapshot --weather weather.csv --to ../dist/analytics --database "host=... dbname=niagara"
+  python -m niagara_analytics snapshot --weather weather.csv --to snapshots --database "host=... dbname=niagara"
   python -m niagara_analytics snapshot --kinds rooms --learner-state radman.json ufman.json --database "..."
 """
-
 from __future__ import annotations
 import argparse
 import datetime as dt
@@ -37,9 +36,7 @@ def parse_set(pairs):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="niagara_analytics")
-    ap.add_argument(
-        "command", choices=["backtest", "tune", "export", "openings", "envelope", "solar", "snapshot", "air"]
-    )
+    ap.add_argument("command", choices=["backtest", "tune", "export", "openings", "envelope", "solar", "snapshot", "air"])
     ap.add_argument("--source", help="csv:PATH or timescale:CONNINFO")
     ap.add_argument("--start", type=dt.date.fromisoformat, help="first local day")
     ap.add_argument("--days", type=int)
@@ -67,8 +64,7 @@ def main(argv=None):
     cfg = config.load(a.config, overrides_path=a.overrides)
     if a.set:
         cfg = config.with_values(cfg, parse_set(a.set))
-    src = sources.open_source(a.source)
-    house = HS.load(cfg)
+    src = sources.open_source(a.source); house = HS.load(cfg)
     events = json.loads(pathlib.Path(a.events).read_text())["events"] if a.events else None
     if a.command == "export":
         starts = __import__("niagara_analytics.windows", fromlist=["day_starts"]).day_starts(cfg, a.start, a.days + 1)
@@ -87,7 +83,6 @@ def main(argv=None):
 
 def snapshots(a):
     from . import snapshot as S, learning
-
     hm = GEO.load(a.house_model)
     kinds = [k for k in a.kinds.split(",") if k]
     docs = []
@@ -98,9 +93,7 @@ def snapshots(a):
     if "solar" in kinds:
         if not a.weather:
             raise SystemExit("snapshot solar needs --weather")
-        docs.append(
-            S.document("solar", S.solar_snapshot(hm, GEO.read_weather_csv(a.weather), a.house_model), "house_model")
-        )
+        docs.append(S.document("solar", S.solar_snapshot(hm, GEO.read_weather_csv(a.weather), a.house_model), "house_model"))
     if "rooms" in kinds:
         if not a.learner_state:
             raise SystemExit("snapshot rooms needs --learner-state")
@@ -118,20 +111,10 @@ def snapshots(a):
 
 def solve_air(a):
     from . import air, rooms_plan, snapshot as S
-
     hm, cfg = GEO.load(a.house_model), config.load(a.config, overrides_path=a.overrides)
     system = json.loads(config.resolve(cfg, cfg.house.system_json).read_text())
-    print(
-        "wrote",
-        air.rebuild(
-            system,
-            S.house_snapshot(hm, a.house_model, air=False),
-            S.envelope_snapshot(hm, a.house_model),
-            rooms_plan.load(),
-            hm.calibration.people_btuh,
-            print,
-        ),
-    )
+    print("wrote", air.rebuild(system, S.house_snapshot(hm, a.house_model, air=False), S.envelope_snapshot(hm, a.house_model), rooms_plan.load(),
+                               hm.calibration.people_btuh, print))
 
 
 def house_model(a):
@@ -150,16 +133,9 @@ def house_model(a):
         if zones.empty:
             print("No zones mapped in [zones] of the house model; writing the house total only.")
         zones[learning.house.solar_signal_template.format(zone="house")] = GEO.house_solar(
-            hm,
-            per_window,
-            a.phase,
-            a.house_model,
-            GEO.delayed(hm, GEO.opaque_gains(hm, weather, a.phase, a.house_model), a.phase, a.house_model),
-        )
-        zones = zones.rename(
-            columns=lambda z: z if z.endswith(".solar") else learning.house.solar_signal_template.format(zone=z)
-        )
-        zones.index = GEO.interval_start(hm, zones.index)  # hourly buckets are labelled by their start
+            hm, per_window, a.phase, a.house_model, GEO.delayed(hm, GEO.opaque_gains(hm, weather, a.phase, a.house_model), a.phase, a.house_model))
+        zones = zones.rename(columns=lambda z: z if z.endswith(".solar") else learning.house.solar_signal_template.format(zone=z))
+        zones.index = GEO.interval_start(hm, zones.index)      # hourly buckets are labelled by their start
         long = zones.rename_axis("time").reset_index().melt(id_vars="time", var_name="signal_id", value_name="value")
         long.to_csv(a.to, index=False)
         print(f"wrote {len(long)} rows for {zones.shape[1]} signals to {a.to}")

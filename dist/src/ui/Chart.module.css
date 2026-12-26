@@ -1,0 +1,101 @@
+.chart {
+  margin: 0;
+}
+
+.empty {
+  padding: var(--s5) 0;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  min-height: var(--line);
+  align-items: center;
+  color: var(--text-2);
+  font-size: var(--t-sm);
+}
+
+.legend b {
+  color: var(--ink);
+  font-weight: var(--w-medium);
+}
+
+.when {
+  margin-left: auto;
+}
+
+.key {
+  display: inline-block;
+  width: 10px;
+  height: 0;
+  margin-right: var(--s1);
+  border-top: 2px solid;
+  vertical-align: middle;
+}
+
+.plot {
+  position: relative;
+}
+
+.plot svg {
+  display: block;
+  width: 100%;
+  height: 120px;
+  border-block: 1px solid var(--hair);
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.ink {
+  color: var(--ink);
+}
+
+.heat {
+  color: var(--heat);
+}
+
+.cool {
+  color: var(--cool);
+}
+
+.quiet {
+  color: var(--partition);
+}
+
+.mark {
+  stroke: var(--hair-strong);
+  vector-effect: non-scaling-stroke;
+}
+
+.high,
+.low {
+  position: absolute;
+  left: 0;
+  color: var(--text-3);
+  font-size: var(--t-xs);
+  pointer-events: none;
+}
+
+.high {
+  top: 2px;
+}
+
+.low {
+  bottom: 2px;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  padding-top: var(--s1);
+  color: var(--text-3);
+  font-size: var(--t-xs);
+}

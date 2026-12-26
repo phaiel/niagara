@@ -1,0 +1,83 @@
+# Architecture
+
+## The shape
+
+```text
+         house  ◄───── physics
+           ▲              ▲
+           │              │
+       telemetry ◄──── web app
+           ▲              ┆
+           │              ┆ HTTP, read only
+         server ◄┄┄┄┄┄┄┄┄┄┘
+        ▲      ▲
+  Viessmann   MQTT ──► TimescaleDB
+```
+
+Arrows point at what is imported. The three packages are a functional core: data in, data out, nothing else touched. The two apps are the shell that does the reading, storing and drawing. The rule holds because each package lists its dependencies and the linter refuses any other.
+
+The point of the split is that a question about the house can be answered, and tested, without a server, a browser or a boiler.
+
+## The house
+
+`packages/house` describes the house as components. It holds no physics and no readings.
+
+| Component | Is | Holds |
+| --- | --- | --- |
+| **House** | Everything about one house | Site, floors, constructions, areas, doors, plant |
+| **Construction** | What a wall or roof is made of | Layers with their resistance |
+| **Area** | Space at one temperature | Outline, walls, ceilings, thermostat, emitters, room labels |
+| **Room** | A label on the plan | A name and a place |
+| **Thermostat** | One control | Its zone valves |
+| **Emitter** | A radiator or a warm floor | The one valve that feeds it, its size and rating |
+| **Plant** | Boiler, separator, circuits | Pumps, mixing and meters |
+
+- An area is as big as the space that shares one temperature. A closet behind a shut door is its own area; an open kitchen and living room are one.
+- An area without a thermostat finds its own temperature. The basement, attic and sunroom are areas like any other, marked `buffer`.
+- An emitter names its valve, and several may name the same one. `null` means nobody knows yet, and Settings lists it.
+- A thermostat and its valves are two components and one control. The screens show them together, through `controlOf`.
+- Today's house and the planned one are two houses made from shared parts.
+
+What nobody has measured is a named option in `assumptions.ts`. Plan offers each as a what-if.
+
+## The physics
+
+Each step reads the house and the step before it.
+
+1. `heatPaths` lists every way heat leaves: each wall, window, ceiling and leak, with its conductance and what is on the far side.
+2. `calibrationFactor` scales them all to what the boiler burned over a known stretch of weather.
+3. `buildNetwork` lays the plan out as half-foot cells, links them, and factors the result once.
+4. `steadyState` holds some areas at a temperature and finds everything else: the heat they need, the flow through each door, every other temperature.
+5. `flowsByArea` adds the flows up by area; `temperatureMap` works out how each spot feels.
+
+`coldestDay` and `houseNow` ask step 4 the two questions the app has. An area's heat is the sum of its cells, and the house's is the sum of its areas.
+
+The air pattern in `results/` comes from a 3D solve in `analytics/`. It feeds the temperature map and is never shown.
+
+## The data
+
+Signals are worked out from the house: a thermostat brings its temperature, setpoint and call; a valve brings its position. A signal's id is its name in the database and does not change once used.
+
+One table, `reading`, holds what every source said. Events, burner cycles and averages are worked out from it when asked for, so there is nothing to fall out of step. Heat from a water meter is the exception: it is stored, marked `estimated`.
+
+A reading is `good`, `estimated` or `invalid` for ever. Whether it is `stale` depends on the clock, so that is decided when it is read.
+
+The API has four routes, all of them reads. Its shapes are in `packages/telemetry/src/api.ts`: the server checks requests with them, the web app checks answers with them, and `/api/openapi.json` is generated from them.
+
+## How to
+
+**Add a room or change a wall.** Edit `packages/house/src/houses/niagara/`. `npm run check` says if the floor has a gap. Its place on the plan, its heat loss and its signals follow.
+
+**Record a radiator's size.** Give it a `rating` in place of `null`. Heat supply then shows what it can give.
+
+**Add a kind of reading.** Add it to `signalsOf`. The collector subscribes to it, the API serves it and storage takes it.
+
+**Add a screen.** Add a folder to `apps/web/src/features/`, a route in `main.tsx` and a line in `Shell.tsx`.
+
+**Change the database.** Add a numbered file to `migrations/`. Never edit one that has run.
+
+## Not here yet
+
+- The learner in `analytics/` still reads the first app's description of the house and its database tables.
+- The sun layer and the 3D view of the first app have not been rebuilt.
+- Radiators and thermostats are placed in the house files. The first app's on-screen editor is gone.

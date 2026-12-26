@@ -1,0 +1,10 @@
+.temperature {
+  fill: var(--ink);
+  font-size: 1.6px;
+  font-weight: var(--w-strong);
+}
+
+.setpoint {
+  fill: var(--text-2);
+  font-size: 0.9px;
+}

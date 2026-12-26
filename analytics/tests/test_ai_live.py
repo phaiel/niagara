@@ -1,9 +1,7 @@
 """One real call per configured provider, only when its key is in the environment (never in CI by default).
 It proves the provider accepts the request and schema, not that the model's answer is good: the reply only
 has to meet the contract (schema plus room and time checks)."""
-
 import os, pathlib, sys, unittest
-
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from niagara_analytics import ai, config
 
