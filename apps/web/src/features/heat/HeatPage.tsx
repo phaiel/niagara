@@ -78,6 +78,7 @@ function HouseHeatPage({ houseId, built }: { houseId: string; built: boolean }) 
           <HouseHeat picture={picture} choice={choice} onChoose={setChoice} onSelect={select} />
         )
       }
+      panelKey={selected}
     >
       <Card className={styles.card ?? ''}>
         <FloorPlan

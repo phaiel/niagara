@@ -21,6 +21,12 @@ function Sources({ readings }: { readings: Readings }) {
         <Row label="Data">Simulation</Row>
       </Rows>
     );
+  if (readings.pending)
+    return (
+      <Rows>
+        <Row label="Server">{NONE}</Row>
+      </Rows>
+    );
   if (!readings.reachable)
     return (
       <Rows>

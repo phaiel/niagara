@@ -29,6 +29,8 @@ export type Readings = {
   ageSeconds: number | null;
   /** Whether the server could be reached at all. */
   reachable: boolean;
+  /** Live data has not answered yet, so a missing source is not a fault. */
+  pending: boolean;
 };
 
 function readingsOf(signals: Signal[], readings: Reading[], now: Date) {
@@ -60,8 +62,9 @@ export function useReadings(): Readings {
       ...readingsOf(signals, data?.readings ?? [], new Date(dataUpdatedAt)),
       sources: data?.sources ?? [],
       reachable: !isError,
+      pending: mode !== 'simulation' && data === undefined && !isError,
     }),
-    [signals, data, dataUpdatedAt, isError],
+    [signals, data, dataUpdatedAt, isError, mode],
   );
 }
 
