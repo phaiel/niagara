@@ -34,3 +34,9 @@ test('Dark puts the page in the dark scheme and keeps the choice', async () => {
   expect(document.documentElement.dataset.theme).toBe('dark');
   expect(localStorage.getItem('niagara.appearance')).toBe('dark');
 });
+
+test('without a server it says the server is not reachable', async () => {
+  localStorage.setItem('niagara.mode', 'live');
+  show();
+  expect(await screen.findByText('Not reachable')).toBeDefined();
+});

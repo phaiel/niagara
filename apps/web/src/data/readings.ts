@@ -52,7 +52,7 @@ function readingsOf(signals: Signal[], readings: Reading[], now: Date) {
 export function useReadings(): Readings {
   const { house, mode } = useApp();
   const signals = useMemo(() => signalsOf(house), [house]);
-  const { data, isError, dataUpdatedAt } = useQuery({
+  const { data, isError, failureCount, dataUpdatedAt } = useQuery({
     queryKey: ['latest', mode, house.id],
     queryFn: () => (mode === 'simulation' ? simulateLatest(house, new Date()) : api.latest()),
     refetchInterval: REFRESH_MS,
@@ -61,10 +61,11 @@ export function useReadings(): Readings {
     () => ({
       ...readingsOf(signals, data?.readings ?? [], new Date(dataUpdatedAt)),
       sources: data?.sources ?? [],
-      reachable: !isError,
-      pending: mode !== 'simulation' && data === undefined && !isError,
+      // A failed try is enough: React Query keeps isError false while it retries.
+      reachable: data !== undefined || (!isError && failureCount === 0),
+      pending: mode !== 'simulation' && data === undefined && failureCount === 0 && !isError,
     }),
-    [signals, data, dataUpdatedAt, isError, mode],
+    [signals, data, dataUpdatedAt, isError, failureCount, mode],
   );
 }
 
