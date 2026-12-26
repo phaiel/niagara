@@ -24,7 +24,7 @@ ISA-101 leaves exact colors to each site. The hex values are ours.
 | Color | Means |
 | --- | --- |
 | Gray | Normal, at rest, structure |
-| Black | Readings, and what is selected or can be pressed |
+| Ink | Readings, and what is selected or can be pressed |
 | Green | On |
 | Orange | Heat, supply water, above setpoint |
 | Blue | Cold, return water, below setpoint |
@@ -32,6 +32,8 @@ ISA-101 leaves exact colors to each site. The hex values are ours.
 | Red | Fault |
 
 Controls have no hue, so a control can never be mistaken for a reading. The logo is the one exception: it is always orange.
+
+Dark mode changes the token values in `theme.css` and leaves the components alone. Settings chooses System, Light or Dark.
 
 ## State
 
@@ -87,4 +89,4 @@ A temperature on the plan is a number only where a sensor reads it. Everything c
 
 ## Checks
 
-`format.test.ts` checks the formats, and the linter refuses a raw color outside the theme. That a screen uses `format.ts` for every number is left to review.
+`format.test.ts` checks the formats, `theme.test.ts` checks that every color has a light and a dark value and that text meets its contrast floor, and the linter refuses a raw color outside the theme. That a screen uses `format.ts` for every number is left to review.

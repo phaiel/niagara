@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Niagara</title>
+    <script>
+      try {
+        const saved = localStorage.getItem('niagara.appearance');
+        if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+      } catch {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   </head>
   <body>

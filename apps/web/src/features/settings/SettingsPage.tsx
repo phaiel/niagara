@@ -3,10 +3,15 @@ import { useApp } from '../../data/app.tsx';
 import { type Readings, useReadings } from '../../data/readings.ts';
 import { clock, day, NONE } from '../../format.ts';
 import { Page } from '../../shell/Shell.tsx';
-import { Card, Light, Row, Rows, Section } from '../../ui/index.tsx';
+import { Card, Light, Row, Rows, Section, Segments } from '../../ui/index.tsx';
 import styles from './settings.module.css';
 
 const SOURCES = { viessmann: 'Viessmann', mqtt: 'Sensors' } as const;
+const APPEARANCE = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+] as const;
 
 function Sources({ readings }: { readings: Readings }) {
   const { mode } = useApp();
@@ -50,13 +55,21 @@ function missingFrom({ areas }: House): { key: string; what: string; area: strin
 }
 
 export function SettingsPage() {
-  const { house } = useApp();
+  const { house, appearance, pickAppearance } = useApp();
   const readings = useReadings();
   const missing = missingFrom(house);
   return (
     <Page bar={<h1>Settings</h1>}>
       <div className={styles.columns}>
         <Card>
+          <Section title="Appearance">
+            <Segments
+              label="Appearance"
+              options={APPEARANCE}
+              value={appearance}
+              onChange={pickAppearance}
+            />
+          </Section>
           <Section title="Data sources">
             {house.built ? <Sources readings={readings} /> : NONE}
           </Section>
