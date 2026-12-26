@@ -27,6 +27,7 @@ npm run check                   # everything a change must pass
 npm run fix                     # formats, and fixes what can be fixed safely
 npm run house                   # after a change to the house: checks it and exports it for the app
 npm run report                  # the coldest day, area by area, in the terminal
+npm run sync-dist               # refresh dist/, the folder the hosted copy is published from
 ```
 
 Without Nickel, `check` only makes sure the exported house is as new as its files. CI works it out again.
@@ -44,6 +45,7 @@ packages/twin        joins the two: replays readings through the physics, and tu
 apps/server          collects readings, stores them, serves them, learns from them every night
 apps/web             the screens
 analytics            Python: offline geometry, shade and air solves. Its learner is the first app's; packages/twin replaces it
+dist                 the hosted copy of the web app, from `npm run sync-dist`
 ```
 
 - [Style guide](docs/style-guide.md): the rules, and which are enforced

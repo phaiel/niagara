@@ -92,6 +92,7 @@ function HouseHeatPage({ houseId, built }: { houseId: string; built: boolean }) 
           />
         )
       }
+      panelKey={selected}
     >
       <Card className={styles.card ?? ''}>
         <FloorPlan

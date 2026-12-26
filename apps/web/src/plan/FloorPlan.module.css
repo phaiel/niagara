@@ -62,9 +62,16 @@
   cursor: pointer;
 }
 
+.area:focus,
+.doorway:focus {
+  outline: none;
+}
+
 .area:focus-visible,
 .doorway:focus-visible {
-  outline: 0.2px solid var(--ink);
+  outline: none;
+  stroke: var(--ink);
+  stroke-width: 0.2;
   box-shadow: none;
 }
 

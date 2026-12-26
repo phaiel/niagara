@@ -49,9 +49,11 @@ function accuracyNow({ trials }: Tuning) {
 }
 
 export function ModelPage() {
-  const { data, isError } = useTuning();
+  const { data, isError, failureCount } = useTuning();
   const accuracy = data && accuracyNow(data);
   const days = data?.days;
+  // A failed try is enough: React Query keeps isError false while it retries.
+  const reachable = data !== undefined || (!isError && failureCount === 0);
   return (
     <Page
       bar={
@@ -64,7 +66,7 @@ export function ModelPage() {
               {days ? `${days.usable} / ${days.needed}` : NONE}
             </Readout>
           ) : null}
-          {isError ? <Readout label="Server">Not reachable</Readout> : null}
+          {reachable ? null : <Readout label="Server">Not reachable</Readout>}
         </>
       }
     >

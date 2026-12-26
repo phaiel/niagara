@@ -76,6 +76,7 @@ export function HomePage() {
           <HousePanel readings={readings} />
         )
       }
+      panelKey={selected}
     >
       <Card className={styles.card ?? ''}>
         {view === 'plan' ? (

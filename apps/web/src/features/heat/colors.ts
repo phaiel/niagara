@@ -1,4 +1,4 @@
-// The temperature scale: blue below the target, white at it, orange above. The same step anywhere is the same change.
+// The temperature scale: blue below the target, the paper color at it, orange above. The same step anywhere is the same change.
 
 /** Degrees from the target to either end of the scale. */
 export const HALF_RANGE_F = 8;
@@ -18,11 +18,31 @@ export function parseHex(hex: string): Rgb {
   return [channel(0), channel(1), channel(2)];
 }
 
-/** The scale's colors as the theme gives them. */
-export function themeScale(): Scale {
-  const theme = getComputedStyle(document.documentElement);
-  const read = (name: string) => parseHex(theme.getPropertyValue(name));
-  return { cold: read('--cool'), middle: read('--paper'), hot: read('--heat') };
+const RGB = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/;
+
+/** A used color, as the browser resolves it: `rgb(43, 134, 227)`, or a hex value from the theme. */
+export function parseRgb(color: string): Rgb {
+  const given = color.trim();
+  if (given.startsWith('#')) return parseHex(given);
+  const hit = given.match(RGB);
+  if (!hit?.[1] || !hit[2] || !hit[3]) throw new Error(`Not an RGB color: ${color}`);
+  return [Number(hit[1]), Number(hit[2]), Number(hit[3])];
+}
+
+/** The color a theme token actually paints, after light or dark is chosen. */
+function used(name: string): Rgb {
+  const probe = document.createElement('span');
+  probe.style.color = `var(${name})`;
+  document.body.append(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return parseRgb(color);
+}
+
+/** The scale's colors as the theme gives them. `scheme` is the page's current light or dark. */
+export function themeScale(scheme: 'light' | 'dark'): Scale {
+  if (scheme !== 'light' && scheme !== 'dark') throw new Error(`Unknown scheme ${scheme}`);
+  return { cold: used('--cool'), middle: used('--paper'), hot: used('--heat') };
 }
 
 export function colorOf(offF: number, { cold, middle, hot }: Scale): Rgb {

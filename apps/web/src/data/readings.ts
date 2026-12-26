@@ -30,6 +30,8 @@ export type Readings = {
   ageSeconds: number | null;
   /** Whether the server could be reached at all. */
   reachable: boolean;
+  /** Live data has not answered yet, so a missing source is not a fault. */
+  pending: boolean;
 };
 
 function readingsOf(signals: Signal[], readings: Reading[], now: Date) {
@@ -62,7 +64,8 @@ export function useReadings(): Readings {
   const { house } = useApp();
   const simulated = useSource();
   const signals = useMemo(() => signalsOf(house), [house]);
-  const { data, isError, dataUpdatedAt } = useQuery({
+  const { mode } = useApp();
+  const { data, isError, failureCount, dataUpdatedAt } = useQuery({
     queryKey: ['latest', house.id, simulated],
     queryFn: () => (simulated ? simulateLatest(simulated, new Date()) : api.latest()),
     refetchInterval: REFRESH_MS,
@@ -71,9 +74,11 @@ export function useReadings(): Readings {
     () => ({
       ...readingsOf(signals, data?.readings ?? [], new Date(dataUpdatedAt)),
       sources: data?.sources ?? [],
-      reachable: !isError,
+      // A failed try is enough: React Query keeps isError false while it retries.
+      reachable: data !== undefined || (!isError && failureCount === 0),
+      pending: mode !== 'simulation' && data === undefined && failureCount === 0 && !isError,
     }),
-    [signals, data, dataUpdatedAt, isError],
+    [signals, data, dataUpdatedAt, isError, failureCount, mode],
   );
 }
 

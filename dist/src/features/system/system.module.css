@@ -1,0 +1,75 @@
+.card {
+  height: 100%;
+  padding: var(--s4);
+  overflow: auto;
+}
+
+.schematic {
+  width: 100%;
+  min-width: 760px;
+  max-height: 100%;
+}
+
+.pipe {
+  fill: none;
+  stroke-width: 3;
+}
+
+.supply {
+  stroke: var(--heat);
+}
+
+.return {
+  stroke: var(--cool);
+}
+
+.quiet {
+  stroke: var(--hair-strong);
+}
+
+.symbol {
+  fill: var(--paper);
+  stroke: var(--wire);
+  stroke-width: 1.5;
+}
+
+.symbolOn {
+  fill: var(--heat-tint);
+  stroke: var(--heat);
+  stroke-width: 1.5;
+}
+
+.burning {
+  fill: var(--on);
+}
+
+.solid {
+  fill: var(--ink);
+}
+
+.label,
+.value {
+  fill: var(--text-2);
+  font-size: var(--t-xs);
+  text-anchor: middle;
+}
+
+.value {
+  fill: var(--ink);
+  font-size: var(--t-md);
+  font-weight: var(--w-medium);
+}
+
+.lane {
+  fill: var(--ink);
+  font-size: var(--t-md);
+  font-weight: var(--w-strong);
+  text-anchor: end;
+}
+
+.areaName {
+  color: var(--text-2);
+  font-size: var(--t-xs);
+  line-height: 1.25;
+  text-align: center;
+}

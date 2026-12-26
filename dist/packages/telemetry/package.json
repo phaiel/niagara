@@ -1,0 +1,11 @@
+{
+  "name": "@niagara/telemetry",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@niagara/basics": "file:../basics",
+    "@niagara/house": "file:../house",
+    "zod": "^4.6.7"
+  }
+}

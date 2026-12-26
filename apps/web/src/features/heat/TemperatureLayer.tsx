@@ -1,6 +1,7 @@
 import type { House } from '@niagara/house';
 import { PLAN_CELL_FT, type PlanGrid, STEP } from '@niagara/physics';
 import { useId, useMemo } from 'react';
+import { useApp } from '../../data/app.tsx';
 import { outlinePath } from '../../plan/shape.ts';
 import { colorOf, type Rgb, type Scale, themeScale } from './colors.ts';
 import type { HeatPicture } from './useHeat.ts';
@@ -53,7 +54,9 @@ const onLevel = ({ areas }: House, level: number) =>
 /** The temperature map of one floor, under its walls. */
 export function TemperatureLayer({ picture, level }: { picture: HeatPicture; level: number }) {
   const clip = useId();
-  const href = useMemo(() => draw(picture, level, themeScale()), [picture, level]);
+  const { scheme } = useApp();
+  const scale = useMemo(() => themeScale(scheme), [scheme]);
+  const href = useMemo(() => draw(picture, level, scale), [picture, level, scale]);
   const { house, network } = picture.model;
   const { origin, columns, rows } = network.grid;
   return (
