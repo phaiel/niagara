@@ -43,8 +43,15 @@ let rec
             layers = s.about "From the far side to the room." (some (ref "Layer")),
             filmsR = s.about "Both air films together." s.from_zero,
             measuredShare = s.about "Measured loss over calculated loss, where walls like this have been measured." s.positive,
+            sunAbsorbed = s.optional (s.about "Share of the sun on its outer face that it takes in." s.share),
           },
-        u = s.record { name = s.text, u = s.positive, include capacity },
+        u =
+          s.record {
+            name = s.text,
+            u = s.positive,
+            include capacity,
+            sunAdmitted = s.optional (s.about "Share of the sun on glass and frame that ends up indoors (SHGC)." s.share),
+          },
       },
 
     Opening =
@@ -236,6 +243,9 @@ let rec
         built = s.about "True for the house that stands today; a planned house has no live readings." s.flag,
         site =
           s.record {
+            latitude = s.about "Two decimals, about a kilometre: enough for the sun and the weather, and no address." s.number,
+            longitude = s.about "East is positive." s.number,
+            groundReflects = s.about "Share of the sun that the ground outside throws back." s.share,
             frontAzimuth = s.about "Compass bearing the street side faces." s.number,
             designOutdoorF = s.number,
             groundF = s.about "Deep ground: about the year's average air temperature." s.number,

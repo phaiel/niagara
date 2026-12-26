@@ -5,14 +5,19 @@ import { createApp } from './api/app.ts';
 import { connect } from './database/connect.ts';
 import { migrate } from './database/migrate.ts';
 import { createStore, type Store } from './database/store.ts';
+import { createTunings } from './database/tunings.ts';
 import { type Environment, readEnvironment } from './environment.ts';
 import { createHealth, type Health } from './health.ts';
+import { tuneApart } from './learning/apart.ts';
+import { createLearner } from './learning/learner.ts';
 import { createLog, type Log } from './log.ts';
 import { listen } from './mqtt/collect.ts';
 import { repeat } from './schedule.ts';
 import { viessmannClient } from './viessmann/client.ts';
 import { pollBoiler } from './viessmann/collect.ts';
 import { tokenSource } from './viessmann/tokens.ts';
+import { weatherClient } from './weather/client.ts';
+import { pollWeather } from './weather/collect.ts';
 
 const DERIVE_EVERY_MS = 30_000;
 const SHUTDOWN_MS = 10_000;
@@ -50,6 +55,12 @@ function startMqtt({ env, signals, store, health, log }: Parts) {
   return listen({ url, username, password, signals, store, health, log });
 }
 
+function startWeather({ env, house, signals, store, health, log, stopping }: Parts) {
+  if (!env.WEATHER) return;
+  const client = weatherClient(house.site);
+  return repeat(pollWeather({ client, signals, store, health, log }), stopping);
+}
+
 function startHeat({ house, signals, store, log, stopping }: Parts) {
   const inputs = signals.filter((s) => s.source.kind === 'mqtt').map((s) => s.id);
   return repeat(async () => {
@@ -82,9 +93,19 @@ async function main() {
     health: createHealth(),
     stopping: stop.signal,
   };
-  const loops = [startBoiler(parts), startHeat(parts)];
+  const learner = createLearner({
+    ...parts,
+    tunings: createTunings(database),
+    tune: (job) => tuneApart(job, stop.signal),
+  });
+  const loops = [
+    startBoiler(parts),
+    startWeather(parts),
+    startHeat(parts),
+    repeat(learner.tryAgain, stop.signal),
+  ];
   const stopMqtt = startMqtt(parts);
-  const app = createApp({ ...parts, webRoot: env.WEB_ROOT });
+  const app = createApp({ ...parts, learner, webRoot: env.WEB_ROOT });
   const server = serve({ fetch: app.fetch, port: env.PORT }, ({ port }) =>
     log.info({ port }, 'ready'),
   );

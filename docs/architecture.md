@@ -3,18 +3,18 @@
 ## The shape
 
 ```text
-         house  ◄───── physics
-           ▲              ▲
-           │              │
-       telemetry ◄──── web app
-           ▲              ┆
-           │              ┆ HTTP, read only
-         server ◄┄┄┄┄┄┄┄┄┄┘
-        ▲      ▲
-  Viessmann   MQTT ──► TimescaleDB
+         house  ◄────── physics
+           ▲               ▲
+           │               │
+       telemetry ◄─────── twin
+           ▲               ▲
+           ├───────────────┤
+         server ◄┄┄┄┄┄┄ web app
+        ▲   ▲   ▲    HTTP, read only
+ Viessmann MQTT weather
 ```
 
-Arrows point at what is imported. The three packages are a functional core: data in, data out, nothing else touched. The two apps are the shell that does the reading, storing and drawing. The rule holds because each package lists its dependencies and the linter refuses any other.
+Arrows point at what is imported; a package may also use anything below what it points at. The server keeps its readings in TimescaleDB. The four packages are a functional core: data in, data out, nothing else touched. The two apps are the shell that does the reading, storing and drawing. The rule holds because each package lists its dependencies and the linter refuses any other.
 
 The point of the split is that a question about the house can be answered, and tested, without a server, a browser or a boiler.
 
@@ -76,13 +76,14 @@ Each step reads the house and the step before it.
 
 ```text
 World  (house, never changes) ─┐
-Inputs (weather, setpoints) ───┼─► weather ► valves ► thermostats ► burner ► heat ► sensors ─► next State
+Inputs (weather, setpoints) ───┼─► weather ► sunshine ► valves ► thermostats ► burner ► heat ► sensors ─► next State
 State  (this minute) ──────────┘
 ```
 
 - **State** is plain data: temperatures, valves, burner, clock, meters. Save it, load it, carry on.
 - **Heat** is one balance over the areas and the boiler water, solved at the end of the minute. Each wall is a chain of pieces, thick layers cut into several, and each emitter a store between water and room; both touch only two unknowns, so they are worked out of the balance first and put back after.
-- **Simulation**, a what-if and a replay are the same loop with different `Inputs`. A replay gives the recorded valves; the thermostats then decide nothing.
+- **Simulation**, a what-if and a replay are the same loop with different `Inputs`. A replay gives the recorded valves and water; the thermostats and the boiler then decide nothing.
+- **Sunshine** works out where the sun is, how much of each window and wall it reaches, and what comes in. A tenth warms the room's air and the rest its walls and floors. On an outer wall it is the same as warmer air outside. Shade comes from `results/shade.json`, ray-cast from the 3D model and the neighbors' buildings by `python -m niagara_analytics shade`.
 
 Two things are filled in where the house does not know them. A radiator nobody has measured is taken to be the size that holds its area on the coldest day, so the loop cannot say whether it is too small. An emitter whose valve is unknown runs as though its area had its own thermostat.
 
@@ -90,15 +91,36 @@ The heat map is not part of the loop. It is worked out for the one moment on scr
 
 The air pattern in `results/` comes from a 3D solve in `analytics/`. It feeds the temperature map and is never shown.
 
+## Learning the house
+
+`packages/twin` joins readings and physics, in both directions and by the same signal names. `sensed` turns a state into what the sensors would say, which is how Simulation mode works. `replayOf` turns what the sensors said into the loop's `Inputs`. Nothing past that point can tell a real house from a simulated one.
+
+```text
+reading ─► recording ─► replay ─► rehearse ─► least squares ─► judge ─► tuning
+           35 days     Inputs,    run the      traits that      better on    one row
+           by signal   usable     loop, note   miss least       unseen days?  a night
+                       days       the misses
+```
+
+- **Traits** (`packages/physics/src/traits.ts`) are what readings may correct: heat loss, heat held, people and appliances, sun, and each emitter nobody has rated. Each multiplies what the house files say, so 1 is "as described". `traitsOf(house)` works the list out. What someone has measured has no trait.
+- **A day is usable** when weather, sunlight and every area's valve, call or setpoint were known for 95% of it. Two usable days must come before it; the rooms are held at their readings through those, so the walls start with the heat they really had.
+- **The nightly try** needs 7 days to learn from and keeps the latest 3 back. It runs on its own thread. The new traits replace the old only if they miss by a tenth less on the 3 days they never saw.
+- **A tuning belongs to a description.** Each row carries a fingerprint of the untuned house and the physics. Edit either and older tunings no longer apply; the next night starts again from what is now described.
+- **Traits apply everywhere**: Plan, Simulation, and the planned house, which keeps today's corrections for the parts it shares.
+
+Trust the predictions before the parts. When something in the house files is wrong, or happens that the model has no word for, such as an open window, the traits take up the slack: rooms can be predicted to half a degree while "People and appliances" is far from the truth. The ranges cover noise and drift, not a wrong fact.
+
 ## The data
 
 Signals are worked out from the house: a thermostat brings its temperature, setpoint and call; a valve brings its position. A signal's id is its name in the database and does not change once used.
 
-One table, `reading`, holds what every source said. Events, burner cycles and averages are worked out from it when asked for, so there is nothing to fall out of step. Heat from a water meter is the exception: it is stored, marked `estimated`.
+One table, `reading`, holds what every source said. Events, burner cycles and averages are worked out from it when asked for, so there is nothing to fall out of step. Heat from a water meter is the exception: it is stored, marked `estimated`. So is what the weather service says, which is a model of the weather near the house and not a reading of it.
+
+A second table, `tuning`, holds one row for each night's try, adopted or not. Rows are only added. The model in use is the newest adopted row for the house as described.
 
 A reading is `good`, `estimated` or `invalid` for ever. Whether it is `stale` depends on the clock, so that is decided when it is read.
 
-The API has four routes, all of them reads. Its shapes are in `packages/telemetry/src/api.ts`: the server checks requests with them, the web app checks answers with them, and `/api/openapi.json` is generated from them.
+The API has five routes, all of them reads. Its shapes are in `packages/telemetry/src/api.ts`: the server checks requests with them, the web app checks answers with them, and `/api/openapi.json` is generated from them.
 
 ## How to
 
@@ -112,6 +134,10 @@ The API has four routes, all of them reads. Its shapes are in `packages/telemetr
 
 **Add something that acts over time.** Write a system and put it in `SYSTEMS`. If it remembers anything, that goes in `State`.
 
+**Let readings correct something new.** Add a trait and use it where the physics makes that value. The tuner, the storage and the Model page work from `traitsOf`.
+
+**Move a window or a wall.** Afterwards run `python -m niagara_analytics shade` in `analytics/`. A new one counts as unshaded until then, and a test says so; one that only moved keeps its old shade.
+
 **Add a kind of reading.** Add it to `signalsOf`. The collector subscribes to it, the API serves it and storage takes it.
 
 **Add a screen.** Add a folder to `apps/web/src/features/`, a route in `main.tsx` and a line in `Shell.tsx`.
@@ -120,8 +146,8 @@ The API has four routes, all of them reads. Its shapes are in `packages/telemetr
 
 ## Not here yet
 
-- The screen for replay: a recorded day beside what the loop makes of it. The loop takes recorded valves already; it needs readings.
-- Sun in the loop. People and appliances are a steady 3,000 Btu/h.
-- The learner in `analytics/` still reads the first app's description of the house and its database tables.
+- The screen for replay: a recorded day beside what the loop makes of it. `rehearse` already works it out.
+- Learning what the physics leaves over, such as when people are home. People and appliances are steady through the day.
+- Wind. Air leaks at one rate, whatever the weather.
 - The sun layer and the 3D view of the first app have not been rebuilt.
 - Radiators and thermostats are placed in the house files. The first app's on-screen editor is gone.

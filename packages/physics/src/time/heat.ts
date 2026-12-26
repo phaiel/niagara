@@ -1,7 +1,7 @@
 import { MINUTES_PER_HOUR } from '../constants.ts';
 import { doorConductance } from '../solve/doors.ts';
 import { add, type Balance, copyOf, emptyBalance, give, join, solve } from './balance.ts';
-import { type System, supplyTargetF } from './controls.ts';
+import { recordedWaterF, type System, supplyTargetF } from './controls.ts';
 import { WATER_LB_PER_GAL } from './settings.ts';
 import { onTheirOwn, type ReadySlab } from './slab.ts';
 import type { Inputs, State } from './state.ts';
@@ -12,6 +12,8 @@ import type { World } from './world.ts';
 //
 // The unknowns are the areas and the boiler water. Walls and emitters are worked out of the balance first and put back
 // after, since each touches only two of those.
+
+const total = (values: number[]) => values.reduce((sum, v) => sum + v, 0);
 
 /** The parts of the balance that are the same every minute. */
 const fixedParts = new WeakMap<World, Balance>();
@@ -41,6 +43,27 @@ function fixedPart(world: World): Balance {
   return balance;
 }
 
+/** Ties a place to a recorded temperature so firmly that it cannot stray, Btu/h·°F. */
+const HOLD = 1e7;
+
+/** What each place solved for was recorded to be: the areas, then the water. Null where the balance decides. */
+const recordedPlaces = (world: World, { minute }: State, inputs: Inputs): (number | null)[] => [
+  ...world.house.areas.map((area) => inputs.roomF(area.id, minute)),
+  recordedWaterF(world, minute, inputs),
+];
+
+function hold(balance: Balance, recorded: (number | null)[]) {
+  for (const [place, f] of recorded.entries()) {
+    if (f === null) continue;
+    add(balance, place, place, HOLD);
+    give(balance, place, HOLD * f);
+  }
+}
+
+/** Btu/h it took to keep a place where it was recorded. */
+const holding = (recordedF: number | null | undefined, f = 0) =>
+  recordedF === null || recordedF === undefined ? 0 : HOLD * (recordedF - f);
+
 /** An emitter between the water and its room, both conductances as they stand this minute. */
 type Running = {
   flowUa: number;
@@ -52,7 +75,11 @@ type Running = {
   f: number;
 };
 
-function running(world: World, state: State): Running[] {
+/** The water each circuit is meant to get: as recorded, or by the weather. */
+const targetsOf = (world: World, state: State, { supplyF }: Inputs): number[] =>
+  world.circuits.map((c) => supplyF(c.id, state.minute) ?? supplyTargetF(world, c, state.outdoorF));
+
+function running(world: World, state: State, targets: number[]): Running[] {
   return world.emitters.map((emitter, i) => {
     const f = state.emitters[i] ?? 0;
     const roomF = state.rooms[emitter.room] ?? 0;
@@ -63,7 +90,7 @@ function running(world: World, state: State): Running[] {
     const open = state.controls[emitter.control]?.open === true;
     if (!open || !circuit) return { ...emitter, waterUa: 0, flowUa: 0, roomUa, stored, f };
     // A mixing valve lets in only as much boiler water as brings the supply to its target.
-    const targetF = supplyTargetF(world, circuit, state.outdoorF);
+    const targetF = targets[emitter.circuit] ?? state.waterF;
     const wide = !circuit.mixing || state.waterF <= targetF;
     const opening = wide ? 1 : Math.max(0, (targetF - f) / (state.waterF - f));
     return { ...emitter, waterUa: emitter.flowUa * opening, roomUa, stored, f };
@@ -78,13 +105,28 @@ function joinDoors(balance: Balance, { doorways }: World, { rooms }: State, shut
   }
 }
 
+/** Btu/h of sun into the first and last piece of each slab. */
+const sunOnSlabs = ({ fabric, sunfall }: World, { sun }: State): [number, number][] =>
+  fabric.slabs.map(({ from, to, links }, i) => {
+    const [near, far] = sunfall.shares[i] ?? [0, 0];
+    const outside = (links.at(-1) ?? 0) * (sun.outerF[i] ?? 0);
+    return [near * (sun.rooms[from] ?? 0), far * (sun.rooms[to] ?? 0) + outside];
+  });
+
+/** Btu/h of sun the house takes in, through its glass and its outer faces. */
+const sunTakenIn = ({ fabric }: World, { sun }: State) =>
+  total(sun.rooms) +
+  total(fabric.slabs.map(({ links }, i) => (links.at(-1) ?? 0) * (sun.outerF[i] ?? 0)));
+
 /** The minute's balance: the fixed part, the heat everything starts with, and the emitters as they are running. */
 function balanceOf(world: World, state: State, emitters: Running[], own: number[][]): Balance {
   const balance = copyOf(fixedPart(world));
-  const { water, capacities, waterCapacity, fabric, stepH } = world;
-  for (const [room, f] of state.rooms.entries())
-    give(balance, room, ((capacities[room] ?? 0) / stepH) * f);
-  give(balance, water, (waterCapacity / stepH) * state.waterF + state.burner.btuh);
+  const { water, capacities, waterCapacity, fabric, stepH, sunfall } = world;
+  for (const [room, f] of state.rooms.entries()) {
+    const sun = (state.sun.rooms[room] ?? 0) * (sunfall.toAir[room] ?? 1);
+    give(balance, room, ((capacities[room] ?? 0) / stepH) * f + sun);
+  }
+  give(balance, water, (waterCapacity / stepH) * state.waterF);
   for (const [i, { from, to, links }] of fabric.slabs.entries()) {
     give(balance, from, (links[0] ?? 0) * (own[i]?.[0] ?? 0));
     give(balance, to, (links.at(-1) ?? 0) * (own[i]?.at(-1) ?? 0));
@@ -100,28 +142,37 @@ function balanceOf(world: World, state: State, emitters: Running[], own: number[
   return balance;
 }
 
+type Ran = { waterF: number; targets: number[]; emitters: Running[]; heatFrom: number[] };
+
 /** What a circuit's meter shows. A circuit that is not flowing keeps the water it last had. */
-function circuitsAfter(world: World, state: State, emitters: Running[], heatFrom: number[]) {
+function circuitsAfter(world: World, state: State, { waterF, targets, emitters, heatFrom }: Ran) {
   return world.circuits.map((circuit, i) => {
     const flowing = emitters.flatMap((e, k) =>
       e.circuit === i && e.flowUa > 0 ? [{ ...e, k }] : [],
     );
     const flowUa = flowing.reduce((sum, e) => sum + e.flowUa, 0);
-    if (!flowUa) return { supplyF: state.circuits[i]?.supplyF ?? state.waterF, btuh: 0, gpm: 0 };
-    const targetF = supplyTargetF(world, circuit, state.outdoorF);
+    if (!flowUa) return { supplyF: state.circuits[i]?.supplyF ?? waterF, btuh: 0, gpm: 0 };
     return {
-      supplyF: circuit.mixing ? Math.min(state.waterF, targetF) : state.waterF,
+      supplyF: circuit.mixing ? Math.min(waterF, targets[i] ?? waterF) : waterF,
       btuh: flowing.reduce((sum, e) => sum + (heatFrom[e.k] ?? 0), 0),
       gpm: flowUa / (2 * WATER_LB_PER_GAL * MINUTES_PER_HOUR),
     };
   });
 }
 
-export const heat: System = (world, state, { shut }) => {
-  const own = world.fabric.slabs.map((slab, i) => onTheirOwn(slab, state.slabs[i] ?? []));
-  const emitters = running(world, state);
+export const heat: System = (world, state, inputs) => {
+  const sunOn = sunOnSlabs(world, state);
+  const own = world.fabric.slabs.map((slab, i) =>
+    onTheirOwn(slab, state.slabs[i] ?? [], sunOn[i] ?? [0, 0]),
+  );
+  const targets = targetsOf(world, state, inputs);
+  const emitters = running(world, state, targets);
+  const recorded = recordedPlaces(world, state, inputs);
+  const boilerDecides = recorded[world.water] === null;
   const balance = balanceOf(world, state, emitters, own);
-  joinDoors(balance, world, state, shut);
+  joinDoors(balance, world, state, inputs.shut);
+  if (boilerDecides) give(balance, world.water, state.burner.btuh);
+  hold(balance, recorded);
   const known = [state.outdoorF, world.house.site.groundF];
   const at = [...solve(balance, known), ...known];
   const rooms = at.slice(0, world.water);
@@ -137,15 +188,20 @@ export const heat: System = (world, state, { shut }) => {
       (stored * f + waterUa * waterF + roomUa * (rooms[room] ?? 0)) / (stored + waterUa + roomUa),
   );
   const heatFrom = emitters.map((e, i) => e.waterUa * (waterF - (after[i] ?? 0)));
-  const gains = world.gains.reduce((sum, btuh) => sum + btuh, 0);
+  const heldUp = total(rooms.map((f, i) => holding(recorded[i], f)));
+  const gains = total(world.gains) + sunTakenIn(world, state) + heldUp;
+  // With the water recorded, the boiler is whatever kept it there.
+  const burned = holding(recorded[world.water], waterF);
   return {
     rooms,
     waterF,
     slabs,
     emitters: after,
-    circuits: circuitsAfter(world, { ...state, waterF }, emitters, heatFrom),
+    circuits: circuitsAfter(world, state, { waterF, targets, emitters, heatFrom }),
+    ...(boilerDecides ? {} : { burner: { on: burned > 0, btuh: burned, overFMin: 0 } }),
     meters: {
       ...state.meters,
+      burnerBtu: state.meters.burnerBtu + burned * world.stepH,
       gainsBtu: state.meters.gainsBtu + gains * world.stepH,
       lostBtu: state.meters.lostBtu + leaving(world, at, slabs) * world.stepH,
     },

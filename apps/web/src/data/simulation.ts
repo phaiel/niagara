@@ -8,8 +8,7 @@ import {
   type Latest,
   signalsOf,
 } from '@niagara/telemetry';
-import type { Scenario } from './scenario.ts';
-import { type Run, runFor } from './simulatedRun.ts';
+import { type Run, runFor, type Simulated } from './simulatedRun.ts';
 
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
@@ -17,11 +16,8 @@ const HOURS_PER_DAY = 24;
 const POINTS = 96;
 const SHOWN_EVENTS = 50;
 
-/** Which house is living through what. */
-export type Simulated = { houseId: string; scenario: Scenario };
-
-const during = ({ houseId, scenario }: Simulated, hours: number, now: Date) =>
-  runFor(houseId, scenario, Math.ceil(hours / HOURS_PER_DAY), now);
+const during = (simulated: Simulated, hours: number, now: Date) =>
+  runFor(simulated, Math.ceil(hours / HOURS_PER_DAY), now);
 
 const timeOf = ({ startMs }: Run, minute: number) =>
   new Date(startMs + minute * MS_PER_MINUTE).toISOString();

@@ -31,7 +31,7 @@ function* living(slab: ReadySlab, room: (hour: number) => number, outer: (hour: 
   for (let i = 1; ; i++) {
     const hour = i * stepH;
     const [a, b] = [room(hour), outer(hour)];
-    pieces = onTheirOwn(slab, pieces).map(
+    pieces = onTheirOwn(slab, pieces, [0, 0]).map(
       (own, k) => own + (slab.near[k] ?? 0) * a + (slab.far[k] ?? 0) * b,
     );
     const into = (slab.links[0] ?? 0) * (a - (pieces[0] ?? 0));

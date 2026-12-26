@@ -7,6 +7,7 @@ import {
   type HeatModel,
   houseNow,
   type SteadyState,
+  type Traits,
   temperatureMap,
   warmSurfaces,
 } from '@niagara/physics';
@@ -77,12 +78,12 @@ function solveColdest(model: HeatModel, shut: ReadonlySet<string>): Solved {
   };
 }
 
-export function useHeatModel(houseId: string, answers: Answers): HeatModel {
+export function useHeatModel(houseId: string, answers: Answers, traits: Traits): HeatModel {
   return useMemo(() => {
     const house = houses(answers).find((h) => h.id === houseId);
     if (!house) throw new Error(`No house called ${houseId}`);
-    return calibratedModel(house);
-  }, [houseId, answers]);
+    return calibratedModel(house, traits);
+  }, [houseId, answers, traits]);
 }
 
 /** The house's temperatures and heat flows, now or on the coldest day; null while there is nothing to go on. */

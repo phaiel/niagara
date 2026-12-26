@@ -7,6 +7,7 @@ const NOW = new Date('2026-12-25T21:15:00-05:00');
 const living = (scenario: Partial<Scenario> = {}) => ({
   houseId: 'today',
   scenario: { ...USUAL, ...scenario },
+  traits: {},
 });
 const valuesOf = async (simulated: ReturnType<typeof living>, now = NOW) =>
   new Map((await simulateLatest(simulated, now)).readings.map((r) => [r.signal, r.value ?? 0]));
@@ -29,6 +30,18 @@ test('a colder day burns more gas', async () => {
   const mild = await valuesOf(living());
   const cold = await valuesOf(living({ weather: 'coldest' }));
   expect(cold.get(BOILER.gasToday)).toBeGreaterThan(2 * (mild.get(BOILER.gasToday) ?? 0));
+});
+
+test('a house that readings say is tighter burns less', async () => {
+  const described = await valuesOf(living({ weather: 'cold' }));
+  const tighter = await valuesOf({ ...living({ weather: 'cold' }), traits: { heat_loss: 0.7 } });
+  expect(tighter.get(BOILER.gasToday)).toBeLessThan(0.85 * (described.get(BOILER.gasToday) ?? 0));
+});
+
+test('a clear sky saves gas', async () => {
+  const dull = await valuesOf(living());
+  const clear = await valuesOf(living({ sky: 'clear' }));
+  expect(clear.get(BOILER.gasToday)).toBeLessThan(dull.get(BOILER.gasToday) ?? 0);
 });
 
 test('a night setback shows in the history', async () => {

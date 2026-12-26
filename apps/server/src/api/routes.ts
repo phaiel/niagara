@@ -8,6 +8,7 @@ import {
   HistoryQuery,
   Latest,
   Problem,
+  Tuning,
 } from '@niagara/telemetry';
 import type { z } from 'zod';
 
@@ -48,4 +49,11 @@ export const cyclesRoute = createRoute({
   summary: 'Burns, oldest first',
   request: { query: CyclesQuery },
   responses: { 200: json(Cycles, 'Burns'), 400: BAD_REQUEST },
+});
+
+export const tuningRoute = createRoute({
+  method: 'get',
+  path: '/api/tuning',
+  summary: 'What the readings have taught about the house, and how well its model does',
+  responses: { 200: json(Tuning, 'The tuning in use and the latest trials') },
 });

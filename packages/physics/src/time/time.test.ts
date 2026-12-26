@@ -2,6 +2,7 @@ import { type House, houses } from '@niagara/house';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { calibrationFactor } from '../envelope/calibrate.ts';
 import { coldestDay, heatModel, usuallyShut } from '../model.ts';
+import { DARK, sunlightAt } from '../sun/sunlight.ts';
 import { type Inputs, type State, startOf } from './state.ts';
 import { runTo, SYSTEMS, step } from './step.ts';
 import { type World, worldOf } from './world.ts';
@@ -21,6 +22,9 @@ const steadyInputs = (house: House, outdoorF: number, setpointF = 68): Inputs =>
   setpointF: () => setpointF,
   shut: usuallyShut(house),
   valveOpen: () => null,
+  supplyF: () => null,
+  roomF: () => null,
+  sunlight: () => DARK,
 });
 
 /** A house that has been running for `days` in unchanging weather. */
@@ -92,9 +96,27 @@ describe.each([10, 38])('in steady weather at %d °F', (outdoorF) => {
   });
 });
 
-test('no heat is made or lost: what comes in is stored or leaves', () => {
+/** Minute 0 is midnight in Lakewood on a clear January day. */
+const MIDNIGHT = Date.UTC(2026, 0, 15, 5);
+const clearSky =
+  ({ site }: House) =>
+  (minute: number) =>
+    sunlightAt(site, MIDNIGHT + minute * 60_000, { directWm2: 700, diffuseWm2: 60 });
+/** Water that swings the way a cycling boiler's does. */
+const swinging = (_: string, minute: number) => 120 + 15 * Math.sin(minute / 20);
+
+test.each([
+  ['on its own', {}],
+  ['with its water recorded', { supplyF: swinging }],
+  ['with a room held', { roomF: (area: string) => (area === 'living' ? 71 : null) }],
+])('no heat is made or lost %s: what comes in is stored or leaves', (_, recorded) => {
   const { world, state, inputs } = running(theHouse(), 20, { days: 1 });
-  const colder = { ...inputs, outdoorF: (minute: number) => 20 - (minute % DAY) / HOUR };
+  const colder = {
+    ...inputs,
+    ...recorded,
+    sunlight: clearSky(world.house),
+    outdoorF: (minute: number) => 20 - (minute % DAY) / HOUR,
+  };
   const later = runTo(world, state, colder, { minute: state.minute + DAY });
   const over = (meter: 'burnerBtu' | 'gainsBtu' | 'lostBtu') =>
     later.meters[meter] - state.meters[meter];
@@ -184,6 +206,50 @@ describe('the rules of the loop', () => {
         before = now;
       },
     });
+  });
+});
+
+describe('the sun', () => {
+  const day = (sun: boolean) => {
+    const { world, state, inputs } = running(theHouse(), 30, { days: 1 });
+    const lit = sun ? { ...inputs, sunlight: clearSky(world.house) } : inputs;
+    return { world, seen: watch(world, state, lit, DAY) };
+  };
+  const [clear, dull] = [day(true), day(false)];
+  const warmerBy = (area: string) => {
+    const i = clear.world.places.indexOf(area);
+    return (clear.seen.rooms[i] ?? 0) - (dull.seen.rooms[i] ?? 0);
+  };
+
+  test('saves gas on a clear day', () => {
+    expect(clear.seen.btuh).toBeLessThan(0.97 * dull.seen.btuh);
+  });
+
+  test('warms the sunroom most, and hardly reaches a closet without a window', () => {
+    expect(warmerBy('sunroom')).toBeGreaterThan(2);
+    expect(warmerBy('sunroom')).toBeGreaterThan(warmerBy('coat_closet') + 1);
+  });
+
+  test('warms a sunny wall through, later than it shines', () => {
+    const { world, seen } = clear;
+    const south = world.fabric.slabs.findIndex((s) => s.path?.surface === 'left_bedroom.left');
+    expect(world.sunfall.claddings[south]).not.toBeNull();
+    expect(seen.end.sun.outerF[south]).toBe(0);
+    expect(seen.end.slabs[south]?.[0]).toBeGreaterThan(dull.seen.end.slabs[south]?.[0] ?? 0);
+  });
+});
+
+describe('recorded water', () => {
+  test('goes to the emitters as recorded, and the boiler is what must have made it', () => {
+    const { world, state, inputs } = running(theHouse(), 20, { days: 1 });
+    const supplyF = (circuit: string) => (circuit === 'cast_iron' ? 130 : 95);
+    const { btuh, end } = watch(world, state, { ...inputs, supplyF }, DAY);
+    expect(end.waterF).toBeCloseTo(130, 1);
+    const flowing = end.circuits.filter((c) => c.btuh > 0).map((c) => c.supplyF);
+    for (const f of flowing)
+      expect([130, 95].some((given) => Math.abs(f - given) < 0.1)).toBe(true);
+    const usual = watch(world, state, inputs, DAY).btuh;
+    expect(Math.abs(btuh / usual - 1)).toBeLessThan(0.05);
   });
 });
 

@@ -9,6 +9,7 @@ House model (config/house_model.toml and house_model/<phase>/):
   python -m niagara_analytics openings [--phase renovated]        # every window and door, to fill in [zones]
   python -m niagara_analytics envelope                            # wall, window, door and sunroom UA, current vs renovated
   python -m niagara_analytics air                                 # solve the air in 3D again; then rebuild the app snapshots
+  python -m niagara_analytics shade                               # ray-cast the shade again for packages/physics/results
   python -m niagara_analytics solar --weather weather.csv --to solar.csv   # per-zone solar gain signals for the learner
 
 App snapshots (served at /api/analytics_snapshots/{kind}):
@@ -36,7 +37,7 @@ def parse_set(pairs):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="niagara_analytics")
-    ap.add_argument("command", choices=["backtest", "tune", "export", "openings", "envelope", "solar", "snapshot", "air"])
+    ap.add_argument("command", choices=["backtest", "tune", "export", "openings", "envelope", "solar", "snapshot", "air", "shade"])
     ap.add_argument("--source", help="csv:PATH or timescale:CONNINFO")
     ap.add_argument("--start", type=dt.date.fromisoformat, help="first local day")
     ap.add_argument("--days", type=int)
@@ -59,6 +60,9 @@ def main(argv=None):
         return snapshots(a)
     if a.command == "air":
         return solve_air(a)
+    if a.command == "shade":
+        from . import shade
+        return print("wrote", shade.rebuild())
     if not (a.source and a.start and a.days):
         ap.error(f"{a.command} needs --source, --start and --days")
     cfg = config.load(a.config, overrides_path=a.overrides)

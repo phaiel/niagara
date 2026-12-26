@@ -14,7 +14,7 @@ const DEFAULT_EVENTS = 50;
 const Hours = z.coerce.number().int().min(1).max(MAX_HISTORY_HOURS).default(HOURS_PER_DAY);
 
 export const SourceHealth = z.object({
-  source: z.enum(['viessmann', 'mqtt']),
+  source: z.enum(['viessmann', 'mqtt', 'weather']),
   connected: z.boolean(),
   lastReadingAt: z.iso.datetime().nullable(),
   /** Why it is not connected, in a few words. Never a credential or an address. */

@@ -28,6 +28,8 @@ in
   shingles = { name = "Shingles", r = 0.44, capacity = 0.25 * per_inch_of 70 0.35 },
   # 38 lb/ft²
   block = { name = "Hollow concrete block, 8 in", r = 1.11, capacity = 7.6 },
+  # Share of the sun each finish takes in (ASHRAE; siding of unknown color from Standard 140).
+  sun_on = { brick = 0.63, siding = 0.6, shingles = 0.85 },
   insulation = fun r => { name = "Insulation", include r, capacity = 0 },
 
   # Something built in layers, with the air films inside and outside together.

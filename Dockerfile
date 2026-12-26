@@ -6,6 +6,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/house/package.json packages/house/
 COPY packages/physics/package.json packages/physics/
 COPY packages/telemetry/package.json packages/telemetry/
+COPY packages/twin/package.json packages/twin/
 RUN npm ci
 COPY . .
 RUN npm run build
@@ -15,8 +16,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/package.json /app/package-lock.json ./
 COPY --from=build /app/apps/server/package.json apps/server/
-COPY --from=build /app/packages/house packages/house
-COPY --from=build /app/packages/telemetry packages/telemetry
+COPY --from=build /app/packages packages
 RUN npm ci --omit=dev --workspace @niagara/server
 COPY --from=build /app/apps/server/src apps/server/src
 COPY --from=build /app/apps/web/build apps/web/build

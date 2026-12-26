@@ -21,6 +21,8 @@ const Environment = z.object({
   VIESSMANN_INSTALLATION: optional,
   VIESSMANN_GATEWAY: optional,
   VIESSMANN_DEVICE: optional,
+  /** Whose weather and sunlight to use. It is told where the house is, to about a kilometre. */
+  WEATHER: z.preprocess((value) => value || undefined, z.enum(['open-meteo']).optional()),
   MQTT_URL: optional,
   MQTT_USERNAME: optional,
   MQTT_PASSWORD: optional,

@@ -1,5 +1,5 @@
 // Written by `npm run house` from nickel/. Do not edit.
-// c2f08f158b4a6a33af2bb667f31325b83a3e196a549deaa447fb2bbd35b42dbe
+// 59c36c8297cf355348556d8dbc5075b752148513e5e5afc9babde016a0183762
 
 export type Emitter = WarmFloor | Radiator;
 /**
@@ -78,6 +78,10 @@ export type Construction =
        */
       measuredShare: number;
       name: string;
+      /**
+       * Share of the sun on its outer face that it takes in.
+       */
+      sunAbsorbed?: number;
     }
   | {
       /**
@@ -85,6 +89,10 @@ export type Construction =
        */
       capacity: number;
       name: string;
+      /**
+       * Share of the sun on glass and frame that ends up indoors (SHGC).
+       */
+      sunAdmitted?: number;
       u: number;
     };
 
@@ -143,7 +151,19 @@ export interface House {
      * Deep ground: about the year's average air temperature.
      */
     groundF: number;
+    /**
+     * Share of the sun that the ground outside throws back.
+     */
+    groundReflects: number;
     indoorF: number;
+    /**
+     * Two decimals, about a kilometre: enough for the sun and the weather, and no address.
+     */
+    latitude: number;
+    /**
+     * East is positive.
+     */
+    longitude: number;
   };
   /**
    * Air climbs through a stairwell; `width` is the opening's.

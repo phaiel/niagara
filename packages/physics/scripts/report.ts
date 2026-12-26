@@ -6,7 +6,7 @@ const NAME_WIDTH = 26;
 const line = (name: string, value: string | number) =>
   console.log(`  ${name.padEnd(NAME_WIDTH)}${value}`);
 
-for (const model of houses().map(calibratedModel)) {
+for (const model of houses().map((house) => calibratedModel(house))) {
   const { heat, temperatures } = coldestDay(model);
   const { house } = model;
   console.log(`\n${house.name}: ${house.site.designOutdoorF} °F outside, Btu/h`);

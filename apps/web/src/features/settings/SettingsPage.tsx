@@ -6,7 +6,7 @@ import { Page } from '../../shell/Shell.tsx';
 import { Card, Light, Row, Rows, Section } from '../../ui/index.tsx';
 import styles from './settings.module.css';
 
-const SOURCES = { viessmann: 'Viessmann', mqtt: 'Sensors' } as const;
+const SOURCES = { viessmann: 'Viessmann', mqtt: 'Sensors', weather: 'Weather' } as const;
 
 function Sources({ readings }: { readings: Readings }) {
   const { mode } = useApp();

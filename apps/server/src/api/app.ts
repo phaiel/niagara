@@ -5,10 +5,18 @@ import { compress } from 'hono/compress';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Store } from '../database/store.ts';
 import type { Health } from '../health.ts';
+import type { Learner } from '../learning/learner.ts';
 import type { Log } from '../log.ts';
-import { cyclesRoute, eventsRoute, historyRoute, latestRoute } from './routes.ts';
+import { cyclesRoute, eventsRoute, historyRoute, latestRoute, tuningRoute } from './routes.ts';
 
-type Parts = { store: Store; health: Health; signals: Signal[]; log: Log; webRoot: string };
+type Parts = {
+  store: Store;
+  learner: Pick<Learner, 'tuning'>;
+  health: Health;
+  signals: Signal[];
+  log: Log;
+  webRoot: string;
+};
 
 const MS_PER_HOUR = 3_600_000;
 const SECONDS_PER_HOUR = 3600;
@@ -22,7 +30,7 @@ const HTTP = { ok: 200, badRequest: 400, notFound: 404, serverError: 500 } as co
 
 const hoursAgo = (hours: number, now: Date) => new Date(now.getTime() - hours * MS_PER_HOUR);
 
-export function createApp({ store, health, signals, log, webRoot }: Parts) {
+export function createApp({ store, learner, health, signals, log, webRoot }: Parts) {
   const known = new Set(signals.map((s) => s.id));
   const onOff = signals.filter((s) => s.unit === null).map((s) => s.id);
 
@@ -69,6 +77,8 @@ export function createApp({ store, health, signals, log, webRoot }: Parts) {
     const polls = await store.burnerPolls(BOILER, since);
     return c.json({ cycles: cyclesFrom(polls, MAX_POLL_GAP_SECONDS) }, HTTP.ok);
   });
+
+  app.openapi(tuningRoute, async (c) => c.json(await learner.tuning(), HTTP.ok));
 
   app.doc31('/api/openapi.json', {
     openapi: '3.1.0',

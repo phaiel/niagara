@@ -41,6 +41,11 @@ A rule moves up a level only when a tool can check it. A rule nobody can check d
 | In steady weather it agrees with the steady model | |
 | A recorded day drives it: the same valves give the same rooms | |
 | Walls agree with ISO 13786's reference wall and with the exact answer to a sudden change | `slab.test.ts` |
+| The sun is where pvlib puts it, and shade was worked out for every outside wall and window | `sun.test.ts` |
+| **Learning** (`packages/twin`) | `twin.test.ts` |
+| A recorded week put through the house it came from gives the same rooms and heat | |
+| A house that is not as described is found out, trait by trait, and predicted on days the tuner never saw | |
+| Nothing measured can be tuned, and traits of 1 change nothing | `traits.test.ts` |
 | **The house** | |
 | The house is whole: every interior square foot in exactly one area, every name known, no field misspelled | contracts in `nickel/schema/` |
 | What is exported is what the Nickel files give, and nobody edits it by hand | `house:check` |
@@ -74,6 +79,13 @@ An ignore comment needs a reason on the same line, and is a last resort.
 - Anything that switches needs a gap between on and off, or it will switch every step.
 - Solve flows at the end of the step, not the start. A flow worked out from old temperatures swings when the step is long for it.
 
+**Learning.** The physics is tuned, not replaced.
+
+- Test a change to the tuner on a pretend house first: its traits are known, so a wrong answer shows. `@niagara/twin/pretend` makes one, with late, noisy and rounded sensors.
+- Before blaming the tuner, put the pretend house's readings through the pretend house itself. If they disagree, the replay is wrong.
+- Nothing in a replay may switch by itself. A thermostat left to the loop turns at a different minute each run, and that jitter hides the slope the tuner follows.
+- Never judge a tuning on days it learned from.
+
 **Fail loudly at the start, calmly while running.** A bad house or environment stops the program. A source that stops answering is recorded in `health` and tried again.
 
 **Unknown is a value.** Use `null` for "nobody knows" and show it as "–". Never put in a likely number. Where something cannot be drawn without one, as a heated room nobody reads on the map, the screen says it is estimated.
@@ -101,6 +113,7 @@ An ignore comment needs a reason on the same line, and is a last resort.
 - [Game Programming Patterns, Update Method](https://gameprogrammingpatterns.com/update-method.html): what order hides
 - [Factorio, Desynchronization](https://wiki.factorio.com/Desynchronization): saving and loading every tick to find hidden state
 - [EnergyPlus, Summary of Time Marching Solution](https://bigladdersoftware.com/epx/docs/9-6/engineering-reference/summary-of-time-marching-solution.html): why every zone steps together
+- [Chen et al., 2023, on identifying single- and multi-zone grey-box models](https://discovery.ucl.ac.uk/10178839/): tuned physics for homes with water heating, trained and validated on separate days
 - [Google Engineering Practices](https://google.github.io/eng-practices/review/reviewer/looking-for.html): what review is for; comments explain why
 - [typescript-eslint, strict configuration](https://typescript-eslint.io/users/configs): the promise and type-safety rules, here through Biome's versions
 - [Node.js, type stripping](https://nodejs.org/api/typescript.html): why syntax is limited to what can be erased

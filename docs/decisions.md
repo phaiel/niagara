@@ -2,6 +2,23 @@
 
 Newest first. A decision that is overturned stays, with a line saying what replaced it.
 
+## 2026-12-26: The house learns from its readings
+
+Every night the physics is tuned to the last few weeks and the result is used only if it does better on days it never saw. Tuned physics was chosen over a model learned from data alone because each number still means something: it can say what new windows would do, and it needs far less data. Machine learning may later take what the physics leaves over.
+
+What the search settled, all of it on pretend houses whose answers were known:
+
+- Rooms are held at their readings for the two days before a comparison. Settled guesses left the brick walls so wrong that even the true house started 1.2° off.
+- The one radiator on no known valve runs when most others do. Given a thermostat of its own it kept 68° through every setback, and its circuit seemed to use 20 to 40% too much heat overnight.
+- Rooms miss together and for hours on end, so their misses are not counted as separate evidence. Counted that way, ranges came out several times too narrow.
+- Water temperature is given as recorded. A guessed boiler curve would be learned as radiator size.
+
+The learning runs in the server on its own thread. The first app's Python learner did a similar job on its own description of the house; keeping it would have meant two.
+
+## 2026-12-26: Sunlight comes from Open-Meteo
+
+Nothing in the house measures it, and without it the tuner would learn sunny afternoons as insulation. It is off unless `WEATHER` names it, because it sends the house's place, to a kilometre, to someone else.
+
 ## 2026-12-25: The house runs in time
 
 The steady model says where temperatures settle. How long recovery takes, or how often the boiler cycles, needs heat to be stored, so the physics now also steps through time. Simulation mode runs on it; its rooms used to be fixed numbers and its history a sine wave.

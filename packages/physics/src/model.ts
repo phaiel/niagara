@@ -7,6 +7,7 @@ import { gainsByArea } from './gains.ts';
 import { buildNetwork, doorId, type Network } from './solve/network.ts';
 import type { HeatSource } from './solve/sources.ts';
 import { type SteadyState, steadyState, type Target } from './solve/steady.ts';
+import { HOUSE_TRAITS, type Traits, traitValue } from './traits.ts';
 
 /** A house made ready to ask questions of. Building one takes a moment; each question after that is quick. */
 export type HeatModel = {
@@ -15,11 +16,26 @@ export type HeatModel = {
   paths: HeatPath[];
   network: Network;
   gains: Map<string, number>;
+  traits: Traits;
+  /** The same house before any traits: what a radiator nobody has measured is sized by. */
+  untuned: HeatModel | null;
 };
 
 export function heatModel(house: House, calibration: number): HeatModel {
   const paths = heatPaths(house).map((path) => ({ ...path, ua: path.ua * calibration }));
-  return { house, paths, network: buildNetwork(house, paths), gains: gainsByArea(house) };
+  const network = buildNetwork(house, paths);
+  return { house, paths, network, gains: gainsByArea(house), traits: {}, untuned: null };
+}
+
+/** The house as its readings say it is. Tuning a tuned model starts again from the untuned one. */
+export function tuned(model: HeatModel, traits: Traits): HeatModel {
+  const untuned = model.untuned ?? model;
+  const { house } = untuned;
+  const loss = traitValue(traits, HOUSE_TRAITS.heatLoss);
+  const people = traitValue(traits, HOUSE_TRAITS.gains);
+  const paths = untuned.paths.map((path) => ({ ...path, ua: path.ua * loss }));
+  const gains = new Map([...untuned.gains].map(([area, btuh]) => [area, btuh * people]));
+  return { house, paths, network: buildNetwork(house, paths), gains, traits, untuned };
 }
 
 /** What the one measured house says about all of them: every what-if is a change to the house as it was measured. */
@@ -31,9 +47,10 @@ function baseCalibration(): number {
 /** Worked out the first time it is wanted: loading this file must not be able to fail. */
 let calibration: number | undefined;
 
-export function calibratedModel(house: House): HeatModel {
+export function calibratedModel(house: House, traits: Traits = {}): HeatModel {
   calibration ??= baseCalibration();
-  return heatModel(house, calibration);
+  const model = heatModel(house, calibration);
+  return Object.keys(traits).length ? tuned(model, traits) : model;
 }
 
 /** Mean water in an emitter on the design day. */

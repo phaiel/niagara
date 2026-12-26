@@ -1278,7 +1278,8 @@
             { "capacity": 0.78, "name": "Boards", "r": 0.9375 }
           ],
           "measuredShare": 1,
-          "name": "Roof over the attic"
+          "name": "Roof over the attic",
+          "sunAbsorbed": 0.85
         },
         "batt_ceiling": {
           "filmsR": 1.22,
@@ -1303,7 +1304,8 @@
             { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
           ],
           "measuredShare": 0.83,
-          "name": "Brick wall"
+          "name": "Brick wall",
+          "sunAbsorbed": 0.63
         },
         "door": { "capacity": 1.82, "name": "Door", "u": 0.4 },
         "first_floor": { "capacity": 1.56, "name": "Floor over the basement", "u": 0.25 },
@@ -1322,7 +1324,8 @@
             { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
           ],
           "measuredShare": 1,
-          "name": "Foam-insulated roof"
+          "name": "Foam-insulated roof",
+          "sunAbsorbed": 0.85
         },
         "foundation": {
           "filmsR": 0.85,
@@ -1346,7 +1349,8 @@
             { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
           ],
           "measuredShare": 1,
-          "name": "New wood wall"
+          "name": "New wood wall",
+          "sunAbsorbed": 0.6
         },
         "partition": {
           "filmsR": 1.36,
@@ -1368,7 +1372,8 @@
             { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
           ],
           "measuredShare": 1,
-          "name": "Wood wall"
+          "name": "Wood wall",
+          "sunAbsorbed": 0.6
         },
         "upper_floor": {
           "filmsR": 1.22,
@@ -1380,7 +1385,7 @@
           "measuredShare": 1,
           "name": "Floor between storeys"
         },
-        "window": { "capacity": 0, "name": "Window", "u": 0.49 }
+        "window": { "capacity": 0, "name": "Window", "sunAdmitted": 0.56, "u": 0.49 }
       },
       "doors": [
         {
@@ -1570,7 +1575,15 @@
         "indoorF": 69,
         "outdoorF": 38
       },
-      "site": { "designOutdoorF": -10, "frontAzimuth": 91, "groundF": 51, "indoorF": 68 },
+      "site": {
+        "designOutdoorF": -10,
+        "frontAzimuth": 91,
+        "groundF": 51,
+        "groundReflects": 0.2,
+        "indoorF": 68,
+        "latitude": 41.47,
+        "longitude": -81.82
+      },
       "stairwell": { "from": "laundry", "to": "stairs", "width": 3 }
     },
     "questions": [
@@ -1805,7 +1818,10 @@
         "options": [
           { "changes": [], "id": "double_clear", "label": "Double" },
           {
-            "changes": [{ "path": ["constructions", "window", "u"], "value": 0.89 }],
+            "changes": [
+              { "path": ["constructions", "window", "sunAdmitted"], "value": 0.64 },
+              { "path": ["constructions", "window", "u"], "value": 0.89 }
+            ],
             "id": "single",
             "label": "Single"
           },
@@ -1815,7 +1831,10 @@
             "label": "Single and storm"
           },
           {
-            "changes": [{ "path": ["constructions", "window", "u"], "value": 0.3 }],
+            "changes": [
+              { "path": ["constructions", "window", "sunAdmitted"], "value": 0.35 },
+              { "path": ["constructions", "window", "u"], "value": 0.3 }
+            ],
             "id": "double_low_e",
             "label": "Double, low-E"
           }
@@ -3266,7 +3285,8 @@
             { "capacity": 0.78, "name": "Boards", "r": 0.9375 }
           ],
           "measuredShare": 1,
-          "name": "Roof over the attic"
+          "name": "Roof over the attic",
+          "sunAbsorbed": 0.85
         },
         "batt_ceiling": {
           "filmsR": 1.22,
@@ -3291,7 +3311,8 @@
             { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
           ],
           "measuredShare": 0.83,
-          "name": "Brick wall"
+          "name": "Brick wall",
+          "sunAbsorbed": 0.63
         },
         "door": { "capacity": 1.82, "name": "Door", "u": 0.4 },
         "first_floor": { "capacity": 1.56, "name": "Floor over the basement", "u": 0.25 },
@@ -3310,7 +3331,8 @@
             { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
           ],
           "measuredShare": 1,
-          "name": "Foam-insulated roof"
+          "name": "Foam-insulated roof",
+          "sunAbsorbed": 0.85
         },
         "foundation": {
           "filmsR": 0.85,
@@ -3334,7 +3356,8 @@
             { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
           ],
           "measuredShare": 1,
-          "name": "New wood wall"
+          "name": "New wood wall",
+          "sunAbsorbed": 0.6
         },
         "partition": {
           "filmsR": 1.36,
@@ -3356,7 +3379,8 @@
             { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
           ],
           "measuredShare": 1,
-          "name": "Wood wall"
+          "name": "Wood wall",
+          "sunAbsorbed": 0.6
         },
         "upper_floor": {
           "filmsR": 1.22,
@@ -3368,7 +3392,7 @@
           "measuredShare": 1,
           "name": "Floor between storeys"
         },
-        "window": { "capacity": 0, "name": "Window", "u": 0.49 }
+        "window": { "capacity": 0, "name": "Window", "sunAdmitted": 0.56, "u": 0.49 }
       },
       "doors": [
         {
@@ -3577,7 +3601,15 @@
         "separator": { "id": "separator", "name": "Caleffi SEP4" }
       },
       "reading": null,
-      "site": { "designOutdoorF": -10, "frontAzimuth": 91, "groundF": 51, "indoorF": 68 },
+      "site": {
+        "designOutdoorF": -10,
+        "frontAzimuth": 91,
+        "groundF": 51,
+        "groundReflects": 0.2,
+        "indoorF": 68,
+        "latitude": 41.47,
+        "longitude": -81.82
+      },
       "stairwell": { "from": "laundry", "to": "stairs", "width": 3 }
     },
     "questions": [
@@ -3772,7 +3804,10 @@
         "options": [
           { "changes": [], "id": "double_clear", "label": "Double" },
           {
-            "changes": [{ "path": ["constructions", "window", "u"], "value": 0.89 }],
+            "changes": [
+              { "path": ["constructions", "window", "sunAdmitted"], "value": 0.64 },
+              { "path": ["constructions", "window", "u"], "value": 0.89 }
+            ],
             "id": "single",
             "label": "Single"
           },
@@ -3782,7 +3817,10 @@
             "label": "Single and storm"
           },
           {
-            "changes": [{ "path": ["constructions", "window", "u"], "value": 0.3 }],
+            "changes": [
+              { "path": ["constructions", "window", "sunAdmitted"], "value": 0.35 },
+              { "path": ["constructions", "window", "u"], "value": 0.3 }
+            ],
             "id": "double_low_e",
             "label": "Double, low-E"
           }

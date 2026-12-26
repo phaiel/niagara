@@ -1,4 +1,5 @@
 import type { BurnerPoll, Event, HistoryPoint, Reading } from '@niagara/telemetry';
+import type { Samples } from '@niagara/twin';
 import type { Database } from './connect.ts';
 
 /** Everything the program asks of its storage. */
@@ -12,6 +13,8 @@ export type Store = {
   events: (signals: string[], limit: number) => Promise<Event[]>;
   /** The burner and its start counter at each poll, oldest first. */
   burnerPolls: (names: { burning: string; starts: string }, since: Date) => Promise<BurnerPoll[]>;
+  /** Every usable reading, as minutes after `from` and values. */
+  samples: (signals: string[], range: { from: Date; to: Date }) => Promise<Map<string, Samples>>;
 };
 
 export type Range = { from: Date; to: Date; bucketSeconds: number };
@@ -63,6 +66,16 @@ export function createStore(sql: Database): Store {
         at: at.toISOString(),
         on: value === 1,
       }));
+    },
+
+    async samples(signals, { from, to }) {
+      const rows = await sql<({ signal: string } & Samples)[]>`
+        SELECT signal, array_agg(value ORDER BY at) AS values,
+          array_agg((EXTRACT(EPOCH FROM at - ${from}::timestamptz) / 60)::float8 ORDER BY at) AS at
+        FROM reading
+        WHERE signal = ANY(${signals}) AND at >= ${from} AND at < ${to} AND value IS NOT NULL
+        GROUP BY signal`;
+      return new Map(rows.map(({ signal, at, values }) => [signal, { at, values }]));
     },
 
     async burnerPolls({ burning, starts }, since) {

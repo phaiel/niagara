@@ -1,6 +1,6 @@
 # Niagara
 
-Read-only monitoring and a heat model for the hydronic heating at one house. It shows whether every room is warm, what the boiler and its circuits are doing, and where the heat goes on the coldest day. It never commands equipment.
+Read-only monitoring and a heat model for the hydronic heating at one house. It shows whether every room is warm, what the boiler and its circuits are doing, and where the heat goes on the coldest day. Every night it corrects the heat model by the house's own readings. It never commands equipment.
 
 ## Run it
 
@@ -11,6 +11,8 @@ cp .env.example .env            # set POSTGRES_PASSWORD; add the Viessmann clien
 docker compose up -d --build
 docker compose run --rm niagara node apps/server/src/viessmann/authorize.ts   # once, to sign in to Viessmann
 ```
+
+`WEATHER=open-meteo` in `.env` lets the server fetch the sunlight and weather that the model learns with. It sends Open-Meteo the house's place to two decimals, about a kilometre. Without it nothing is learned.
 
 Open `http://127.0.0.1:8080`. It listens on loopback only, because the readings show when people are home. To reach it from elsewhere, put an authenticated HTTPS proxy in front.
 
@@ -37,9 +39,10 @@ The storage tests run when `TEST_DATABASE_URL` names a TimescaleDB they may empt
 packages/house       what the house is: areas, walls, emitters, valves, plant
 packages/physics     what heat does in it: loss, flows between areas, the temperature map
 packages/telemetry   what it reports: signals, readings, and the API's shapes
-apps/server          collects readings, stores them, serves them
+packages/twin        joins the two: replays readings through the physics, and tunes it to match
+apps/server          collects readings, stores them, serves them, learns from them every night
 apps/web             the screens
-analytics            Python: the learner, and the offline geometry, sun and air solves (not yet moved to the new model)
+analytics            Python: offline geometry, shade and air solves. Its learner is the first app's; packages/twin replaces it
 ```
 
 - [Style guide](docs/style-guide.md): the rules, and which are enforced

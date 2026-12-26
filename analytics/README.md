@@ -1,5 +1,7 @@
 # niagara-analytics
 
+The rebuild uses three things from here: `niagara_analytics shade` and `air`, which write `packages/physics/results/`, and the 3D model they read. The learner below belongs to the first app; `packages/twin` replaces it.
+
 Two-node (air and structure) Bayesian grey-box learning of per-room heat loss, with memory, a walk-forward backtest that runs the same on synthetic data, a CSV export or the live TimescaleDB, Optuna tuning, identification-night design, drift detection, and a hosted-AI layer with a fixed JSON contract. Design and status: `../docs/first-app/analytics-build-plan.md`. Results: `../docs/first-app/analytics-evaluation.md` (generated).
 
 ```sh

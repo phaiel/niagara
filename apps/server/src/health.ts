@@ -11,7 +11,7 @@ export type Health = {
 
 export function createHealth(): Health {
   const states = new Map<Source, SourceHealth>(
-    (['viessmann', 'mqtt'] as const).map((source) => [
+    (['viessmann', 'mqtt', 'weather'] as const).map((source) => [
       source,
       { source, connected: false, lastReadingAt: null, problem: 'Not set up' },
     ]),

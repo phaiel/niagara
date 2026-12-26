@@ -23,4 +23,6 @@ export {
   signalsOf,
   type Unit,
   valveSignal,
+  WEATHER,
 } from './signals.ts';
+export { Accuracy, Trial, TunedTrait, Tuning } from './tuning.ts';

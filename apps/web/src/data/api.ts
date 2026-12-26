@@ -1,4 +1,4 @@
-import { Cycles, Events, History, Latest } from '@niagara/telemetry';
+import { Cycles, Events, History, Latest, Tuning } from '@niagara/telemetry';
 import type { z } from 'zod';
 
 async function get<T extends z.ZodType>(path: string, shape: T): Promise<z.infer<T>> {
@@ -14,5 +14,6 @@ export const api = {
     return (await get(`history?${query}`, History)).series;
   },
   events: async () => (await get('events', Events)).events,
+  tuning: () => get('tuning', Tuning),
   cycles: async (hours: number) => (await get(`cycles?hours=${hours}`, Cycles)).cycles,
 };

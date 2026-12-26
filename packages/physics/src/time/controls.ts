@@ -39,11 +39,21 @@ export function supplyTargetF({ house }: World, circuit: Circuit, outdoorF: numb
 }
 
 /**
+ * The boiler's water where a record gives it: what a circuit without a mixing valve was sent. The boiler then has nothing
+ * to decide, and `heat` works out what it must have burned.
+ */
+export function recordedWaterF({ circuits }: World, minute: number, { supplyF }: Inputs) {
+  const direct = circuits.find((c) => !c.mixing);
+  return direct ? supplyF(direct.id, minute) : null;
+}
+
+/**
  * The boiler heats its water to what its hottest circuit is meant to get. When the house takes less than its lowest
  * fire the water runs over, and it stops once it has been over by enough for long enough; it lights again when it has
  * been under for as much.
  */
-export const burner: System = (world, state) => {
+export const burner: System = (world, state, inputs) => {
+  if (recordedWaterF(world, state.minute, inputs) !== null) return {};
   const { minBtuh, maxBtuh, cutoffFMin } = world.house.plant.boiler;
   const off = { burner: { on: false, btuh: 0, overFMin: 0 } };
   if (!state.controls.some((control) => control.open)) return off;

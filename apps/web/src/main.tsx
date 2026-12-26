@@ -10,6 +10,7 @@ import { AppProvider } from './data/app.tsx';
 import { HeatPage } from './features/heat/HeatPage.tsx';
 import { HistoryPage } from './features/history/HistoryPage.tsx';
 import { HomePage } from './features/home/HomePage.tsx';
+import { ModelPage } from './features/model/ModelPage.tsx';
 import { SettingsPage } from './features/settings/SettingsPage.tsx';
 import { SystemPage } from './features/system/SystemPage.tsx';
 import { Shell } from './shell/Shell.tsx';
@@ -26,6 +27,7 @@ createRoot(root).render(
             <Route path="/system" component={SystemPage} />
             <Route path="/history" component={HistoryPage} />
             <Route path="/heat" component={HeatPage} />
+            <Route path="/model" component={ModelPage} />
             <Route path="/settings" component={SettingsPage} />
             <Route component={HomePage} />
           </Switch>

@@ -10,6 +10,7 @@ const PAGES: { path: string; label: string; icon: IconName; live: boolean }[] = 
   { path: '/system', label: 'System', icon: 'system', live: true },
   { path: '/history', label: 'History', icon: 'history', live: true },
   { path: '/heat', label: 'Plan', icon: 'heat', live: false },
+  { path: '/model', label: 'Model', icon: 'model', live: true },
   { path: '/settings', label: 'Settings', icon: 'settings', live: false },
 ];
 const MODES: { value: Mode; label: string }[] = [

@@ -19,6 +19,8 @@ export type HeatPath = {
   ua: number;
   /** Which stretch of which wall; the whole area when not given. */
   place?: Pick<Wall, 'side' | 'span'>;
+  /** The wall or opening, as `area.wall.opening`. */
+  surface?: string;
   /** What stands in the way, for the heat it stores. Air has nothing. */
   through?: { construction: string; ft2: number };
 };
@@ -42,6 +44,7 @@ function wallPaths(area: Area, wall: Wall, u: Lookup): HeatPath[] {
       ua: opening.width * opening.height * u(opening.construction),
       through: { construction: opening.construction, ft2: opening.width * opening.height },
       place: { side: wall.side, span: [opening.at - half, opening.at + half] },
+      surface: `${area.id}.${wall.id}.${opening.id}`,
     };
   });
   const [start, end] = wall.span;
@@ -52,6 +55,7 @@ function wallPaths(area: Area, wall: Wall, u: Lookup): HeatPath[] {
     part: 'walls',
     ua: ft2 * u(wall.construction),
     place: { side: wall.side, span: wall.span },
+    surface: `${area.id}.${wall.id}`,
     through: { construction: wall.construction, ft2 },
   };
   return [solid, ...openings];

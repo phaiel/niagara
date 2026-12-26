@@ -1,5 +1,5 @@
 import { type Answers, type House, questionsOf } from '@niagara/house';
-import { doorId, type Inputs, usuallyShut } from '@niagara/physics';
+import { doorId, type Inputs, sunlightAt, usuallyShut } from '@niagara/physics';
 
 // What a simulated house is given to live through. Everything else about the run comes from the house and the physics.
 
@@ -18,6 +18,11 @@ const SETBACK = {
   four: { label: '4°', degrees: 4 },
   eight: { label: '8°', degrees: 8 },
 } as const;
+/** Light while the sun is up, W/m². Clear is a winter day at sea level; dull is a sky of cloud. */
+const SKY = {
+  dull: { label: 'Cloudy', directWm2: 0, diffuseWm2: 110 },
+  clear: { label: 'Clear', directWm2: 750, diffuseWm2: 60 },
+} as const;
 const DOORS = {
   usual: { label: 'As usual' },
   open: { label: 'All open' },
@@ -29,22 +34,31 @@ const choices = <T extends string>(from: Record<T, { label: string }>) =>
 
 export const SCENARIO_CHOICES = {
   weather: choices(WEATHER),
+  sky: choices(SKY),
   setback: choices(SETBACK),
   doors: choices(DOORS),
 };
 
 export type Scenario = {
   weather: keyof typeof WEATHER;
+  sky: keyof typeof SKY;
   setback: keyof typeof SETBACK;
   doors: keyof typeof DOORS;
   answers: Answers;
 };
-export const USUAL: Scenario = { weather: 'mild', setback: 'none', doors: 'usual', answers: {} };
+export const USUAL: Scenario = {
+  weather: 'mild',
+  sky: 'dull',
+  setback: 'none',
+  doors: 'usual',
+  answers: {},
+};
 
 /** What nobody has measured that changes how fast the house moves. */
 export const timingQuestions = (house: House) =>
   questionsOf(house.id).filter((question) => question.about === 'time');
 
+const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
 const WARMEST_HOUR = 15;
@@ -52,8 +66,9 @@ const NIGHT = { from: 22, to: 6 };
 
 const hourOf = (minute: number) => (minute / MINUTES_PER_HOUR) % HOURS_PER_DAY;
 
-/** The scenario as the loop asks for it. Minutes count from a midnight. */
-export function inputsOf(house: House, { weather, setback, doors }: Scenario): Inputs {
+/** The scenario as the loop asks for it. Minutes count from `startMs`, a midnight here. */
+export function inputsOf(house: House, scenario: Scenario, startMs: number): Inputs {
+  const { weather, sky, setback, doors } = scenario;
   const { low, high } = WEATHER[weather];
   const { degrees } = SETBACK[setback];
   const everyDoor = new Set(house.doors.map((door) => doorId(door.between)));
@@ -61,6 +76,9 @@ export function inputsOf(house: House, { weather, setback, doors }: Scenario): I
   return {
     shut,
     valveOpen: () => null,
+    supplyF: () => null,
+    roomF: () => null,
+    sunlight: (minute) => sunlightAt(house.site, startMs + minute * MS_PER_MINUTE, SKY[sky]),
     outdoorF: (minute) => {
       const turn = (hourOf(minute) - WARMEST_HOUR) / HOURS_PER_DAY;
       return (low + high) / 2 + ((high - low) / 2) * Math.cos(2 * Math.PI * turn);

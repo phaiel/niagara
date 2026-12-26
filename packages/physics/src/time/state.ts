@@ -1,3 +1,4 @@
+import type { Sunlight } from '../sun/sunlight.ts';
 import { settledPieces } from './slab.ts';
 import type { World } from './world.ts';
 
@@ -8,6 +9,8 @@ import type { World } from './world.ts';
 export type State = {
   minute: number;
   outdoorF: number;
+  /** Btu/h through the glass into each area; how much warmer the sun makes each slab's outer face, °F. */
+  sun: { rooms: number[]; outerF: number[] };
   /** Areas. */
   rooms: number[];
   /** The pieces of every slab. */
@@ -32,15 +35,24 @@ export type State = {
 /** What the house does not decide for itself. Simulation, a what-if and a replay differ only in this. */
 export type Inputs = {
   outdoorF: (minute: number) => number;
+  sunlight: (minute: number) => Sunlight;
   setpointF: (area: string, minute: number) => number;
   shut: ReadonlySet<string>;
   /** Whether an area's zone valve stood open, where that was recorded. Null leaves it to the thermostat. */
   valveOpen: (area: string, minute: number) => boolean | null;
+  /** The water a circuit was sent, where that was recorded. Null leaves it to the boiler and the weather. */
+  supplyF: (circuit: string, minute: number) => number | null;
+  /** A temperature to hold an area at, for walls to take up a past that was recorded. Null lets it be. */
+  roomF: (area: string, minute: number) => number | null;
 };
 
-/** The house at rest at `minute`, every heated area and every wall already where steady weather would put them. */
-export function startOf(world: World, inputs: Inputs, settled: ReadonlyMap<string, number>): State {
-  const minute = 0;
+/** The house at rest at `minute`, every area and every wall already where steady weather would put them. */
+export function startOf(
+  world: World,
+  inputs: Inputs,
+  settled: ReadonlyMap<string, number>,
+  minute = 0,
+): State {
   const outdoorF = inputs.outdoorF(minute);
   const rooms = world.house.areas.map((a) => settled.get(a.id) ?? world.house.site.indoorF);
   const waterF = world.house.site.indoorF;
@@ -49,6 +61,7 @@ export function startOf(world: World, inputs: Inputs, settled: ReadonlyMap<strin
   return {
     minute,
     outdoorF,
+    sun: { rooms: rooms.map(() => 0), outerF: world.fabric.slabs.map(() => 0) },
     rooms,
     slabs: world.fabric.slabs.map((s) => settledPieces(s, at[s.from] ?? 0, at[s.to] ?? 0)),
     emitters: world.emitters.map((e) => roomF(e.room)),

@@ -3,6 +3,7 @@ import { usuallyShut } from '@niagara/physics';
 import { type ReactNode, useCallback, useState } from 'react';
 import { useApp } from '../../data/app.tsx';
 import { useReadings } from '../../data/readings.ts';
+import { useTraits } from '../../data/tuning.ts';
 import { degrees } from '../../format.ts';
 import { FloorPlan } from '../../plan/FloorPlan.tsx';
 import { RoomReading } from '../../plan/RoomReading.tsx';
@@ -55,7 +56,7 @@ function HouseHeatPage({ houseId, built }: { houseId: string; built: boolean }) 
   const [layer, setLayer] = useState<LayerId>('temperature');
   const [picked, setCondition] = useState<Condition>('coldest');
   const [selected, select] = useState<string | null>(null);
-  const model = useHeatModel(houseId, answers);
+  const model = useHeatModel(houseId, answers, useTraits());
   const { house } = model;
   // Doors start as they usually stand; each page visit moves its own.
   const [doors, setDoors] = useState<ReadonlySet<string>>(() => usuallyShut(house));

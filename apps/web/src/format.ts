@@ -1,5 +1,5 @@
 // How the app writes every quantity and state. Screens call these; none formats a number or words a state itself.
-import type { Status, Unit } from '@niagara/telemetry';
+import type { Status, TunedTrait, Unit } from '@niagara/telemetry';
 
 /** Shown when there is nothing to show. */
 export const NONE = '–';
@@ -15,6 +15,7 @@ const STYLES: Record<Unit, Style> = {
   'm³': { suffix: ' m³', decimals: 1 },
   gpm: { suffix: ' gpm', decimals: 1 },
   'Btu/h': { suffix: ' Btu/h', decimals: 0, step: 10 },
+  'W/m²': { suffix: ' W/m²', decimals: 0 },
 };
 
 function write(value: number | null | undefined, { suffix, decimals, step = 1 }: Style): string {
@@ -38,6 +39,17 @@ export const roomDegrees = (value: Value) => write(value, { suffix: '°', decima
 export const btuh = (value: Value) => write(value, STYLES['Btu/h']);
 /** The same heat where a heading already gives the unit. */
 export const heat = (value: Value) => write(value, { ...STYLES['Btu/h'], suffix: '' });
+
+const PERCENT = 100;
+const percent = (value: Value) => (typeof value === 'number' ? value * PERCENT : null);
+/** A share of something, as a percentage. */
+export const share = (value: Value) => write(percent(value), STYLES['%']);
+export const shareRange = ({ low, high }: Pick<TunedTrait, 'low' | 'high'>) =>
+  `${write(percent(low), { ...STYLES['%'], suffix: '' })}–${share(high)}`;
+/** How far off a model usually is. */
+const eitherWay = (text: string) => (text === NONE ? NONE : `±${text}`);
+export const within = (value: Value) => eitherWay(roomDegrees(value));
+export const withinShare = (value: Value) => eitherWay(share(value));
 
 /** What each kind of on/off point is called when it is on and off. */
 const STATES = { burner: ['On', 'Off'], call: ['On', 'Off'], valve: ['Open', 'Closed'] } as const;

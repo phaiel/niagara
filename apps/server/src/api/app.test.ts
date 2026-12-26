@@ -14,6 +14,7 @@ const emptyStore: Store = {
   latest: async () => [],
   history: async (signals) => Object.fromEntries(signals.map((s) => [s, []])),
   events: async () => [],
+  samples: async () => new Map(),
   burnerPolls: async () => [
     { at: '2026-12-25T10:00:00.000Z', burning: false, starts: 1 },
     { at: '2026-12-25T10:02:00.000Z', burning: true, starts: 2 },
@@ -23,6 +24,7 @@ const emptyStore: Store = {
 const app = (store: Partial<Store> = {}) =>
   createApp({
     store: { ...emptyStore, ...store },
+    learner: { tuning: async () => ({ current: null, trials: [], days: null }) },
     health: createHealth(),
     signals: signalsOf(house),
     log: createLog('error').child({}, { level: 'silent' }),
@@ -36,6 +38,7 @@ test('a source that was never set up says so', async () => {
     sources: [
       { source: 'viessmann', connected: false, problem: 'Not set up' },
       { source: 'mqtt', connected: false },
+      { source: 'weather', connected: false },
     ],
   });
 });
@@ -89,5 +92,6 @@ test('the API describes itself', async () => {
     '/api/history',
     '/api/events',
     '/api/cycles',
+    '/api/tuning',
   ]);
 });

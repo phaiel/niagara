@@ -1,0 +1,14 @@
+{
+  "name": "@niagara/twin",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./pretend": "./src/pretend.ts"
+  },
+  "dependencies": {
+    "@niagara/house": "*",
+    "@niagara/physics": "*",
+    "@niagara/telemetry": "*"
+  }
+}

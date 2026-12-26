@@ -6,10 +6,11 @@ import {
   type State,
   startOf,
   step,
+  type Traits,
   type World,
   worldOf,
 } from '@niagara/physics';
-import { areaSignals, BOILER, circuitSignals, valveSignal, WATER_BTU } from '@niagara/telemetry';
+import { sensed } from '@niagara/twin';
 import { recentAnswers } from './recent.ts';
 import { inputsOf, type Scenario } from './scenario.ts';
 
@@ -21,7 +22,6 @@ const MINUTES_PER_DAY = 1440;
 const LEAD_DAYS = 2;
 /** Minutes worked out before the page gets a turn: a few milliseconds of work. */
 const BREATH = 120;
-const PERCENT = 100;
 
 export type Run = {
   /** The midnight that minute 0 is. */
@@ -35,73 +35,27 @@ export type Run = {
   series: Map<string, number[]>;
 };
 
-const bit = (on: boolean) => (on ? 1 : 0);
-
-function plantValues({ house }: World, state: State, midnightBtu: number): [string, number][] {
-  const { burner, circuits, meters, waterF } = state;
-  const drawn = circuits.reduce((sum, c) => sum + c.btuh, 0);
-  const gpm = circuits.reduce((sum, c) => sum + c.gpm, 0);
-  const cooled = (btuh: number, flow: number) => (flow > 0 ? btuh / (WATER_BTU * flow) : 0);
-  const { reading, plant } = house;
-  const gas = reading
-    ? (meters.burnerBtu - midnightBtu) / (reading.efficiency * reading.btuPerM3)
-    : 0;
-  return [
-    [BOILER.burning, bit(burner.on)],
-    [BOILER.modulation, (burner.btuh / plant.boiler.maxBtuh) * PERCENT],
-    [BOILER.hours, meters.burnerHours],
-    [BOILER.starts, meters.starts],
-    [BOILER.supply, waterF],
-    [BOILER.return, waterF - cooled(drawn, gpm)],
-    [BOILER.gasToday, gas],
-    [BOILER.outdoor, state.outdoorF],
-    ...plant.circuits.flatMap(({ id }, i): [string, number][] => {
-      const { supplyF, btuh, gpm: flow } = circuits[i] ?? { supplyF: 0, btuh: 0, gpm: 0 };
-      const ids = circuitSignals(id);
-      return [
-        [ids.supply, supplyF],
-        [ids.return, supplyF - cooled(btuh, flow)],
-        [ids.flow, flow],
-        [ids.heat, btuh],
-      ];
-    }),
-  ];
-}
-
-function thermostatValues({ house, controls }: World, state: State): [string, number][] {
-  return controls.flatMap(({ area }, i): [string, number][] => {
-    const thermostat = house.areas.find((a) => a.id === area)?.thermostat;
-    const control = state.controls[i];
-    if (!(thermostat && control)) return [];
-    const ids = areaSignals(area);
-    return [
-      [ids.temperature, control.sensedF],
-      [ids.setpoint, control.setpointF],
-      [ids.call, bit(control.calling)],
-      ...thermostat.valves.map((v): [string, number] => [valveSignal(v.id), bit(control.open)]),
-    ];
-  });
-}
+/** Which house is living through what, corrected by what its readings have taught. */
+export type Simulated = { houseId: string; scenario: Scenario; traits: Traits };
 
 function record(run: Run): void {
   const { world, state, series } = run;
-  const values = [...plantValues(world, state, run.midnightBtu), ...thermostatValues(world, state)];
-  for (const [signal, value] of values) {
+  for (const [signal, value] of sensed(world, state, run.midnightBtu)) {
     const known = series.get(signal);
     if (known) known.push(value);
     else series.set(signal, [value]);
   }
 }
 
-function begin(houseId: string, scenario: Scenario, days: number, now: Date): Run {
+function begin({ houseId, scenario, traits }: Simulated, days: number, now: Date): Run {
   const house = houses(scenario.answers).find((h: House) => h.id === houseId);
   if (!house) throw new Error(`No house called ${houseId}`);
-  const model = calibratedModel(house);
+  const model = calibratedModel(house, traits);
   const world = worldOf(model);
-  const inputs = inputsOf(house, scenario);
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days - LEAD_DAYS);
+  const inputs = inputsOf(house, scenario, start.getTime());
   const climate = { outdoorF: inputs.outdoorF(0), groundF: house.site.groundF };
   const settled = coldestDay(model, climate, inputs.shut).temperatures;
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days - LEAD_DAYS);
   const state = startOf(world, inputs, settled);
   const run = {
     startMs: start.getTime(),
@@ -132,7 +86,7 @@ const KEPT = 4;
 const recentRun = recentAnswers<Run>(KEPT);
 
 /** The run for a scenario, brought up to now. A longer window is a run of its own, so the short one stays quick. */
-export const runFor = (houseId: string, scenario: Scenario, days: number, now: Date) =>
-  recentRun(JSON.stringify([houseId, scenario, days]), async (before) =>
-    catchUp((await before) ?? begin(houseId, scenario, days, now), now),
+export const runFor = (simulated: Simulated, days: number, now: Date) =>
+  recentRun(JSON.stringify([simulated, days]), async (before) =>
+    catchUp((await before) ?? begin(simulated, days, now), now),
   );

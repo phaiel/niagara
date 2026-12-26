@@ -4,9 +4,10 @@ import type { House } from '@niagara/house';
 export type Source =
   | { kind: 'mqtt'; topic: string }
   | { kind: 'viessmann'; feature: string; property: string }
+  | { kind: 'weather'; variable: string }
   | { kind: 'derived' };
 
-export type Unit = '°F' | '%' | 'h' | 'starts' | 'm³' | 'gpm' | 'Btu/h';
+export type Unit = '°F' | '%' | 'h' | 'starts' | 'm³' | 'gpm' | 'Btu/h' | 'W/m²';
 
 /** One thing the house reports. Its id is also its name in the database, so it never changes once in use. */
 export type Signal = {
@@ -19,7 +20,14 @@ export type Signal = {
   everySeconds: number;
 };
 
-const EVERY = { slow: 240, thermostat: 180, contact: 120, water: 60, derived: 60 } as const;
+const EVERY = {
+  slow: 240,
+  thermostat: 180,
+  contact: 120,
+  water: 60,
+  derived: 60,
+  weather: 3600,
+} as const;
 
 const mqtt = (path: string): Source => ({ kind: 'mqtt', topic: `niagara/${path}` });
 const viessmann = (feature: string, property: string): Source => ({
@@ -37,6 +45,13 @@ export const BOILER = {
   return: 'boiler.return',
   gasToday: 'boiler.gas_today',
   outdoor: 'outdoor.temperature',
+} as const;
+
+/** From a weather service, so never quite this house's own weather. Sunlight is what nothing here measures. */
+export const WEATHER = {
+  outdoor: 'weather.temperature',
+  sunDirect: 'sun.direct',
+  sunDiffuse: 'sun.diffuse',
 } as const;
 
 /** The signals of one thermostat, its valves, or one circuit, by what they say. */
@@ -140,9 +155,25 @@ function waterSignals({ plant }: House): Signal[] {
   });
 }
 
+const weatherSignals = (): Signal[] => {
+  const from = (id: string, label: string, unit: Unit, variable: string): Signal => ({
+    id,
+    label,
+    unit,
+    source: { kind: 'weather', variable },
+    everySeconds: EVERY.weather,
+  });
+  return [
+    from(WEATHER.outdoor, 'Outdoors, forecast', '°F', 'temperature_2m'),
+    from(WEATHER.sunDirect, 'Direct sun', 'W/m²', 'direct_normal_irradiance'),
+    from(WEATHER.sunDiffuse, 'Sky light', 'W/m²', 'diffuse_radiation'),
+  ];
+};
+
 /** Everything a house can report, worked out from what is in it. Adding a thermostat adds its signals. */
 export const signalsOf = (house: House): Signal[] => [
   ...boilerSignals(),
   ...thermostatSignals(house),
   ...waterSignals(house),
+  ...weatherSignals(),
 ];

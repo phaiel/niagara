@@ -15,15 +15,15 @@ let question = fun label options =>
 in
 {
   assumptions = {
-    # U of the glass and frame
+    # U and solar heat gain of the glass and frame together: ASHRAE Handbook of Fundamentals, ch. 15, wood or vinyl frames
     windows =
       question
         "Windows"
         [
-          { id = "double_clear", label = "Double", value = 0.49 },
-          { id = "single", label = "Single", value = 0.89 },
-          { id = "single_with_storm", label = "Single and storm", value = 0.5 },
-          { id = "double_low_e", label = "Double, low-E", value = 0.3 },
+          { id = "double_clear", label = "Double", value = { u = 0.49, sunAdmitted = 0.56 } },
+          { id = "single", label = "Single", value = { u = 0.89, sunAdmitted = 0.64 } },
+          { id = "single_with_storm", label = "Single and storm", value = { u = 0.5, sunAdmitted = 0.56 } },
+          { id = "double_low_e", label = "Double, low-E", value = { u = 0.3, sunAdmitted = 0.35 } },
         ],
     # R in the cavity
     wood_walls =

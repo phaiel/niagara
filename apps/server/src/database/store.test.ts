@@ -72,6 +72,26 @@ describe.runIf(url)('storage', () => {
     ]);
   });
 
+  test('gives a recording: minutes after its start, oldest first, without what could not be read', async () => {
+    await store.save([
+      reading('a', 10, 1.5),
+      reading('a', 30, 1),
+      reading('a', 20, null),
+      reading('a', 60, 9),
+      reading('b', 25, 2),
+    ]);
+    const samples = await store.samples(['a', 'b', 'never'], {
+      from: minutesAgo(40),
+      to: new Date(),
+    });
+    expect(samples).toEqual(
+      new Map([
+        ['a', { at: [10, 30], values: [1, 1.5] }],
+        ['b', { at: [15], values: [2] }],
+      ]),
+    );
+  });
+
   test('pairs each burner poll with the start counter', async () => {
     await store.save([reading('burning', 4, 0), reading('starts', 4, 7), reading('burning', 2, 1)]);
     const polls = await store.burnerPolls({ burning: 'burning', starts: 'starts' }, minutesAgo(60));

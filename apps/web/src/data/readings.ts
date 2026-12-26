@@ -15,6 +15,7 @@ import { useMemo } from 'react';
 import { api } from './api.ts';
 import { useApp } from './app.tsx';
 import { simulateCycles, simulateEvents, simulateHistory, simulateLatest } from './simulation.ts';
+import { useTraits } from './tuning.ts';
 
 const REFRESH_MS = 15_000;
 
@@ -50,9 +51,10 @@ function readingsOf(signals: Signal[], readings: Reading[], now: Date) {
 /** Whose data to ask for: the server's, or a simulated house's. Also what tells one answer from another. */
 function useSource() {
   const { house, mode, scenario } = useApp();
+  const traits = useTraits();
   return useMemo(
-    () => (mode === 'simulation' ? { houseId: house.id, scenario } : null),
-    [mode, house, scenario],
+    () => (mode === 'simulation' ? { houseId: house.id, scenario, traits } : null),
+    [mode, house, scenario, traits],
   );
 }
 

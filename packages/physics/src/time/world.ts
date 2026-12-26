@@ -5,8 +5,10 @@ import { warmFloorCapacity, warmFloorOutput } from '../emitters/warmFloor.ts';
 import { coldestDay, designWaterF, type HeatModel } from '../model.ts';
 import { areaVolume } from '../plan/size.ts';
 import type { Doorway } from '../solve/network.ts';
+import { HOUSE_TRAITS, outputFactor, traitValue } from '../traits.ts';
 import { type Fabric, fabricOf, placesOf, WATER } from './fabric.ts';
 import { CONTENTS, IRON, STEP_MIN, WATER_LB_PER_GAL } from './settings.ts';
+import { type Sunfall, sunfallOf } from './sunshine.ts';
 
 // Everything about a house that does not change while it runs. The state holds everything that does.
 
@@ -32,6 +34,7 @@ export type World = {
   /** The boiler water's place among them. */
   water: number;
   fabric: Fabric;
+  sunfall: Sunfall;
   doorways: (Doorway & { from: number; to: number })[];
   /** By area. */
   capacities: number[];
@@ -53,7 +56,7 @@ function capacityOf(house: House, area: Area): number {
 }
 
 /** Radiators nobody has measured are taken to be the size that holds their area on the coldest day, by length. */
-function ratedRadiators({ house }: HeatModel, area: Area, needed: number): Map<string, Radiator> {
+function ratedRadiators(house: House, area: Area, needed: number): Map<string, Radiator> {
   const radiators = area.emitters.filter((e) => e.kind === 'radiator');
   const drop = (r: Radiator) => designWaterF(house, r) - house.site.indoorF;
   const given = (r: Radiator) => radiatorOutput(r, designWaterF(house, r), house.site.indoorF) ?? 0;
@@ -76,13 +79,13 @@ function radiatorCapacity({ plant }: House, { holds, rating }: Radiator): number
   return waterGal * WATER_LB_PER_GAL + metalLb * IRON;
 }
 
-type Placed = { room: number; control: number; circuit: number };
+type Placed = { room: number; control: number; circuit: number; factor: number };
 
-function worldEmitter(house: House, emitter: Emitter, placed: Placed): WorldEmitter {
+function worldEmitter(house: House, emitter: Emitter, { factor, ...placed }: Placed) {
   const floor = emitter.kind === 'floor';
   const output = (waterF: number, roomF: number) =>
     floor ? warmFloorOutput(emitter, waterF, roomF) : (radiatorOutput(emitter, waterF, roomF) ?? 0);
-  const design = output(designWaterF(house, emitter), house.site.indoorF);
+  const design = factor * output(designWaterF(house, emitter), house.site.indoorF);
   const dropF = house.plant.circuits[placed.circuit]?.dropF ?? 1;
   return {
     id: emitter.id,
@@ -90,7 +93,7 @@ function worldEmitter(house: House, emitter: Emitter, placed: Placed): WorldEmit
     capacity: floor ? warmFloorCapacity(emitter) : radiatorCapacity(house, emitter),
     // The supply is half the drop above the mean water, which is the emitter's own temperature here.
     flowUa: (2 * design) / dropF,
-    output,
+    output: (waterF: number, roomF: number) => factor * output(waterF, roomF),
   };
 }
 
@@ -103,22 +106,38 @@ function circuitOf({ areas, plant }: House, emitter: Emitter): number {
   );
 }
 
+/** What each area takes on the coldest day, by the house as described. */
+const sizing = new WeakMap<HeatModel, ReadonlyMap<string, number>>();
+
+function neededOf(model: HeatModel): ReadonlyMap<string, number> {
+  const described = model.untuned ?? model;
+  const needed = sizing.get(described) ?? coldestDay(described).heat;
+  sizing.set(described, needed);
+  return needed;
+}
+
 function equipment(model: HeatModel) {
   const { house } = model;
-  const needed = coldestDay(model).heat;
+  const needed = neededOf(model);
   const placed = house.areas.flatMap((area, room) => {
-    const rated = ratedRadiators(model, area, needed.get(area.id) ?? 0);
+    const rated = ratedRadiators(house, area, needed.get(area.id) ?? 0);
     return area.emitters.map((emitter) => {
       const owner = house.areas.find((a) =>
         a.thermostat?.valves.some((v) => v.id === emitter.valve),
       );
       const sized = rated.get(emitter.id) ?? emitter;
-      return { emitter: sized, room, owner: owner?.id ?? area.id };
+      return {
+        emitter: sized,
+        room,
+        owner: owner?.id ?? area.id,
+        factor: outputFactor(model.traits, emitter),
+      };
     });
   });
   const owners = [...new Set(placed.map((p) => p.owner))];
-  const emitters = placed.map(({ emitter, room, owner }) =>
+  const emitters = placed.map(({ emitter, room, owner, factor }) =>
     worldEmitter(house, emitter, {
+      factor,
       room,
       control: owners.indexOf(owner),
       circuit: circuitOf(house, emitter),
@@ -135,21 +154,24 @@ function equipment(model: HeatModel) {
 }
 
 export function worldOf(model: HeatModel, stepMin = STEP_MIN): World {
-  const { house, gains, network } = model;
+  const { house, gains, network, traits } = model;
   const places = placesOf(house);
   const stepH = stepMin / MINUTES_PER_HOUR;
   const { boiler, pipesGal, circuits } = house.plant;
+  const fabric = fabricOf(model, stepH);
+  const held = traitValue(traits, HOUSE_TRAITS.heatHeld);
   return {
     house,
     places,
     water: places.indexOf(WATER),
-    fabric: fabricOf(model, stepH),
+    fabric,
+    sunfall: sunfallOf(model, fabric),
     doorways: network.doorways.map((d) => ({
       ...d,
       from: places.indexOf(d.between[0]),
       to: places.indexOf(d.between[1]),
     })),
-    capacities: house.areas.map((area) => capacityOf(house, area)),
+    capacities: house.areas.map((area) => held * capacityOf(house, area)),
     gains: house.areas.map((area) => gains.get(area.id) ?? 0),
     ...equipment(model),
     circuits,

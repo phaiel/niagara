@@ -14,6 +14,7 @@ export type Slab = Ends & {
   links: number[];
   /** Btu/°F of each piece. */
   capacities: number[];
+  ft2: number;
 };
 
 export type Stack = {
@@ -45,6 +46,7 @@ export function slabOf(ends: Ends, { layers, innerFilmR, outerFilmR, ft2, ua }: 
     ...ends,
     links: steps.map((r) => (ua * total) / r),
     capacities: pieces.map(({ capacity }) => capacity * ft2),
+    ft2,
   };
 }
 
@@ -90,13 +92,21 @@ export function readySlab(slab: Slab, hours: number): ReadySlab {
   };
 }
 
-/** Where the pieces would be after a step on the heat they hold alone, with both ends at zero. */
-export const onTheirOwn = ({ links, pivots, stored }: ReadySlab, pieces: number[]): number[] =>
-  alongChain(
-    links,
-    pivots,
-    stored.map((s, i) => s * (pieces[i] ?? 0)),
-  );
+/**
+ * Where the pieces would be after a step on what they hold and what falls on them, with both ends at zero. `falling` is
+ * Btu/h into the first piece and into the last.
+ */
+export function onTheirOwn(
+  { links, pivots, stored }: ReadySlab,
+  pieces: number[],
+  falling: readonly [number, number],
+): number[] {
+  const heat = stored.map((s, i) => s * (pieces[i] ?? 0));
+  const last = heat.length - 1;
+  heat[0] = (heat[0] ?? 0) + falling[0];
+  heat[last] = (heat[last] ?? 0) + falling[1];
+  return alongChain(links, pivots, heat);
+}
 
 /** The pieces' temperatures once both ends have been the same for a long time. */
 export function settledPieces({ links }: Slab, fromF: number, toF: number): number[] {

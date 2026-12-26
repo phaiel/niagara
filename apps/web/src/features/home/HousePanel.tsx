@@ -50,6 +50,7 @@ function RecentEvents() {
 
 const pickers = [
   { key: 'weather', label: 'Outside' },
+  { key: 'sky', label: 'Sky' },
   { key: 'setback', label: 'Night setback' },
   { key: 'doors', label: 'Doors' },
 ] as const;
