@@ -1,5 +1,5 @@
 import { type House, houses } from '@niagara/house';
-import { createContext, type ReactNode, useContext, useMemo } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react';
 import { type Appearance, type Scheme, useAppearance } from './appearance.ts';
 import { useRemembered } from './remember.ts';
 
@@ -24,8 +24,27 @@ const AppContext = createContext<AppState | null>(null);
 /** Which house, which data and which appearance the whole app is showing. */
 export function AppProvider({ children }: { children: ReactNode }) {
   const [id, pickHouse] = useRemembered('niagara.house', HOUSE_IDS, 'today');
-  const [mode, pickMode] = useRemembered('niagara.mode', MODES, 'live');
+  // A hosted copy has no collector. Until this browser has chosen, show the house from Simulation.
+  const [mode, pickMode] = useRemembered('niagara.mode', MODES, 'simulation');
   const { appearance, pickAppearance, scheme } = useAppearance();
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('niagara.mode')) return;
+    } catch {
+      // A private window that refuses storage still gets the probe below.
+    }
+    let cancelled = false;
+    fetch('/api/latest')
+      .then((response) => {
+        if (!cancelled && response.ok) pickMode('live');
+      })
+      .catch(() => {
+        // No server: Simulation stays.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pickMode]);
   const state = useMemo(() => {
     const house = HOUSES.find((h) => h.id === id);
     if (!house) throw new Error(`No house called ${id}`);

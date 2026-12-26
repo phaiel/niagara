@@ -24,6 +24,7 @@ npm run dev -w @niagara/web     # the web app alone; pick Simulation in the side
 npm run check                   # everything a change must pass
 npm run fix                     # formats, and fixes what can be fixed safely
 npm run report                  # the coldest day, area by area, in the terminal
+npm run sync-dist               # refresh dist/, the folder the hosted copy is published from
 ```
 
 The storage tests run when `TEST_DATABASE_URL` names a TimescaleDB they may empty. CI always runs them.
@@ -37,6 +38,7 @@ packages/telemetry   what it reports: signals, readings, and the API's shapes
 apps/server          collects readings, stores them, serves them
 apps/web             the screens
 analytics            Python: the learner, and the offline geometry, sun and air solves (not yet moved to the new model)
+dist                 the hosted copy of the web app, from `npm run sync-dist`
 ```
 
 - [Style guide](docs/style-guide.md): the rules, and which are enforced

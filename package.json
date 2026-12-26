@@ -13,6 +13,7 @@
   "scripts": {
     "dev": "npm run dev -w @niagara/server & npm run dev -w @niagara/web",
     "build": "npm run build -w @niagara/web",
+    "sync-dist": "node scripts/sync-dist.mjs",
     "check": "npm run lint && npm run types && npm run unused && npm test",
     "fix": "biome check --write .",
     "lint": "biome check --error-on-warnings .",
