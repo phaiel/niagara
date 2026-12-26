@@ -57,6 +57,8 @@ let unknown_constructions = fun house =>
     A.map (fun s => s.construction) a.surfaces
     @ A.flat_map (fun w => [w.construction] @ A.map (fun o => o.construction) w.openings) a.walls
   )
+  |> A.append house.inside.wall
+  |> A.append house.inside.floor
   |> missing_from (std.record.fields house.constructions)
   |> A.map (fun id => "Unknown construction %{id}")
 in

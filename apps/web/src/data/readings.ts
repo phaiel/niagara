@@ -47,12 +47,22 @@ function readingsOf(signals: Signal[], readings: Reading[], now: Date) {
   };
 }
 
+/** Whose data to ask for: the server's, or a simulated house's. Also what tells one answer from another. */
+function useSource() {
+  const { house, mode, scenario } = useApp();
+  return useMemo(
+    () => (mode === 'simulation' ? { houseId: house.id, scenario } : null),
+    [mode, house, scenario],
+  );
+}
+
 export function useReadings(): Readings {
-  const { house, mode } = useApp();
+  const { house } = useApp();
+  const simulated = useSource();
   const signals = useMemo(() => signalsOf(house), [house]);
   const { data, isError, dataUpdatedAt } = useQuery({
-    queryKey: ['latest', mode, house.id],
-    queryFn: () => (mode === 'simulation' ? simulateLatest(house, new Date()) : api.latest()),
+    queryKey: ['latest', house.id, simulated],
+    queryFn: () => (simulated ? simulateLatest(simulated, new Date()) : api.latest()),
     refetchInterval: REFRESH_MS,
   });
   return useMemo(
@@ -66,30 +76,32 @@ export function useReadings(): Readings {
 }
 
 export function useHistory(signals: string[], hours: number) {
-  const { house, mode } = useApp();
+  const { house } = useApp();
+  const simulated = useSource();
   return useQuery({
-    queryKey: ['history', mode, house.id, signals, hours],
+    queryKey: ['history', house.id, simulated, signals, hours],
     queryFn: () =>
-      mode === 'simulation'
-        ? simulateHistory(house, signals, hours, new Date())
+      simulated
+        ? simulateHistory(simulated, signals, hours, new Date())
         : api.history(signals, hours),
   }).data;
 }
 
 export function useEvents() {
-  const { house, mode } = useApp();
+  const { house } = useApp();
+  const simulated = useSource();
   return useQuery({
-    queryKey: ['events', mode, house.id],
-    queryFn: () => (mode === 'simulation' ? simulateEvents(house, new Date()) : api.events()),
+    queryKey: ['events', house.id, simulated],
+    queryFn: () => (simulated ? simulateEvents(simulated, new Date()) : api.events()),
     refetchInterval: REFRESH_MS,
   }).data;
 }
 
 export function useCycles(hours: number) {
-  const { mode } = useApp();
+  const simulated = useSource();
   return useQuery({
-    queryKey: ['cycles', mode, hours],
-    queryFn: () => (mode === 'simulation' ? simulateCycles(hours, new Date()) : api.cycles(hours)),
+    queryKey: ['cycles', simulated, hours],
+    queryFn: () => (simulated ? simulateCycles(simulated, hours, new Date()) : api.cycles(hours)),
   }).data;
 }
 

@@ -8,6 +8,7 @@ in
 let question = fun label options =>
   {
     include [label, options],
+    about | default = "heat",
     answer | default = (std.array.first options).id,
     value = answers_from options answer,
   }
@@ -63,6 +64,24 @@ in
           { id = "concrete", label = "Concrete", value = m.concrete 8 },
           { id = "brick", label = "Brick", value = m.brick 12 },
         ],
+    # What the original walls and ceilings are finished with
+    wall_finish =
+      question
+        "Old walls"
+        [
+          { id = "plaster", label = "Plaster", value = m.plaster },
+          { id = "drywall", label = "Drywall", value = m.drywall 0.5 },
+        ]
+      & { about = "time" },
+    # Gallons of water for each square foot EDR of an old column radiator. The published figures disagree.
+    radiator_water =
+      question
+        "Radiator water"
+        [
+          { id = "less", label = "0.11 gal", value = 0.114 },
+          { id = "more", label = "0.19 gal", value = 0.188 },
+        ]
+      & { about = "time" },
     # Feet below outside grade: down five stair risers, or seven clear feet under the joists
     basement_depth =
       question

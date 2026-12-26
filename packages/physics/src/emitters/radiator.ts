@@ -37,6 +37,19 @@ function reference(rating: Rating): Reference {
   }
 }
 
+/** Square feet EDR: the size old radiators are listed by. */
+export function radiatorEdr(rating: Rating): number {
+  const { btuh, deltaF, exponent } = reference(rating);
+  return (btuh * (EDR.deltaF / deltaF) ** exponent) / EDR.btuh;
+}
+
+/** A rating for a radiator that gives this much heat at this drop. */
+export const ratingFor = (btuh: number, deltaF: number): Rating => ({
+  type: 'watts',
+  wattsAtDt50: (btuh / BTUH_PER_WATT) * (DT50_F / deltaF) ** EDR.exponent,
+  exponent: EDR.exponent,
+});
+
 /** Btu/h at a mean water and room temperature; null for a radiator nobody has measured. */
 export function radiatorOutput({ rating }: Radiator, meanWaterF: number, roomF: number) {
   if (!rating) return null;

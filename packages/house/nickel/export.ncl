@@ -41,6 +41,7 @@ let exported = fun layers =>
         {
           id = field,
           label = value.label,
+          about = value.about,
           options = value.options |> A.map (fun o => { id = o.id, label = o.label, changes = differences [] house (supposing layers field o.id) }),
         }
       )

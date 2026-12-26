@@ -47,6 +47,8 @@ let p = import "../parts.ncl" in
             at = [7.75, 10],
             size = { length = 10, height = 0.82, depth = 0.21 },
             rating = { type = "per_foot", btuhPerFt = 480, lengthFt = size.length, exponent = 1.24 },
+            # Burnham: 0.3 gal and 15 lb a foot
+            holds = { waterGal = 0.3 * size.length, metalLb = 15 * size.length },
           },
         regent =
           p.radiator

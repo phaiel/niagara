@@ -1,5 +1,9 @@
 import type { Construction, Layer } from '@niagara/house';
 
+/** Resistance of one layer, its studs and cavities side by side. */
+export const layerR = (layer: Layer): number =>
+  'r' in layer ? layer.r : 1 / (layer.framing / layer.studR + (1 - layer.framing) / layer.cavityR);
+
 const isFramed = (layer: Layer) => 'cavityR' in layer;
 
 /** Resistance of a stack along one path: through the studs, or through the cavities between them. */

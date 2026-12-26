@@ -2,6 +2,16 @@
 
 Newest first. A decision that is overturned stays, with a line saying what replaced it.
 
+## 2026-12-25: The house runs in time
+
+The steady model says where temperatures settle. How long recovery takes, or how often the boiler cycles, needs heat to be stored, so the physics now also steps through time. Simulation mode runs on it; its rooms used to be fixed numbers and its history a sine wave.
+
+It follows a game engine's rules (one fixed step, state apart from behavior, systems in one written order) and uses no engine or entity library. Those exist to update thousands of things sixty times a second, and this is 21 areas once a minute.
+
+The step is backward Euler, a minute long. Danish measurements of one house found responses from 40 seconds to 19 hours, and a method that works from the start of the step would need steps short enough for the quickest of them.
+
+What is stored where comes from published densities, and two unknowns are questions: what the old walls are finished with, and how much water the old radiators hold. Neither changes the heat the house needs.
+
 ## 2026-12-25: The house is Nickel
 
 Replaces "The house is code". The house is layers of Nickel merged together: what both houses share, then what is particular to today's or the planned one, then a what-if. A value worked out from another follows it through every layer, two layers that disagree stop the export, and a house file can hold only data.

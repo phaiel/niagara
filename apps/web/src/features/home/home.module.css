@@ -24,7 +24,7 @@
 
 .event {
   display: grid;
-  grid-template-columns: 66px 1fr 40px 62px;
+  grid-template-columns: 66px minmax(0, 1fr) 50px 62px;
   align-items: center;
   min-height: var(--line);
 }

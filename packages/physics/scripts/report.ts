@@ -1,12 +1,12 @@
 // The coldest day, area by area: npm run report
 import { houses } from '@niagara/house';
-import { coldestDay, heatModels } from '../src/index.ts';
+import { calibratedModel, coldestDay } from '../src/index.ts';
 
 const NAME_WIDTH = 26;
 const line = (name: string, value: string | number) =>
   console.log(`  ${name.padEnd(NAME_WIDTH)}${value}`);
 
-for (const model of heatModels(houses())) {
+for (const model of houses().map(calibratedModel)) {
   const { heat, temperatures } = coldestDay(model);
   const { house } = model;
   console.log(`\n${house.name}: ${house.site.designOutdoorF} °F outside, Btu/h`);

@@ -19,6 +19,8 @@ export type HeatPath = {
   ua: number;
   /** Which stretch of which wall; the whole area when not given. */
   place?: Pick<Wall, 'side' | 'span'>;
+  /** What stands in the way, for the heat it stores. Air has nothing. */
+  through?: { construction: string; ft2: number };
 };
 
 const SURFACE_PARTS = {
@@ -38,13 +40,21 @@ function wallPaths(area: Area, wall: Wall, u: Lookup): HeatPath[] {
       ...from,
       part: 'openings',
       ua: opening.width * opening.height * u(opening.construction),
+      through: { construction: opening.construction, ft2: opening.width * opening.height },
       place: { side: wall.side, span: [opening.at - half, opening.at + half] },
     };
   });
   const [start, end] = wall.span;
   const cut = wall.openings.reduce((sum, o) => sum + o.width * o.height, 0);
-  const ua = ((end - start) * wall.height - cut) * u(wall.construction);
-  return [{ ...from, part: 'walls', ua, place: { side: wall.side, span: wall.span } }, ...openings];
+  const ft2 = (end - start) * wall.height - cut;
+  const solid: HeatPath = {
+    ...from,
+    part: 'walls',
+    ua: ft2 * u(wall.construction),
+    place: { side: wall.side, span: wall.span },
+    through: { construction: wall.construction, ft2 },
+  };
+  return [solid, ...openings];
 }
 
 function areaPaths(house: House, area: Area, u: Lookup): HeatPath[] {
@@ -55,6 +65,7 @@ function areaPaths(house: House, area: Area, u: Lookup): HeatPath[] {
       beyond: surface.beyond,
       part: SURFACE_PARTS[surface.kind],
       ua: (surface.ft2 ?? outlineFt2) * u(surface.construction),
+      through: { construction: surface.construction, ft2: surface.ft2 ?? outlineFt2 },
     }),
   );
   const hourly =

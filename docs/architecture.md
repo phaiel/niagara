@@ -70,6 +70,24 @@ Each step reads the house and the step before it.
 
 `coldestDay` and `houseNow` ask step 4 the two questions the app has. An area's heat is the sum of its cells, and the house's is the sum of its areas.
 
+### In time
+
+`time/` runs the same house minute by minute. It uses the same heat paths and doors, and adds what each thing holds.
+
+```text
+World  (house, never changes) ─┐
+Inputs (weather, setpoints) ───┼─► weather ► valves ► thermostats ► burner ► heat ► sensors ─► next State
+State  (this minute) ──────────┘
+```
+
+- **State** is plain data: temperatures, valves, burner, clock, meters. Save it, load it, carry on.
+- **Heat** is one balance over the areas and the boiler water, solved at the end of the minute. Each wall is a chain of layers and each emitter a store between water and room; both touch only two unknowns, so they are worked out of the balance first and put back after.
+- **Simulation**, a what-if and a replay are the same loop with different `Inputs`.
+
+Two things are filled in where the house does not know them. A radiator nobody has measured is taken to be the size that holds its area on the coldest day, so the loop cannot say whether it is too small. An emitter whose valve is unknown runs as though its area had its own thermostat.
+
+The heat map is not part of the loop. It is worked out for the one moment on screen.
+
 The air pattern in `results/` comes from a 3D solve in `analytics/`. It feeds the temperature map and is never shown.
 
 ## The data
@@ -92,6 +110,8 @@ The API has four routes, all of them reads. Its shapes are in `packages/telemetr
 
 **Give the house a new field.** Add it to its shape in `nickel/schema/house.ncl`, then to the house. The type follows.
 
+**Add something that acts over time.** Write a system and put it in `SYSTEMS`. If it remembers anything, that goes in `State`.
+
 **Add a kind of reading.** Add it to `signalsOf`. The collector subscribes to it, the API serves it and storage takes it.
 
 **Add a screen.** Add a folder to `apps/web/src/features/`, a route in `main.tsx` and a line in `Shell.tsx`.
@@ -100,6 +120,8 @@ The API has four routes, all of them reads. Its shapes are in `packages/telemetr
 
 ## Not here yet
 
+- Replay: feeding the loop a recorded day and comparing. It needs readings first.
+- Sun in the loop. People and appliances are a steady 3,000 Btu/h.
 - The learner in `analytics/` still reads the first app's description of the house and its database tables.
 - The sun layer and the 3D view of the first app have not been rebuilt.
 - Radiators and thermostats are placed in the house files. The first app's on-screen editor is gone.

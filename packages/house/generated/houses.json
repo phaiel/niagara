@@ -112,6 +112,7 @@
           "emitters": [
             {
               "at": [7.75, 10],
+              "holds": { "metalLb": 150, "waterGal": 3 },
               "id": "baseray",
               "kind": "radiator",
               "name": "Burnham Baseray 9A",
@@ -122,6 +123,7 @@
             },
             {
               "at": [4.3, 34.1],
+              "holds": null,
               "id": "dining_radiator",
               "kind": "radiator",
               "name": "American Radiator Co.",
@@ -138,6 +140,7 @@
             },
             {
               "at": [27.55, 10.5],
+              "holds": null,
               "id": "regent",
               "kind": "radiator",
               "name": "Hudson Reed Regent",
@@ -558,6 +561,7 @@
           "emitters": [
             {
               "at": [27.4, 43],
+              "holds": null,
               "id": "rear_room_radiator",
               "kind": "radiator",
               "name": "Radiator",
@@ -695,6 +699,7 @@
           "emitters": [
             {
               "at": [14.4, 10.2],
+              "holds": null,
               "id": "front_bedroom_radiator",
               "kind": "radiator",
               "name": "Radiator",
@@ -795,6 +800,7 @@
           "emitters": [
             {
               "at": [2.6, 30.5],
+              "holds": null,
               "id": "left_bedroom_radiator",
               "kind": "radiator",
               "name": "Radiator",
@@ -895,6 +901,7 @@
           "emitters": [
             {
               "at": [26.2, 30],
+              "holds": null,
               "id": "right_bedroom_radiator",
               "kind": "radiator",
               "name": "Radiator",
@@ -1126,6 +1133,7 @@
           "emitters": [
             {
               "at": [16.9, 49.3],
+              "holds": null,
               "id": "second_bath_radiator",
               "kind": "radiator",
               "name": "Radiator",
@@ -1211,10 +1219,10 @@
           "emitters": [],
           "ground": {
             "depthFt": 3,
-            "floor": [{ "name": "Concrete", "r": 0.32 }],
+            "floor": [{ "capacity": 9.333333333333334, "name": "Concrete", "r": 0.32 }],
             "floorFt2": 1198.0125,
             "perimeterFt": 140.84,
-            "wall": [{ "name": "Hollow concrete block, 8 in", "r": 1.11 }],
+            "wall": [{ "capacity": 7.6, "name": "Hollow concrete block, 8 in", "r": 1.11 }],
             "wallThicknessFt": 0.74
           },
           "id": "basement",
@@ -1247,27 +1255,42 @@
       "constructions": {
         "attic_ceiling": {
           "filmsR": 1.22,
-          "layers": [{ "name": "Drywall", "r": 0.45 }, { "name": "Insulation", "r": 0 }],
+          "layers": [
+            { "capacity": 0, "name": "Insulation", "r": 0 },
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
+          ],
           "measuredShare": 1,
           "name": "Ceiling under the attic"
         },
         "attic_wall": {
           "filmsR": 1.36,
-          "layers": [{ "name": "Drywall", "r": 0.45 }, { "name": "Insulation", "r": 0 }],
+          "layers": [
+            { "capacity": 0, "name": "Insulation", "r": 0 },
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
+          ],
           "measuredShare": 1,
           "name": "Wall to the attic"
         },
         "bare_roof": {
           "filmsR": 0.78,
-          "layers": [{ "name": "Boards", "r": 0.9375 }, { "name": "Shingles", "r": 0.44 }],
+          "layers": [
+            { "capacity": 0.5104166666666666, "name": "Shingles", "r": 0.44 },
+            { "capacity": 0.78, "name": "Boards", "r": 0.9375 }
+          ],
           "measuredShare": 1,
           "name": "Roof over the attic"
         },
         "batt_ceiling": {
           "filmsR": 1.22,
           "layers": [
-            { "name": "Drywall", "r": 0.45 },
-            { "cavityR": 38.4, "framing": 0.1, "name": "Fiberglass", "studR": 15 }
+            {
+              "capacity": 1.248,
+              "cavityR": 38.4,
+              "framing": 0.1,
+              "name": "Fiberglass",
+              "studR": 15
+            },
+            { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
           ],
           "measuredShare": 1,
           "name": "Ceiling under the attic, batts"
@@ -1275,57 +1298,89 @@
         "brick": {
           "filmsR": 0.85,
           "layers": [
-            { "name": "Brick", "r": 1.525 },
-            { "name": "Air space", "r": 0.9 },
-            { "name": "Drywall", "r": 0.45 }
+            { "capacity": 15.25, "name": "Brick", "r": 1.525 },
+            { "capacity": 0, "name": "Air space", "r": 0.9 },
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
           ],
           "measuredShare": 0.83,
           "name": "Brick wall"
         },
-        "door": { "name": "Door", "u": 0.4 },
-        "first_floor": { "name": "Floor over the basement", "u": 0.25 },
+        "door": { "capacity": 1.82, "name": "Door", "u": 0.4 },
+        "first_floor": { "capacity": 1.56, "name": "Floor over the basement", "u": 0.25 },
         "foam_roof": {
           "filmsR": 0.78,
           "layers": [
-            { "name": "Boards", "r": 0.9375 },
-            { "name": "Shingles", "r": 0.44 },
-            { "cavityR": 32.5, "framing": 0.1, "name": "Closed-cell foam", "studR": 6.25 },
-            { "name": "Drywall", "r": 0.45 }
+            { "capacity": 0.5104166666666666, "name": "Shingles", "r": 0.44 },
+            { "capacity": 0.78, "name": "Boards", "r": 0.9375 },
+            {
+              "capacity": 0.52,
+              "cavityR": 32.5,
+              "framing": 0.1,
+              "name": "Closed-cell foam",
+              "studR": 6.25
+            },
+            { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
           ],
           "measuredShare": 1,
           "name": "Foam-insulated roof"
         },
         "foundation": {
           "filmsR": 0.85,
-          "layers": [{ "name": "Hollow concrete block, 8 in", "r": 1.11 }],
+          "layers": [{ "capacity": 7.6, "name": "Hollow concrete block, 8 in", "r": 1.11 }],
           "measuredShare": 1,
           "name": "Foundation above grade"
         },
-        "new_porch_floor": { "name": "Insulated porch floor", "u": 0.05 },
+        "new_porch_floor": { "capacity": 1.56, "name": "Insulated porch floor", "u": 0.05 },
         "new_siding": {
           "filmsR": 0.85,
           "layers": [
-            { "name": "Siding", "r": 0.8025 },
-            { "name": "ZIP R-6 panel", "r": 6 },
-            { "cavityR": 15, "framing": 0.25, "name": "Rockwool", "studR": 4.375 },
-            { "name": "Drywall", "r": 0.45 }
+            { "capacity": 0.78, "name": "Siding", "r": 0.8025 },
+            { "capacity": 0.6, "name": "ZIP R-6 panel", "r": 6 },
+            {
+              "capacity": 0.91,
+              "cavityR": 15,
+              "framing": 0.25,
+              "name": "Rockwool",
+              "studR": 4.375
+            },
+            { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
           ],
           "measuredShare": 1,
           "name": "New wood wall"
         },
-        "porch_deck": { "name": "Porch roof and floor", "u": 0.3 },
+        "partition": {
+          "filmsR": 1.36,
+          "layers": [
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 },
+            { "capacity": 0, "name": "Air space", "r": 0.9 },
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
+          ],
+          "measuredShare": 1,
+          "name": "Partition"
+        },
+        "porch_deck": { "capacity": 1.56, "name": "Porch roof and floor", "u": 0.3 },
         "siding": {
           "filmsR": 0.85,
           "layers": [
-            { "name": "Siding", "r": 0.8025 },
-            { "name": "Boards", "r": 0.625 },
-            { "cavityR": 1, "framing": 0.25, "name": "Cavity", "studR": 4.375 },
-            { "name": "Drywall", "r": 0.45 }
+            { "capacity": 0.78, "name": "Siding", "r": 0.8025 },
+            { "capacity": 0.52, "name": "Boards", "r": 0.625 },
+            { "capacity": 0.91, "cavityR": 1, "framing": 0.25, "name": "Cavity", "studR": 4.375 },
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
           ],
           "measuredShare": 1,
           "name": "Wood wall"
         },
-        "window": { "name": "Window", "u": 0.49 }
+        "upper_floor": {
+          "filmsR": 1.22,
+          "layers": [
+            { "capacity": 1.56, "name": "Boards", "r": 1.875 },
+            { "capacity": 0, "name": "Air space", "r": 0.9 },
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
+          ],
+          "measuredShare": 1,
+          "name": "Floor between storeys"
+        },
+        "window": { "capacity": 0, "name": "Window", "u": 0.49 }
       },
       "doors": [
         {
@@ -1466,9 +1521,18 @@
       ],
       "gains": { "btuh": 3000, "shares": { "living": 0.6 } },
       "id": "today",
+      "inside": { "floor": "upper_floor", "wall": "partition" },
       "name": "2166 Niagara",
       "plant": {
-        "boiler": { "id": "boiler", "model": "B1HE-120", "name": "Vitodens 100-W" },
+        "boiler": {
+          "cutoffFMin": 90,
+          "id": "boiler",
+          "maxBtuh": 113000,
+          "minBtuh": 11000,
+          "model": "B1HE-120",
+          "name": "Vitodens 100-W",
+          "waterGal": 1.02
+        },
         "circuits": [
           {
             "dropF": 20,
@@ -1492,6 +1556,8 @@
           { "id": "dirt_separator", "name": "Discal DirtMag" },
           { "id": "strainer", "name": "Y-strainer" }
         ],
+        "perEdr": { "metalLb": 7, "waterGal": 0.114 },
+        "pipesGal": 5,
         "separator": { "id": "separator", "name": "Caleffi SEP4" }
       },
       "reading": {
@@ -1509,38 +1575,39 @@
     },
     "questions": [
       {
+        "about": "heat",
         "id": "attic",
         "label": "Attic",
         "options": [
           { "changes": [], "id": "none", "label": "Bare" },
           {
             "changes": [
-              { "path": ["constructions", "attic_ceiling", "layers", 1, "r"], "value": 19 },
-              { "path": ["constructions", "attic_wall", "layers", 1, "r"], "value": 19 }
+              { "path": ["constructions", "attic_ceiling", "layers", 0, "r"], "value": 19 },
+              { "path": ["constructions", "attic_wall", "layers", 0, "r"], "value": 19 }
             ],
             "id": "r19",
             "label": "R-19"
           },
           {
             "changes": [
-              { "path": ["constructions", "attic_ceiling", "layers", 1, "r"], "value": 30 },
-              { "path": ["constructions", "attic_wall", "layers", 1, "r"], "value": 30 }
+              { "path": ["constructions", "attic_ceiling", "layers", 0, "r"], "value": 30 },
+              { "path": ["constructions", "attic_wall", "layers", 0, "r"], "value": 30 }
             ],
             "id": "r30",
             "label": "R-30"
           },
           {
             "changes": [
-              { "path": ["constructions", "attic_ceiling", "layers", 1, "r"], "value": 38 },
-              { "path": ["constructions", "attic_wall", "layers", 1, "r"], "value": 38 }
+              { "path": ["constructions", "attic_ceiling", "layers", 0, "r"], "value": 38 },
+              { "path": ["constructions", "attic_wall", "layers", 0, "r"], "value": 38 }
             ],
             "id": "r38",
             "label": "R-38"
           },
           {
             "changes": [
-              { "path": ["constructions", "attic_ceiling", "layers", 1, "r"], "value": 49 },
-              { "path": ["constructions", "attic_wall", "layers", 1, "r"], "value": 49 }
+              { "path": ["constructions", "attic_ceiling", "layers", 0, "r"], "value": 49 },
+              { "path": ["constructions", "attic_wall", "layers", 0, "r"], "value": 49 }
             ],
             "id": "r49",
             "label": "R-49"
@@ -1548,6 +1615,7 @@
         ]
       },
       {
+        "about": "heat",
         "id": "basement_depth",
         "label": "Basement depth",
         "options": [
@@ -1564,6 +1632,7 @@
         ]
       },
       {
+        "about": "heat",
         "id": "basement_walls",
         "label": "Basement walls",
         "options": [
@@ -1572,11 +1641,11 @@
             "changes": [
               {
                 "path": ["areas", 20, "ground", "wall", 1],
-                "value": { "name": "Closed-cell foam", "r": 13 }
+                "value": { "capacity": 0, "name": "Closed-cell foam", "r": 13 }
               },
               {
                 "path": ["constructions", "foundation", "layers", 1],
-                "value": { "name": "Closed-cell foam", "r": 13 }
+                "value": { "capacity": 0, "name": "Closed-cell foam", "r": 13 }
               }
             ],
             "id": "foam_2in",
@@ -1586,27 +1655,39 @@
             "changes": [
               {
                 "path": ["areas", 20, "ground", "wall", 1],
-                "value": { "name": "Closed-cell foam", "r": 13 }
+                "value": { "capacity": 0, "name": "Closed-cell foam", "r": 13 }
               },
               {
                 "path": ["areas", 20, "ground", "wall", 2],
-                "value": { "cavityR": 15, "framing": 0.25, "name": "Rockwool", "studR": 4.375 }
+                "value": {
+                  "capacity": 0.91,
+                  "cavityR": 15,
+                  "framing": 0.25,
+                  "name": "Rockwool",
+                  "studR": 4.375
+                }
               },
               {
                 "path": ["areas", 20, "ground", "wall", 3],
-                "value": { "name": "Drywall", "r": 0.45 }
+                "value": { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
               },
               {
                 "path": ["constructions", "foundation", "layers", 1],
-                "value": { "name": "Closed-cell foam", "r": 13 }
+                "value": { "capacity": 0, "name": "Closed-cell foam", "r": 13 }
               },
               {
                 "path": ["constructions", "foundation", "layers", 2],
-                "value": { "cavityR": 15, "framing": 0.25, "name": "Rockwool", "studR": 4.375 }
+                "value": {
+                  "capacity": 0.91,
+                  "cavityR": 15,
+                  "framing": 0.25,
+                  "name": "Rockwool",
+                  "studR": 4.375
+                }
               },
               {
                 "path": ["constructions", "foundation", "layers", 3],
-                "value": { "name": "Drywall", "r": 0.45 }
+                "value": { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
               }
             ],
             "id": "foam_2in_and_batts",
@@ -1615,14 +1696,23 @@
         ]
       },
       {
+        "about": "heat",
         "id": "foundation",
         "label": "Foundation",
         "options": [
           { "changes": [], "id": "block", "label": "Block" },
           {
             "changes": [
+              {
+                "path": ["areas", 20, "ground", "wall", 0, "capacity"],
+                "value": 18.666666666666668
+              },
               { "path": ["areas", 20, "ground", "wall", 0, "name"], "value": "Concrete" },
               { "path": ["areas", 20, "ground", "wall", 0, "r"], "value": 0.64 },
+              {
+                "path": ["constructions", "foundation", "layers", 0, "capacity"],
+                "value": 18.666666666666668
+              },
               { "path": ["constructions", "foundation", "layers", 0, "name"], "value": "Concrete" },
               { "path": ["constructions", "foundation", "layers", 0, "r"], "value": 0.64 }
             ],
@@ -1631,8 +1721,10 @@
           },
           {
             "changes": [
+              { "path": ["areas", 20, "ground", "wall", 0, "capacity"], "value": 24 },
               { "path": ["areas", 20, "ground", "wall", 0, "name"], "value": "Brick" },
               { "path": ["areas", 20, "ground", "wall", 0, "r"], "value": 2.4 },
+              { "path": ["constructions", "foundation", "layers", 0, "capacity"], "value": 24 },
               { "path": ["constructions", "foundation", "layers", 0, "name"], "value": "Brick" },
               { "path": ["constructions", "foundation", "layers", 0, "r"], "value": 2.4 }
             ],
@@ -1642,6 +1734,72 @@
         ]
       },
       {
+        "about": "time",
+        "id": "radiator_water",
+        "label": "Radiator water",
+        "options": [
+          { "changes": [], "id": "less", "label": "0.11 gal" },
+          {
+            "changes": [{ "path": ["plant", "perEdr", "waterGal"], "value": 0.188 }],
+            "id": "more",
+            "label": "0.19 gal"
+          }
+        ]
+      },
+      {
+        "about": "time",
+        "id": "wall_finish",
+        "label": "Old walls",
+        "options": [
+          { "changes": [], "id": "plaster", "label": "Plaster" },
+          {
+            "changes": [
+              {
+                "path": ["constructions", "attic_ceiling", "layers", 1, "capacity"],
+                "value": 0.5416666666666666
+              },
+              {
+                "path": ["constructions", "attic_ceiling", "layers", 1, "name"],
+                "value": "Drywall"
+              },
+              {
+                "path": ["constructions", "attic_wall", "layers", 1, "capacity"],
+                "value": 0.5416666666666666
+              },
+              { "path": ["constructions", "attic_wall", "layers", 1, "name"], "value": "Drywall" },
+              {
+                "path": ["constructions", "brick", "layers", 2, "capacity"],
+                "value": 0.5416666666666666
+              },
+              { "path": ["constructions", "brick", "layers", 2, "name"], "value": "Drywall" },
+              {
+                "path": ["constructions", "partition", "layers", 0, "capacity"],
+                "value": 0.5416666666666666
+              },
+              { "path": ["constructions", "partition", "layers", 0, "name"], "value": "Drywall" },
+              {
+                "path": ["constructions", "partition", "layers", 2, "capacity"],
+                "value": 0.5416666666666666
+              },
+              { "path": ["constructions", "partition", "layers", 2, "name"], "value": "Drywall" },
+              {
+                "path": ["constructions", "siding", "layers", 3, "capacity"],
+                "value": 0.5416666666666666
+              },
+              { "path": ["constructions", "siding", "layers", 3, "name"], "value": "Drywall" },
+              {
+                "path": ["constructions", "upper_floor", "layers", 2, "capacity"],
+                "value": 0.5416666666666666
+              },
+              { "path": ["constructions", "upper_floor", "layers", 2, "name"], "value": "Drywall" }
+            ],
+            "id": "drywall",
+            "label": "Drywall"
+          }
+        ]
+      },
+      {
+        "about": "heat",
         "id": "windows",
         "label": "Windows",
         "options": [
@@ -1664,6 +1822,7 @@
         ]
       },
       {
+        "about": "heat",
         "id": "wood_walls",
         "label": "Wood walls",
         "options": [
@@ -1836,6 +1995,7 @@
           "emitters": [
             {
               "at": [7.75, 10],
+              "holds": { "metalLb": 150, "waterGal": 3 },
               "id": "baseray",
               "kind": "radiator",
               "name": "Burnham Baseray 9A",
@@ -1846,6 +2006,7 @@
             },
             {
               "at": [4.3, 34.1],
+              "holds": null,
               "id": "dining_radiator",
               "kind": "radiator",
               "name": "American Radiator Co.",
@@ -1862,6 +2023,7 @@
             },
             {
               "at": [27.55, 10.5],
+              "holds": null,
               "id": "regent",
               "kind": "radiator",
               "name": "Hudson Reed Regent",
@@ -2243,6 +2405,7 @@
           "emitters": [
             {
               "at": [27.4, 43],
+              "holds": null,
               "id": "rear_room_radiator",
               "kind": "radiator",
               "name": "Radiator",
@@ -2598,6 +2761,7 @@
           "emitters": [
             {
               "at": [2.6, 30.5],
+              "holds": null,
               "id": "left_bedroom_radiator",
               "kind": "radiator",
               "name": "Radiator",
@@ -2725,6 +2889,7 @@
           "emitters": [
             {
               "at": [26.2, 30],
+              "holds": null,
               "id": "right_bedroom_radiator",
               "kind": "radiator",
               "name": "Radiator",
@@ -3042,10 +3207,10 @@
           "emitters": [],
           "ground": {
             "depthFt": 3,
-            "floor": [{ "name": "Concrete", "r": 0.32 }],
+            "floor": [{ "capacity": 9.333333333333334, "name": "Concrete", "r": 0.32 }],
             "floorFt2": 1198.0125,
             "perimeterFt": 140.84,
-            "wall": [{ "name": "Hollow concrete block, 8 in", "r": 1.11 }],
+            "wall": [{ "capacity": 7.6, "name": "Hollow concrete block, 8 in", "r": 1.11 }],
             "wallThicknessFt": 0.74
           },
           "id": "basement",
@@ -3078,27 +3243,42 @@
       "constructions": {
         "attic_ceiling": {
           "filmsR": 1.22,
-          "layers": [{ "name": "Drywall", "r": 0.45 }, { "name": "Insulation", "r": 30 }],
+          "layers": [
+            { "capacity": 0, "name": "Insulation", "r": 30 },
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
+          ],
           "measuredShare": 1,
           "name": "Ceiling under the attic"
         },
         "attic_wall": {
           "filmsR": 1.36,
-          "layers": [{ "name": "Drywall", "r": 0.45 }, { "name": "Insulation", "r": 30 }],
+          "layers": [
+            { "capacity": 0, "name": "Insulation", "r": 30 },
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
+          ],
           "measuredShare": 1,
           "name": "Wall to the attic"
         },
         "bare_roof": {
           "filmsR": 0.78,
-          "layers": [{ "name": "Boards", "r": 0.9375 }, { "name": "Shingles", "r": 0.44 }],
+          "layers": [
+            { "capacity": 0.5104166666666666, "name": "Shingles", "r": 0.44 },
+            { "capacity": 0.78, "name": "Boards", "r": 0.9375 }
+          ],
           "measuredShare": 1,
           "name": "Roof over the attic"
         },
         "batt_ceiling": {
           "filmsR": 1.22,
           "layers": [
-            { "name": "Drywall", "r": 0.45 },
-            { "cavityR": 38.4, "framing": 0.1, "name": "Fiberglass", "studR": 15 }
+            {
+              "capacity": 1.248,
+              "cavityR": 38.4,
+              "framing": 0.1,
+              "name": "Fiberglass",
+              "studR": 15
+            },
+            { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
           ],
           "measuredShare": 1,
           "name": "Ceiling under the attic, batts"
@@ -3106,57 +3286,89 @@
         "brick": {
           "filmsR": 0.85,
           "layers": [
-            { "name": "Brick", "r": 1.525 },
-            { "name": "Air space", "r": 0.9 },
-            { "name": "Drywall", "r": 0.45 }
+            { "capacity": 15.25, "name": "Brick", "r": 1.525 },
+            { "capacity": 0, "name": "Air space", "r": 0.9 },
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
           ],
           "measuredShare": 0.83,
           "name": "Brick wall"
         },
-        "door": { "name": "Door", "u": 0.4 },
-        "first_floor": { "name": "Floor over the basement", "u": 0.25 },
+        "door": { "capacity": 1.82, "name": "Door", "u": 0.4 },
+        "first_floor": { "capacity": 1.56, "name": "Floor over the basement", "u": 0.25 },
         "foam_roof": {
           "filmsR": 0.78,
           "layers": [
-            { "name": "Boards", "r": 0.9375 },
-            { "name": "Shingles", "r": 0.44 },
-            { "cavityR": 32.5, "framing": 0.1, "name": "Closed-cell foam", "studR": 6.25 },
-            { "name": "Drywall", "r": 0.45 }
+            { "capacity": 0.5104166666666666, "name": "Shingles", "r": 0.44 },
+            { "capacity": 0.78, "name": "Boards", "r": 0.9375 },
+            {
+              "capacity": 0.52,
+              "cavityR": 32.5,
+              "framing": 0.1,
+              "name": "Closed-cell foam",
+              "studR": 6.25
+            },
+            { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
           ],
           "measuredShare": 1,
           "name": "Foam-insulated roof"
         },
         "foundation": {
           "filmsR": 0.85,
-          "layers": [{ "name": "Hollow concrete block, 8 in", "r": 1.11 }],
+          "layers": [{ "capacity": 7.6, "name": "Hollow concrete block, 8 in", "r": 1.11 }],
           "measuredShare": 1,
           "name": "Foundation above grade"
         },
-        "new_porch_floor": { "name": "Insulated porch floor", "u": 0.05 },
+        "new_porch_floor": { "capacity": 1.56, "name": "Insulated porch floor", "u": 0.05 },
         "new_siding": {
           "filmsR": 0.85,
           "layers": [
-            { "name": "Siding", "r": 0.8025 },
-            { "name": "ZIP R-6 panel", "r": 6 },
-            { "cavityR": 15, "framing": 0.25, "name": "Rockwool", "studR": 4.375 },
-            { "name": "Drywall", "r": 0.45 }
+            { "capacity": 0.78, "name": "Siding", "r": 0.8025 },
+            { "capacity": 0.6, "name": "ZIP R-6 panel", "r": 6 },
+            {
+              "capacity": 0.91,
+              "cavityR": 15,
+              "framing": 0.25,
+              "name": "Rockwool",
+              "studR": 4.375
+            },
+            { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
           ],
           "measuredShare": 1,
           "name": "New wood wall"
         },
-        "porch_deck": { "name": "Porch roof and floor", "u": 0.3 },
+        "partition": {
+          "filmsR": 1.36,
+          "layers": [
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 },
+            { "capacity": 0, "name": "Air space", "r": 0.9 },
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
+          ],
+          "measuredShare": 1,
+          "name": "Partition"
+        },
+        "porch_deck": { "capacity": 1.56, "name": "Porch roof and floor", "u": 0.3 },
         "siding": {
           "filmsR": 0.85,
           "layers": [
-            { "name": "Siding", "r": 0.8025 },
-            { "name": "Boards", "r": 0.625 },
-            { "cavityR": 1, "framing": 0.25, "name": "Cavity", "studR": 4.375 },
-            { "name": "Drywall", "r": 0.45 }
+            { "capacity": 0.78, "name": "Siding", "r": 0.8025 },
+            { "capacity": 0.52, "name": "Boards", "r": 0.625 },
+            { "capacity": 0.91, "cavityR": 1, "framing": 0.25, "name": "Cavity", "studR": 4.375 },
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
           ],
           "measuredShare": 1,
           "name": "Wood wall"
         },
-        "window": { "name": "Window", "u": 0.49 }
+        "upper_floor": {
+          "filmsR": 1.22,
+          "layers": [
+            { "capacity": 1.56, "name": "Boards", "r": 1.875 },
+            { "capacity": 0, "name": "Air space", "r": 0.9 },
+            { "capacity": 1.5725, "name": "Plaster", "r": 0.45 }
+          ],
+          "measuredShare": 1,
+          "name": "Floor between storeys"
+        },
+        "window": { "capacity": 0, "name": "Window", "u": 0.49 }
       },
       "doors": [
         {
@@ -3325,9 +3537,18 @@
       ],
       "gains": { "btuh": 3000, "shares": { "living": 0.6 } },
       "id": "planned",
+      "inside": { "floor": "upper_floor", "wall": "partition" },
       "name": "Planned",
       "plant": {
-        "boiler": { "id": "boiler", "model": "B1HE-120", "name": "Vitodens 100-W" },
+        "boiler": {
+          "cutoffFMin": 90,
+          "id": "boiler",
+          "maxBtuh": 113000,
+          "minBtuh": 11000,
+          "model": "B1HE-120",
+          "name": "Vitodens 100-W",
+          "waterGal": 1.02
+        },
         "circuits": [
           {
             "dropF": 20,
@@ -3351,6 +3572,8 @@
           { "id": "dirt_separator", "name": "Discal DirtMag" },
           { "id": "strainer", "name": "Y-strainer" }
         ],
+        "perEdr": { "metalLb": 7, "waterGal": 0.114 },
+        "pipesGal": 5,
         "separator": { "id": "separator", "name": "Caleffi SEP4" }
       },
       "reading": null,
@@ -3359,6 +3582,7 @@
     },
     "questions": [
       {
+        "about": "heat",
         "id": "basement_depth",
         "label": "Basement depth",
         "options": [
@@ -3375,6 +3599,7 @@
         ]
       },
       {
+        "about": "heat",
         "id": "basement_walls",
         "label": "Basement walls",
         "options": [
@@ -3383,11 +3608,11 @@
             "changes": [
               {
                 "path": ["areas", 23, "ground", "wall", 1],
-                "value": { "name": "Closed-cell foam", "r": 13 }
+                "value": { "capacity": 0, "name": "Closed-cell foam", "r": 13 }
               },
               {
                 "path": ["constructions", "foundation", "layers", 1],
-                "value": { "name": "Closed-cell foam", "r": 13 }
+                "value": { "capacity": 0, "name": "Closed-cell foam", "r": 13 }
               }
             ],
             "id": "foam_2in",
@@ -3397,27 +3622,39 @@
             "changes": [
               {
                 "path": ["areas", 23, "ground", "wall", 1],
-                "value": { "name": "Closed-cell foam", "r": 13 }
+                "value": { "capacity": 0, "name": "Closed-cell foam", "r": 13 }
               },
               {
                 "path": ["areas", 23, "ground", "wall", 2],
-                "value": { "cavityR": 15, "framing": 0.25, "name": "Rockwool", "studR": 4.375 }
+                "value": {
+                  "capacity": 0.91,
+                  "cavityR": 15,
+                  "framing": 0.25,
+                  "name": "Rockwool",
+                  "studR": 4.375
+                }
               },
               {
                 "path": ["areas", 23, "ground", "wall", 3],
-                "value": { "name": "Drywall", "r": 0.45 }
+                "value": { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
               },
               {
                 "path": ["constructions", "foundation", "layers", 1],
-                "value": { "name": "Closed-cell foam", "r": 13 }
+                "value": { "capacity": 0, "name": "Closed-cell foam", "r": 13 }
               },
               {
                 "path": ["constructions", "foundation", "layers", 2],
-                "value": { "cavityR": 15, "framing": 0.25, "name": "Rockwool", "studR": 4.375 }
+                "value": {
+                  "capacity": 0.91,
+                  "cavityR": 15,
+                  "framing": 0.25,
+                  "name": "Rockwool",
+                  "studR": 4.375
+                }
               },
               {
                 "path": ["constructions", "foundation", "layers", 3],
-                "value": { "name": "Drywall", "r": 0.45 }
+                "value": { "capacity": 0.5416666666666666, "name": "Drywall", "r": 0.45 }
               }
             ],
             "id": "foam_2in_and_batts",
@@ -3426,14 +3663,23 @@
         ]
       },
       {
+        "about": "heat",
         "id": "foundation",
         "label": "Foundation",
         "options": [
           { "changes": [], "id": "block", "label": "Block" },
           {
             "changes": [
+              {
+                "path": ["areas", 23, "ground", "wall", 0, "capacity"],
+                "value": 18.666666666666668
+              },
               { "path": ["areas", 23, "ground", "wall", 0, "name"], "value": "Concrete" },
               { "path": ["areas", 23, "ground", "wall", 0, "r"], "value": 0.64 },
+              {
+                "path": ["constructions", "foundation", "layers", 0, "capacity"],
+                "value": 18.666666666666668
+              },
               { "path": ["constructions", "foundation", "layers", 0, "name"], "value": "Concrete" },
               { "path": ["constructions", "foundation", "layers", 0, "r"], "value": 0.64 }
             ],
@@ -3442,8 +3688,10 @@
           },
           {
             "changes": [
+              { "path": ["areas", 23, "ground", "wall", 0, "capacity"], "value": 24 },
               { "path": ["areas", 23, "ground", "wall", 0, "name"], "value": "Brick" },
               { "path": ["areas", 23, "ground", "wall", 0, "r"], "value": 2.4 },
+              { "path": ["constructions", "foundation", "layers", 0, "capacity"], "value": 24 },
               { "path": ["constructions", "foundation", "layers", 0, "name"], "value": "Brick" },
               { "path": ["constructions", "foundation", "layers", 0, "r"], "value": 2.4 }
             ],
@@ -3453,6 +3701,72 @@
         ]
       },
       {
+        "about": "time",
+        "id": "radiator_water",
+        "label": "Radiator water",
+        "options": [
+          { "changes": [], "id": "less", "label": "0.11 gal" },
+          {
+            "changes": [{ "path": ["plant", "perEdr", "waterGal"], "value": 0.188 }],
+            "id": "more",
+            "label": "0.19 gal"
+          }
+        ]
+      },
+      {
+        "about": "time",
+        "id": "wall_finish",
+        "label": "Old walls",
+        "options": [
+          { "changes": [], "id": "plaster", "label": "Plaster" },
+          {
+            "changes": [
+              {
+                "path": ["constructions", "attic_ceiling", "layers", 1, "capacity"],
+                "value": 0.5416666666666666
+              },
+              {
+                "path": ["constructions", "attic_ceiling", "layers", 1, "name"],
+                "value": "Drywall"
+              },
+              {
+                "path": ["constructions", "attic_wall", "layers", 1, "capacity"],
+                "value": 0.5416666666666666
+              },
+              { "path": ["constructions", "attic_wall", "layers", 1, "name"], "value": "Drywall" },
+              {
+                "path": ["constructions", "brick", "layers", 2, "capacity"],
+                "value": 0.5416666666666666
+              },
+              { "path": ["constructions", "brick", "layers", 2, "name"], "value": "Drywall" },
+              {
+                "path": ["constructions", "partition", "layers", 0, "capacity"],
+                "value": 0.5416666666666666
+              },
+              { "path": ["constructions", "partition", "layers", 0, "name"], "value": "Drywall" },
+              {
+                "path": ["constructions", "partition", "layers", 2, "capacity"],
+                "value": 0.5416666666666666
+              },
+              { "path": ["constructions", "partition", "layers", 2, "name"], "value": "Drywall" },
+              {
+                "path": ["constructions", "siding", "layers", 3, "capacity"],
+                "value": 0.5416666666666666
+              },
+              { "path": ["constructions", "siding", "layers", 3, "name"], "value": "Drywall" },
+              {
+                "path": ["constructions", "upper_floor", "layers", 2, "capacity"],
+                "value": 0.5416666666666666
+              },
+              { "path": ["constructions", "upper_floor", "layers", 2, "name"], "value": "Drywall" }
+            ],
+            "id": "drywall",
+            "label": "Drywall"
+          }
+        ]
+      },
+      {
+        "about": "heat",
         "id": "windows",
         "label": "Windows",
         "options": [
@@ -3475,6 +3789,7 @@
         ]
       },
       {
+        "about": "heat",
         "id": "wood_walls",
         "label": "Wood walls",
         "options": [

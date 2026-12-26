@@ -1,125 +1,90 @@
-// A made-up day for trying the app without equipment. It is shown only when Simulation is picked, and never stored.
-import type { House } from '@niagara/house';
+// Answers the questions the server answers, from a simulated run. Shown only when Simulation is picked, never stored.
 import {
-  areaSignals,
   BOILER,
   type Cycle,
-  circuitSignals,
-  deriveHeat,
+  cyclesFrom,
   type Event,
   type HistoryPoint,
   type Latest,
-  type Reading,
   signalsOf,
-  valveSignal,
 } from '@niagara/telemetry';
+import type { Scenario } from './scenario.ts';
+import { type Run, runFor } from './simulatedRun.ts';
 
 const MS_PER_MINUTE = 60_000;
-const MS_PER_HOUR = 3_600_000;
+const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
+const POINTS = 96;
+const SHOWN_EVENTS = 50;
 
-const BOILER_VALUES: Record<string, number> = {
-  [BOILER.burning]: 1,
-  [BOILER.modulation]: 12.6,
-  [BOILER.hours]: 471,
-  [BOILER.starts]: 778,
-  [BOILER.supply]: 109.7,
-  [BOILER.return]: 98.8,
-  [BOILER.gasToday]: 5,
-  [BOILER.outdoor]: 38,
-};
-const CIRCUIT_VALUES = [
-  { supply: 108.8, return: 95.8, flow: 1.65 },
-  { supply: 92.3, return: 84.3, flow: 1.1 },
-];
-/** Setpoint, how far the room sits from it, and whether its thermostat is calling; repeated down the list of areas. */
-const ROOM_VALUES = [
-  { setpoint: 70, off: 0.1, calling: 0 },
-  { setpoint: 71, off: 0.2, calling: 1 },
-  { setpoint: 71, off: -0.2, calling: 1 },
-  { setpoint: 69, off: -0.5, calling: 0 },
-  { setpoint: 69, off: -0.8, calling: 1 },
-  { setpoint: 68, off: -0.2, calling: 0 },
-  { setpoint: 69, off: 0.4, calling: 0 },
-];
+/** Which house is living through what. */
+export type Simulated = { houseId: string; scenario: Scenario };
 
-function roomValues({ areas }: House): [string, number][] {
-  const heated = areas.flatMap(({ id, thermostat }) => (thermostat ? [{ id, thermostat }] : []));
-  return heated.flatMap(({ id, thermostat }, i): [string, number][] => {
-    const room = ROOM_VALUES[i % ROOM_VALUES.length];
-    if (!room) return [];
-    const ids = areaSignals(id);
-    return [
-      [ids.temperature, room.setpoint + room.off],
-      [ids.setpoint, room.setpoint],
-      [ids.call, room.calling],
-      ...thermostat.valves.map((v): [string, number] => [valveSignal(v.id), room.calling]),
-    ];
-  });
-}
+const during = ({ houseId, scenario }: Simulated, hours: number, now: Date) =>
+  runFor(houseId, scenario, Math.ceil(hours / HOURS_PER_DAY), now);
 
-const circuitValues = ({ plant }: House): [string, number][] =>
-  plant.circuits.flatMap(({ id }, i): [string, number][] => {
-    const water = CIRCUIT_VALUES[i % CIRCUIT_VALUES.length];
-    const ids = circuitSignals(id);
-    return water
-      ? [
-          [ids.supply, water.supply],
-          [ids.return, water.return],
-          [ids.flow, water.flow],
-        ]
-      : [];
-  });
+const timeOf = ({ startMs }: Run, minute: number) =>
+  new Date(startMs + minute * MS_PER_MINUTE).toISOString();
 
-export function simulateLatest(house: House, now: Date): Latest {
-  const values = [...Object.entries(BOILER_VALUES), ...roomValues(house), ...circuitValues(house)];
-  const at = now.toISOString();
-  const readings = values.map(
-    ([signal, value]): Reading => ({ signal, at, value, quality: 'good' }),
-  );
-  const heat = deriveHeat(house, new Map(readings.map((r) => [r.signal, r])), now);
-  return { readings: [...readings, ...heat], sources: [] };
-}
-
-/** A gentle day around each signal's present value. */
-export function simulateHistory(house: House, signals: string[], hours: number, now: Date) {
-  const POINTS = 96;
-  const SWING = 0.9;
-  const latest = new Map(simulateLatest(house, now).readings.map((r) => [r.signal, r.value ?? 0]));
-  const step = (hours * MS_PER_HOUR) / POINTS;
-  const points = (signal: string): HistoryPoint[] =>
-    Array.from({ length: POINTS + 1 }, (_, i) => {
-      const at = now.getTime() - (POINTS - i) * step;
-      const turn = ((at / MS_PER_HOUR) % HOURS_PER_DAY) / HOURS_PER_DAY;
-      const swing = signal.endsWith('.setpoint')
-        ? 0
-        : SWING * Math.sin(2 * Math.PI * (turn + signal.length / HOURS_PER_DAY));
-      return { at: new Date(at).toISOString(), value: (latest.get(signal) ?? 0) + swing };
-    });
-  return Object.fromEntries(signals.map((s) => [s, points(s)]));
-}
-
-export function simulateEvents(house: House, now: Date): Event[] {
-  const MINUTES_APART = 15;
-  const points = signalsOf(house).filter((s) => s.unit === null && s.id !== BOILER.burning);
-  return points.slice(0, points.length).map((signal, i) => ({
-    at: new Date(now.getTime() - (i + 1) * MINUTES_APART * MS_PER_MINUTE).toISOString(),
-    signal: signal.id,
-    on: i % 3 !== 0,
+export async function simulateLatest(simulated: Simulated, now: Date): Promise<Latest> {
+  const run = await during(simulated, HOURS_PER_DAY, now);
+  const at = timeOf(run, run.state.minute);
+  const readings = [...run.series].map(([signal, values]) => ({
+    signal,
+    at,
+    value: values.at(-1) ?? null,
+    quality: 'good' as const,
   }));
+  return { readings, sources: [] };
 }
 
-export function simulateCycles(hours: number, now: Date): Cycle[] {
-  const MINUTES_APART = 95;
-  const LENGTHS = [36, 22, 8, 41, 30, 17];
-  const count = Math.floor((hours * 60) / MINUTES_APART);
-  return Array.from({ length: count }, (_, i) => {
-    const start = now.getTime() - (count - i) * MINUTES_APART * MS_PER_MINUTE;
-    const minutes = LENGTHS[i % LENGTHS.length] ?? 0;
-    return {
-      startedAt: new Date(start).toISOString(),
-      stoppedAt: new Date(start + minutes * MS_PER_MINUTE).toISOString(),
-      complete: true,
-    };
+const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+
+export async function simulateHistory(
+  simulated: Simulated,
+  signals: string[],
+  hours: number,
+  now: Date,
+): Promise<Record<string, HistoryPoint[]>> {
+  const run = await during(simulated, hours, now);
+  const from = run.state.minute - hours * MINUTES_PER_HOUR;
+  const width = (hours * MINUTES_PER_HOUR) / POINTS;
+  const points = (values: number[]) =>
+    Array.from({ length: POINTS }, (_, i): HistoryPoint => {
+      const start = Math.round(from + i * width);
+      const bucket = values.slice(start, Math.max(start + 1, Math.round(start + width)));
+      return { at: timeOf(run, start), value: mean(bucket) };
+    });
+  return Object.fromEntries(signals.map((s) => [s, points(run.series.get(s) ?? [])]));
+}
+
+export async function simulateEvents(simulated: Simulated, now: Date): Promise<Event[]> {
+  const run = await during(simulated, HOURS_PER_DAY, now);
+  const onOff = signalsOf(run.world.house).filter((s) => s.unit === null);
+  const events = onOff.flatMap(({ id }) => {
+    const values = run.series.get(id) ?? [];
+    return values.flatMap((value, minute) =>
+      minute > 0 && value !== values[minute - 1] ? [{ minute, signal: id, on: value === 1 }] : [],
+    );
   });
+  return events
+    .sort((a, b) => b.minute - a.minute)
+    .slice(0, SHOWN_EVENTS)
+    .map(({ minute, signal, on }) => ({ at: timeOf(run, minute), signal, on }));
+}
+
+export async function simulateCycles(
+  simulated: Simulated,
+  hours: number,
+  now: Date,
+): Promise<Cycle[]> {
+  const run = await during(simulated, hours, now);
+  const from = run.state.minute - hours * MINUTES_PER_HOUR;
+  const starts = run.series.get(BOILER.starts) ?? [];
+  const polls = (run.series.get(BOILER.burning) ?? []).map((burning, minute) => ({
+    at: timeOf(run, minute),
+    burning: burning === 1,
+    starts: starts[minute] ?? null,
+  }));
+  return cyclesFrom(polls.slice(from), MINUTES_PER_HOUR);
 }

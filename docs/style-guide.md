@@ -32,6 +32,13 @@ A rule moves up a level only when a tool can check it. A rule nobody can check d
 | Formatting is the formatter's | `biome check` |
 | No unused file, export or dependency | `knip` |
 | Every test passes, including the match with the first app's heat loss | `vitest` |
+| **The loop** (`packages/physics/src/time`) | `time.test.ts` |
+| The state is all there is: saved and loaded every minute, a day comes out the same | |
+| A system never changes the state it is given | |
+| Heat is neither made nor lost: what comes in is stored or leaves | |
+| The order areas and emitters are listed in makes no difference | |
+| Steps of 15 seconds find the same day as steps of a minute | |
+| In steady weather it agrees with the steady model | |
 | **The house** | |
 | The house is whole: every interior square foot in exactly one area, every name known, no field misspelled | contracts in `nickel/schema/` |
 | What is exported is what the Nickel files give, and nobody edits it by hand | `house:check` |
@@ -58,6 +65,13 @@ An ignore comment needs a reason on the same line, and is a last resort.
 - Use `include` when a field takes the value of a variable with its own name; `name = name` refers to itself.
 - Contracts go on the finished house only. One of ours put on earlier settles values too soon, and what depends on them stops following.
 
+**The loop.** It is built the way a game engine is, without the engine.
+
+- What does not change goes in `World`, what does goes in `State`, and what the house does not decide goes in `Inputs`. The clock, the weather and the setpoints are inputs, never read from inside.
+- A new behavior is a new system: a function from the state to the part of it that changes. Its place in `SYSTEMS` is the only place its order is written.
+- Anything that switches needs a gap between on and off, or it will switch every step.
+- Solve flows at the end of the step, not the start. A flow worked out from old temperatures swings when the step is long for it.
+
 **Fail loudly at the start, calmly while running.** A bad house or environment stops the program. A source that stops answering is recorded in `health` and tried again.
 
 **Unknown is a value.** Use `null` for "nobody knows" and show it as "–". Never put in a likely number.
@@ -81,6 +95,10 @@ An ignore comment needs a reason on the same line, and is a last resort.
 
 - [Google TypeScript Style Guide](https://google.github.io/styleguide/tsguide.html): named exports, no `any`, comments
 - [Nickel user manual](https://nickel-lang.org/user-manual/syntax/): merging, priorities, `include`
+- [Fix Your Timestep](https://gafferongames.com/post/fix_your_timestep/): one fixed step, never tied to the screen
+- [Game Programming Patterns, Update Method](https://gameprogrammingpatterns.com/update-method.html): what order hides
+- [Factorio, Desynchronization](https://wiki.factorio.com/Desynchronization): saving and loading every tick to find hidden state
+- [EnergyPlus, Summary of Time Marching Solution](https://bigladdersoftware.com/epx/docs/9-6/engineering-reference/summary-of-time-marching-solution.html): why every zone steps together
 - [Google Engineering Practices](https://google.github.io/eng-practices/review/reviewer/looking-for.html): what review is for; comments explain why
 - [typescript-eslint, strict configuration](https://typescript-eslint.io/users/configs): the promise and type-safety rules, here through Biome's versions
 - [Node.js, type stripping](https://nodejs.org/api/typescript.html): why syntax is limited to what can be erased

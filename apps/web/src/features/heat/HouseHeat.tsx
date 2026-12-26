@@ -18,16 +18,18 @@ function WhatIfs({
   return (
     <Section title="What if">
       <Rows>
-        {questionsOf(houseId).map(({ id, label, options }) => (
-          <Row key={id} label={label}>
-            <Select
-              label={label}
-              options={options.map((o) => ({ value: o.id, label: o.label }))}
-              value={answers[id] ?? options[0]?.id ?? ''}
-              onChange={(answer) => onAnswer({ ...answers, [id]: answer })}
-            />
-          </Row>
-        ))}
+        {questionsOf(houseId)
+          .filter((question) => question.about === 'heat')
+          .map(({ id, label, options }) => (
+            <Row key={id} label={label}>
+              <Select
+                label={label}
+                options={options.map((o) => ({ value: o.id, label: o.label }))}
+                value={answers[id] ?? options[0]?.id ?? ''}
+                onChange={(answer) => onAnswer({ ...answers, [id]: answer })}
+              />
+            </Row>
+          ))}
       </Rows>
     </Section>
   );

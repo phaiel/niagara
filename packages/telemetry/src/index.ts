@@ -12,7 +12,7 @@ export {
   SourceHealth,
 } from './api.ts';
 export { type BurnerPoll, Cycle, cyclesFrom } from './cycles.ts';
-export { deriveHeat } from './heat.ts';
+export { deriveHeat, WATER_BTU } from './heat.ts';
 export { celsiusToF, parseValue } from './parse.ts';
 export { ageSeconds, Quality, Reading, type Status, statusOf } from './reading.ts';
 export {

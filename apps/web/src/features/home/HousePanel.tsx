@@ -3,8 +3,9 @@ import { areaSignals, BOILER, circuitSignals, valveSignal } from '@niagara/telem
 import { useMemo } from 'react';
 import { useApp } from '../../data/app.tsx';
 import { type Readings, useEvents } from '../../data/readings.ts';
+import { SCENARIO_CHOICES, timingQuestions } from '../../data/scenario.ts';
 import { btuh, clock, degrees, type StateKind } from '../../format.ts';
-import { OnOff, Row, Rows, Section, StatusMark } from '../../ui/index.tsx';
+import { OnOff, Row, Rows, Section, Select, StatusMark } from '../../ui/index.tsx';
 import styles from './home.module.css';
 
 const RECENT = 8;
@@ -47,10 +48,51 @@ function RecentEvents() {
   );
 }
 
+const pickers = [
+  { key: 'weather', label: 'Outside' },
+  { key: 'setback', label: 'Night setback' },
+  { key: 'doors', label: 'Doors' },
+] as const;
+
+/** What the simulated house is given to live through. */
+function ScenarioPicker() {
+  const { house, scenario, pickScenario } = useApp();
+  const { answers } = scenario;
+  return (
+    <Section title="Simulation">
+      <Rows>
+        {pickers.map(({ key, label }) => (
+          <Row key={key} label={label}>
+            <Select
+              label={label}
+              options={SCENARIO_CHOICES[key]}
+              value={scenario[key]}
+              onChange={(value: string) => pickScenario({ ...scenario, [key]: value })}
+            />
+          </Row>
+        ))}
+        {timingQuestions(house).map(({ id, label, options }) => (
+          <Row key={id} label={label}>
+            <Select
+              label={label}
+              options={options.map((o) => ({ value: o.id, label: o.label }))}
+              value={answers[id] ?? options[0]?.id ?? ''}
+              onChange={(value) =>
+                pickScenario({ ...scenario, answers: { ...answers, [id]: value } })
+              }
+            />
+          </Row>
+        ))}
+      </Rows>
+    </Section>
+  );
+}
+
 export function HousePanel({ readings }: { readings: Readings }) {
-  const { house } = useApp();
+  const { house, mode } = useApp();
   return (
     <>
+      {mode === 'simulation' ? <ScenarioPicker /> : null}
       <Section title="Heat source">
         <Rows>
           <Row label="Boiler">

@@ -22,7 +22,7 @@ describe('answers', () => {
   test('change only what they are about, and never the house itself', () => {
     const before = structuredClone(today());
     const { constructions, ...rest } = today({ windows: 'single' });
-    expect(constructions.window).toEqual({ name: 'Window', u: 0.89 });
+    expect(constructions.window).toMatchObject({ name: 'Window', u: 0.89 });
     const { constructions: usual, ...usualRest } = today();
     expect(rest).toEqual(usualRest);
     expect({ ...constructions, window: usual.window }).toEqual(usual);

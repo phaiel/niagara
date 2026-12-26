@@ -6,6 +6,9 @@ import { afterEach, expect, test } from 'vitest';
 import { AppProvider } from '../../data/app.tsx';
 import { HomePage } from './HomePage.tsx';
 
+/** The simulated house runs three days before it has anything to show. */
+const SLOW = { timeout: 15_000 };
+
 function show(mode: 'live' | 'simulation') {
   localStorage.setItem('niagara.mode', mode);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -21,8 +24,8 @@ afterEach(cleanup);
 
 test('counts the rooms that are warm enough', async () => {
   show('simulation');
-  expect(await screen.findByText('7 / 7')).toBeDefined();
-});
+  expect(await screen.findByText('7 / 7', {}, SLOW)).toBeDefined();
+}, 20_000);
 
 test('a room shows its thermostat and valve as one control', async () => {
   show('simulation');

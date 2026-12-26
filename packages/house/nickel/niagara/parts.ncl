@@ -42,6 +42,7 @@
     name | default = "Radiator",
     size = { height | default = 2.17, depth | default = 0.6 },
     rating | default = null,
+    holds | default = null,
   },
   # Panels cover the whole area unless given.
   warmboard = { kind = "floor", name = "Warmboard", build = "warmboard", tubesAlong = "depth" },

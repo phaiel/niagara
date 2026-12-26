@@ -3,7 +3,7 @@ import type { Reading } from './reading.ts';
 import { circuitSignals } from './signals.ts';
 
 /** Btu/h for each gpm and °F: 8.33 lb per gallon of water, 60 minutes. Glycol would carry less. */
-const WATER_BTU = 500;
+export const WATER_BTU = 500;
 /** Readings this old, or this far apart, do not describe the same moment. */
 const MAX_AGE_MS = 120_000;
 const MAX_SKEW_MS = 90_000;

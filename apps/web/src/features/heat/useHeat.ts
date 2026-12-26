@@ -1,11 +1,10 @@
 import { type Answers, houses } from '@niagara/house';
 import {
   type AreaFlows,
-  calibrationFactor,
+  calibratedModel,
   coldestDay,
   flowsByArea,
   type HeatModel,
-  heatModel,
   houseNow,
   type SteadyState,
   temperatureMap,
@@ -29,14 +28,6 @@ export type HeatPicture = {
   targetF: number;
 };
 
-/** One calibration for every what-if: the reading was taken in the house as it is. */
-function baseCalibration(): number {
-  const built = houses().find((house) => house.reading);
-  if (!built) throw new Error('No house has an energy reading to calibrate by');
-  return calibrationFactor(built);
-}
-const CALIBRATION = baseCalibration();
-
 const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 
 type Solved = Pick<HeatPicture, 'state' | 'targetF' | 'heating'>;
@@ -52,10 +43,19 @@ function solveNow(model: HeatModel, readings: Readings, shut: ReadonlySet<string
   );
   if (outdoorF === null || !known.length) return null;
   const setpoints = controls.flatMap((c) => c.setpoint ?? []);
+  // A heated area with no thermostat of its own is taken to be as warm as the ones that have one.
+  const unread = model.house.areas
+    .filter((area) => area.emitters.length && !area.thermostat)
+    .map(({ id }) => ({
+      area: id,
+      temperatureF: mean(known.map((r) => r.temperatureF)),
+      heating: known.some((r) => r.heating),
+    }));
+  const all = [...known, ...unread];
   return {
-    state: houseNow(model, known, { outdoorF, groundF: model.house.site.groundF }, shut),
+    state: houseNow(model, all, { outdoorF, groundF: model.house.site.groundF }, shut),
     targetF: setpoints.length ? mean(setpoints) : model.house.site.indoorF,
-    heating: new Set(known.filter((r) => r.heating).map((r) => r.area)),
+    heating: new Set(all.filter((r) => r.heating).map((r) => r.area)),
   };
 }
 
@@ -68,7 +68,7 @@ export function useHeatModel(houseId: string, answers: Answers): HeatModel {
   return useMemo(() => {
     const house = houses(answers).find((h) => h.id === houseId);
     if (!house) throw new Error(`No house called ${houseId}`);
-    return heatModel(house, CALIBRATION);
+    return calibratedModel(house);
   }, [houseId, answers]);
 }
 

@@ -12,6 +12,7 @@ const radiator = (rating: Radiator['rating']): Radiator => ({
   at: [0, 0],
   size: { length: 1, height: 1, depth: 1 },
   rating,
+  holds: null,
 });
 const floor: WarmFloor = {
   kind: 'floor',

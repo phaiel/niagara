@@ -1,4 +1,4 @@
-import type { Area, Emitter, House, Radiator } from '@niagara/house';
+import { type Area, type Emitter, type House, houses, type Radiator } from '@niagara/house';
 import { radiatorOutput } from './emitters/radiator.ts';
 import { warmFloorOutput } from './emitters/warmFloor.ts';
 import { type Climate, calibrationFactor } from './envelope/calibrate.ts';
@@ -22,13 +22,15 @@ export function heatModel(house: House, calibration: number): HeatModel {
   return { house, paths, network: buildNetwork(house, paths), gains: gainsByArea(house) };
 }
 
-/** Models for a list of houses, all calibrated by the one that has a boiler reading. */
-export function heatModels(houses: House[]): HeatModel[] {
-  const built = houses.find((house) => house.reading);
-  if (!built) throw new Error('No house has an energy reading to calibrate by');
-  const factor = calibrationFactor(built);
-  return houses.map((house) => heatModel(house, factor));
+/** What the one measured house says about all of them: every what-if is a change to the house as it was measured. */
+function baseCalibration(): number {
+  const measured = houses().find((house) => house.reading);
+  if (!measured) throw new Error('No house has an energy reading to calibrate by');
+  return calibrationFactor(measured);
 }
+const CALIBRATION = baseCalibration();
+
+export const calibratedModel = (house: House): HeatModel => heatModel(house, CALIBRATION);
 
 /** Mean water in an emitter on the design day. */
 export function designWaterF({ plant, areas }: House, emitter: Emitter): number {

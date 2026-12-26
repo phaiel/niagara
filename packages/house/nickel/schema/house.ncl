@@ -1,6 +1,7 @@
 # What a finished house looks like: the shapes the app reads. Layers are free to be partial; only the end result is held to this.
 let s = import "shape.ncl" in
 let feet = s.positive in
+let capacity = s.about "Btu/ft²·°F: the heat it holds for each degree." s.from_zero in
 let point = s.numbers 2 "must be a point: [x, d]" (fun _ => true) in
 let line = s.pair point in
 let rect =
@@ -24,11 +25,12 @@ let rec
     # R in h·ft²·°F/Btu, U in Btu/h·ft²·°F.
     Layer =
       s.having {
-        r = s.record { name = s.text, r = s.from_zero },
+        r = s.record { name = s.text, r = s.from_zero, include capacity },
         cavityR =
           s.record {
             name = s.text,
             cavityR = s.from_zero,
+            include capacity,
             studR = s.positive,
             framing = s.about "Share of the area that is wood." s.share,
           },
@@ -38,11 +40,11 @@ let rec
         layers =
           s.record {
             name = s.text,
-            layers = some (ref "Layer"),
+            layers = s.about "From the far side to the room." (some (ref "Layer")),
             filmsR = s.about "Both air films together." s.from_zero,
             measuredShare = s.about "Measured loss over calculated loss, where walls like this have been measured." s.positive,
           },
-        u = s.record { name = s.text, u = s.positive },
+        u = s.record { name = s.text, u = s.positive, include capacity },
       },
 
     Opening =
@@ -110,6 +112,7 @@ let rec
               exponent = s.positive,
             },
         },
+    Holding = s.record { waterGal = s.positive, metalLb = s.positive },
     Radiator =
       s.record {
         id = s.id,
@@ -120,6 +123,7 @@ let rec
         at = s.about "Middle of the radiator." (ref "Point"),
         size = s.record { length = feet, height = feet, depth = feet },
         rating = s.about "Null until someone measures it." (s.nullable (ref "Rating")),
+        holds = s.about "Null until someone looks it up." (s.nullable (ref "Holding")),
       },
     WarmFloor =
       s.record {
@@ -184,6 +188,16 @@ let rec
     Floor = s.record { id = s.id, level = s.whole, name = s.text, ceilingFt = feet, inside = s.about "Areas must cover this exactly." (some (ref "Rect")) },
 
     Device = s.record { id = s.id, name = s.text, model = s.optional s.text },
+    Boiler =
+      s.record {
+        id = s.id,
+        name = s.text,
+        model = s.optional s.text,
+        minBtuh = s.about "Lowest and highest steady output." s.positive,
+        maxBtuh = s.positive,
+        waterGal = s.positive,
+        cutoffFMin = s.about "Degrees over its target, added up by the minute, at which the burner stops." s.positive,
+      },
     Circuit =
       s.record {
         id = s.id,
@@ -196,7 +210,9 @@ let rec
       },
     Plant =
       s.record {
-        boiler = ref "Device",
+        boiler = ref "Boiler",
+        pipesGal = s.about "Water in the mains and the separator." s.positive,
+        perEdr = s.about "What an old radiator holds for each square foot EDR, where nobody has looked it up." (ref "Holding"),
         separator = ref "Device",
         filters = s.about "On the return, in order from the separator to the boiler." (s.list (ref "Device")),
         circuits = some (ref "Circuit"),
@@ -234,6 +250,7 @@ let rec
           },
         reading = s.about "What the boiler burned over a known stretch of weather: the check on everything calculated." (s.nullable (ref "EnergyReading")),
         constructions = s.dictionary (ref "Construction"),
+        inside = s.about "What stands between two rooms, and between two storeys." (s.record { wall = s.id, floor = s.id }),
         areas = some (ref "Area"),
         doors = s.list (ref "Door"),
         stairwell = s.about "Air climbs through a stairwell; `width` is the opening's." (s.nullable (s.record { from = s.id, to = s.id, width = feet })),
@@ -245,6 +262,7 @@ let rec
       s.record {
         id = s.id,
         label = s.text,
+        about = s.about "Whether it changes how much heat the house needs, or only how fast things happen." (s.one_of ["heat", "time"]),
         options =
           some (
             s.record {

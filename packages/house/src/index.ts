@@ -3,6 +3,7 @@ import type { ExportedHouse, House, Question } from '../generated/types.ts';
 
 export type {
   Area,
+  Boiler,
   Circuit,
   Construction,
   Device,
@@ -11,6 +12,7 @@ export type {
   EnergyReading,
   Floor,
   GroundContact,
+  Holding,
   House,
   Layer,
   Opening,

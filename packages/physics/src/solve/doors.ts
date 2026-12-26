@@ -17,7 +17,11 @@ export type DoorState = {
  * Btu/h·°F at the current drop. Warm air leaves at the top of an open doorway while cool air returns at the bottom, so
  * the flow grows with the drop to the power 1.5. In a stairwell, warm air that is already upstairs stays there.
  */
-export function doorConductance({ doorway, shut, dropF }: DoorState): number {
+export function doorConductance({
+  doorway,
+  shut,
+  dropF,
+}: Pick<DoorState, 'doorway' | 'shut' | 'dropF'>): number {
   if (shut) return DOORWAY.shut;
   if (doorway.rises && dropF < 0) return 0;
   return doorway.strength * Math.sqrt(Math.abs(dropF));

@@ -1,5 +1,5 @@
 // Written by `npm run house` from nickel/. Do not edit.
-// 435178e9512e16d0b2d01dd56fe45eb7f82b7bebd825fba72b6c7e95e733bd91
+// c2f08f158b4a6a33af2bb667f31325b83a3e196a549deaa447fb2bbd35b42dbe
 
 export type Emitter = WarmFloor | Radiator;
 /**
@@ -43,6 +43,10 @@ export type Rating =
 export type Side = 'front' | 'back' | 'left' | 'right';
 export type Layer =
   | {
+      /**
+       * Btu/ft²·°F: the heat it holds for each degree.
+       */
+      capacity: number;
       cavityR: number;
       /**
        * Share of the area that is wood.
@@ -52,6 +56,10 @@ export type Layer =
       studR: number;
     }
   | {
+      /**
+       * Btu/ft²·°F: the heat it holds for each degree.
+       */
+      capacity: number;
       name: string;
       r: number;
     };
@@ -61,6 +69,9 @@ export type Construction =
        * Both air films together.
        */
       filmsR: number;
+      /**
+       * From the far side to the room.
+       */
       layers: Layer[];
       /**
        * Measured loss over calculated loss, where walls like this have been measured.
@@ -69,6 +80,10 @@ export type Construction =
       name: string;
     }
   | {
+      /**
+       * Btu/ft²·°F: the heat it holds for each degree.
+       */
+      capacity: number;
       name: string;
       u: number;
     };
@@ -105,6 +120,13 @@ export interface House {
     };
   };
   id: string;
+  /**
+   * What stands between two rooms, and between two storeys.
+   */
+  inside: {
+    floor: string;
+    wall: string;
+  };
   name: string;
   plant: Plant;
   /**
@@ -195,6 +217,10 @@ export interface Radiator {
    * Middle of the radiator.
    */
   at: Point;
+  /**
+   * Null until someone looks it up.
+   */
+  holds: Holding | null;
   id: string;
   kind: 'radiator';
   name: string;
@@ -212,6 +238,10 @@ export interface Radiator {
    */
   valve: string | null;
   wall: Side;
+}
+export interface Holding {
+  metalLb: number;
+  waterGal: number;
 }
 export interface GroundContact {
   depthFt: number;
@@ -304,18 +334,36 @@ export interface Floor {
   name: string;
 }
 export interface Plant {
-  boiler: Device;
+  boiler: Boiler;
   circuits: Circuit[];
   /**
    * On the return, in order from the separator to the boiler.
    */
   filters: Device[];
+  /**
+   * What an old radiator holds for each square foot EDR, where nobody has looked it up.
+   */
+  perEdr: Holding;
+  /**
+   * Water in the mains and the separator.
+   */
+  pipesGal: number;
   separator: Device;
 }
-export interface Device {
+export interface Boiler {
+  /**
+   * Degrees over its target, added up by the minute, at which the burner stops.
+   */
+  cutoffFMin: number;
   id: string;
+  maxBtuh: number;
+  /**
+   * Lowest and highest steady output.
+   */
+  minBtuh: number;
   model?: string;
   name: string;
+  waterGal: number;
 }
 export interface Circuit {
   /**
@@ -335,6 +383,11 @@ export interface Circuit {
    */
   supplyF: number;
 }
+export interface Device {
+  id: string;
+  model?: string;
+  name: string;
+}
 export interface EnergyReading {
   btuPerM3: number;
   date: string;
@@ -349,6 +402,10 @@ export interface EnergyReading {
   outdoorF: number;
 }
 export interface Question {
+  /**
+   * Whether it changes how much heat the house needs, or only how fast things happen.
+   */
+  about: 'heat' | 'time';
   id: string;
   label: string;
   options: {
