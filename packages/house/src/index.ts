@@ -29,6 +29,9 @@ export type {
 /** What is on the far side of an outside surface; anywhere else it is an area's id. */
 export const OUTDOORS = 'outdoors';
 
+/** Lakewood keeps Eastern time, including daylight saving. */
+export const HOUSE_ZONE = 'America/New_York';
+
 /** Answers to a house's open questions, by question. One left out keeps the answer in use. */
 export type Answers = Readonly<Record<string, string>>;
 

@@ -1,5 +1,5 @@
-import { MINUTES_PER_DAY, MS_PER_MINUTE } from '@niagara/basics';
-import { houseCalled } from '@niagara/house';
+import { MINUTES_PER_DAY, MS_PER_MINUTE, midnightIn } from '@niagara/basics';
+import { HOUSE_ZONE, houseCalled } from '@niagara/house';
 import {
   calibratedModel,
   coldestDay,
@@ -48,7 +48,7 @@ function begin({ houseId, scenario, traits }: Simulated, days: number, now: Date
   const house = houseCalled(houseId, scenario.answers);
   const model = calibratedModel(house, traits);
   const world = worldOf(model);
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days - LEAD_DAYS);
+  const start = new Date(midnightIn(HOUSE_ZONE, now, days + LEAD_DAYS));
   const inputs = inputsOf(house, scenario, start.getTime());
   const climate = { outdoorF: inputs.outdoorF(0), groundF: house.site.groundF };
   const settled = coldestDay(model, climate, inputs.shut).temperatures;
