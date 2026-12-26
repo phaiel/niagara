@@ -4,7 +4,7 @@ import { join } from 'node:path';
 /** `nickel` on the path, or wherever NICKEL points. */
 const COMMAND = process.env.NICKEL ?? 'nickel';
 export const FOLDER = join(import.meta.dirname, '..', 'nickel');
-const MAX_BYTES = 64_000_000;
+export const MAX_BYTES = 64_000_000;
 
 type Result = { ok: true; json: unknown } | { ok: false; problem: string };
 

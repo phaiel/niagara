@@ -1,3 +1,4 @@
+import { sum } from '@niagara/basics';
 // The coldest day, area by area: npm run report
 import { houses } from '@niagara/house';
 import { calibratedModel, coldestDay } from '../src/index.ts';
@@ -15,6 +16,6 @@ for (const model of houses().map((house) => calibratedModel(house))) {
     const settled = `${temperatures.get(area.id)?.toFixed(1)} °F`;
     line(area.name, btuh === undefined ? settled : Math.round(btuh));
   }
-  const total = [...heat.values()].reduce((sum, btuh) => sum + btuh, 0);
+  const total = sum(heat.values());
   line('Total', Math.round(total));
 }

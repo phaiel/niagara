@@ -31,6 +31,7 @@ A rule moves up a level only when a tool can check it. A rule nobody can check d
 | **Upkeep** | |
 | Formatting is the formatter's | `biome check` |
 | No unused file, export or dependency | `knip` |
+| No named constant or outer function is written in two files, even under another name | `duplicates` |
 | Every test passes, including the match with the first app's heat loss | `vitest` |
 | **The loop** (`packages/physics/src/time`) | `time.test.ts` |
 | The state is all there is: saved and loaded every minute, a day comes out the same | |
@@ -41,7 +42,7 @@ A rule moves up a level only when a tool can check it. A rule nobody can check d
 | In steady weather it agrees with the steady model | |
 | A recorded day drives it: the same valves give the same rooms | |
 | Walls agree with ISO 13786's reference wall and with the exact answer to a sudden change | `slab.test.ts` |
-| The sun is where pvlib puts it, and shade was worked out for every outside wall and window | `sun.test.ts` |
+| The sun is where pvlib puts it, and shade was worked out for every outside wall and window as the house now describes it | `sun.test.ts` |
 | **Learning** (`packages/twin`) | `twin.test.ts` |
 | A recorded week put through the house it came from gives the same rooms and heat | |
 | A house that is not as described is found out, trait by trait, and predicted on days the tuner never saw | |

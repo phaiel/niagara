@@ -1,4 +1,4 @@
-import { houses } from '@niagara/house';
+import { builtHouse } from '@niagara/house';
 import { signalsOf } from '@niagara/telemetry';
 import { expect, test } from 'vitest';
 import type { Store } from '../database/store.ts';
@@ -6,8 +6,7 @@ import { createHealth } from '../health.ts';
 import { createLog } from '../log.ts';
 import { createApp } from './app.ts';
 
-const house = houses()[0];
-if (!house) throw new Error('No house');
+const house = builtHouse();
 
 const emptyStore: Store = {
   save: async () => {},

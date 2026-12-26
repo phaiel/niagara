@@ -1,10 +1,10 @@
 import type { House } from '@niagara/house';
 import { z } from 'zod';
+import { request } from '../request.ts';
 
 // Open-Meteo: free for a home, no key. It is told where the house is to two decimals, about a kilometre.
 
 const BASE = 'https://api.open-meteo.com/v1/forecast';
-const TIMEOUT_MS = 25_000;
 /** The furthest back it goes in one request. */
 export const MAX_PAST_DAYS = 92;
 
@@ -28,10 +28,7 @@ export const weatherClient =
       timeformat: 'unixtime',
       temperature_unit: 'fahrenheit',
     });
-    const response = await fetch(`${BASE}?${query}`, {
-      redirect: 'error',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    const response = await request(`${BASE}?${query}`);
     if (!response.ok) throw new Error(`Open-Meteo answered ${response.status}`);
     return Hourly.parse(await response.json()).hourly;
   };

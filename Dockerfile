@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
+COPY packages/basics/package.json packages/basics/
 COPY packages/house/package.json packages/house/
 COPY packages/physics/package.json packages/physics/
 COPY packages/telemetry/package.json packages/telemetry/

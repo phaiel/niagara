@@ -1,12 +1,10 @@
-import { houses } from '@niagara/house';
+import { builtHouse, type House, houses } from '@niagara/house';
 import { describe, expect, test } from 'vitest';
-import { heatPaths } from '../envelope/heatPaths.ts';
 import { sunPosition } from './position.ts';
-import { shadeOf, sunlitShare } from './shade.ts';
+import { STORED, shadeOf, sunlitShare } from './shade.ts';
 import { admitted, bearingOf, DARK, onWall, sunlightAt } from './sunlight.ts';
 
-const house = houses()[0];
-if (!house) throw new Error('No house');
+const house = builtHouse();
 const { site } = house;
 const OPEN = shadeOf('nowhere', 'nothing');
 
@@ -58,19 +56,28 @@ test('glass passes less of a slanting beam, and never less than none', () => {
 });
 
 describe('shade', () => {
+  /** Every wall and opening that faces outdoors, as `niagara_analytics shade` writes it down. */
+  const describedNow = ({ areas }: House) =>
+    Object.fromEntries(
+      areas.flatMap((area) =>
+        area.walls
+          .filter((wall) => wall.beyond === 'outdoors')
+          .flatMap(({ id, side, line, span, height, openings }) => [
+            [`${area.id}.${id}`, [side, line, ...span, height]] as const,
+            ...openings.map(
+              (o) => [`${area.id}.${id}.${o.id}`, [side, line, o.at, o.width, o.height]] as const,
+            ),
+          ]),
+      ),
+    );
+
   test.each(houses().map((h) => [h.id, h] as const))(
-    'was worked out for every outside wall and window of %s',
+    'was worked out for %s as it is described now; if not, run `python -m niagara_analytics shade`',
     (id, h) => {
-      const facing = heatPaths(h).filter(
-        (p) =>
-          p.surface &&
-          p.beyond === 'outdoors' &&
-          !(p.part === 'openings' && p.through?.construction === 'door'),
-      );
-      expect(facing.length).toBeGreaterThan(20);
-      expect(
-        facing.filter((p) => shadeOf(id, p.surface ?? '') === OPEN).map((p) => p.surface),
-      ).toEqual([]);
+      const { faces, surfaces = {} } = STORED[id] ?? {};
+      expect(faces).toBe(h.site.frontAzimuth);
+      const made = Object.fromEntries(Object.entries(surfaces).map(([key, { of }]) => [key, of]));
+      expect(made).toEqual(describedNow(h));
     },
   );
 

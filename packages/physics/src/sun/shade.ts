@@ -1,3 +1,4 @@
+import { FULL_TURN, PERCENT, RIGHT_ANGLE } from '@niagara/basics';
 // What stands between the sun and each window and wall: the house itself and its neighbours. Ray-cast once from the 3D
 // model by `python -m niagara_analytics shade` and stored in results/.
 import stored from '../../results/shade.json' with { type: 'json' };
@@ -5,18 +6,20 @@ import type { SunPosition } from './position.ts';
 
 /** `sky`: the share it sees of the sky in front of it. `sunlit`: percent in the sun, by the sun's altitude, then azimuth. */
 export type Shade = { sky: number; sunlit: number[][] };
-type Stored = { surfaces: Record<string, number>; shades: Shade[] };
+type Stored = {
+  /** The bearing of the front, and each surface as it was described, when this was worked out. */
+  faces: number;
+  surfaces: Record<string, { shade: number; of: (string | number)[] }>;
+  shades: Shade[];
+};
 
-const STORED: Record<string, Stored> = stored;
-const RIGHT_ANGLE = 90;
-const FULL_TURN = 360;
-const PERCENT = 100;
+export const STORED: Record<string, Stored> = stored;
 const OPEN: Shade = { sky: 1, sunlit: [[PERCENT]] };
 
 /** Nothing stands in the way of a surface that was never ray-cast. */
 export function shadeOf(houseId: string, surface: string): Shade {
   const house = STORED[houseId];
-  return house?.shades[house.surfaces[surface] ?? -1] ?? OPEN;
+  return house?.shades[house.surfaces[surface]?.shade ?? -1] ?? OPEN;
 }
 
 /** The share of a surface that is in the sun, between the four sun positions nearest this one. */

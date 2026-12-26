@@ -1,4 +1,5 @@
-import { type House, houses } from '@niagara/house';
+import { sum } from '@niagara/basics';
+import { builtHouse, houses } from '@niagara/house';
 import { beforeAll, describe, expect, test } from 'vitest';
 import {
   calibrationFactor,
@@ -11,13 +12,6 @@ import {
   warmSurfaces,
   wholeHouseLoss,
 } from './index.ts';
-
-const total = (values: Iterable<number>) => [...values].reduce((sum, v) => sum + v, 0);
-const theHouse = (answers = {}): House => {
-  const house = houses(answers).find((h) => h.id === 'today');
-  if (!house) throw new Error('No house today');
-  return house;
-};
 
 /** The first app solved the soil at outdoor temperature. Holding that here compares like with like. */
 const COLDEST = { outdoorF: -10, groundF: -10 };
@@ -39,12 +33,12 @@ describe('against the first app, soil as cold as the air', () => {
   let state: ReturnType<typeof coldestDay>;
 
   beforeAll(() => {
-    const house = theHouse();
+    const house = builtHouse();
     state = coldestDay(heatModel(house, calibrationFactor(house, READING_DAY_F)), COLDEST);
   });
 
   test('the whole house loses 527 Btu/h·°F', () => {
-    const house = theHouse();
+    const house = builtHouse();
     const factor = calibrationFactor(house, READING_DAY_F);
     expect(factor * wholeHouseLoss(house, 1, { outdoorF: 0, groundF: 0 })).toBeCloseTo(527, 0);
   });
@@ -55,7 +49,7 @@ describe('against the first app, soil as cold as the air', () => {
   });
 
   test('the total is within 1%', () => {
-    expect(Math.abs(total(state.heat.values()) / total(Object.values(FIRST_APP)) - 1)).toBeLessThan(
+    expect(Math.abs(sum(state.heat.values()) / sum(Object.values(FIRST_APP)) - 1)).toBeLessThan(
       0.01,
     );
   });
@@ -68,25 +62,25 @@ describe('against the first app, soil as cold as the air', () => {
 test('the planned house needs the same as in the first app, within 3%', () => {
   const planned = houses().find((h) => h.id === 'planned');
   if (!planned) throw new Error('No planned house');
-  const model = heatModel(planned, calibrationFactor(theHouse(), READING_DAY_F));
-  expect(Math.abs(total(coldestDay(model, COLDEST).heat.values()) / 30_305 - 1)).toBeLessThan(0.03);
+  const model = heatModel(planned, calibrationFactor(builtHouse(), READING_DAY_F));
+  expect(Math.abs(sum(coldestDay(model, COLDEST).heat.values()) / 30_305 - 1)).toBeLessThan(0.03);
 });
 
 describe('the coldest day', () => {
   let model: HeatModel;
   beforeAll(() => {
-    const house = theHouse();
+    const house = builtHouse();
     model = heatModel(house, calibrationFactor(house));
   });
 
   test('all heat put in leaves the house', () => {
     const state = coldestDay(model);
     const flows = flowsByArea(model.network, state);
-    const outdoors = total([...flows.values()].flatMap((f) => [...f.outdoors.values()]));
-    const buffers = total(
+    const outdoors = sum([...flows.values()].flatMap((f) => [...f.outdoors.values()]));
+    const buffers = sum(
       [...flows.values()].flatMap((f) => [f.areas.get('basement') ?? 0, f.areas.get('attic') ?? 0]),
     );
-    const supplied = total(state.heat.values()) + total(model.gains.values());
+    const supplied = sum(state.heat.values()) + sum(model.gains.values());
     expect(outdoors + buffers).toBeCloseTo(supplied, 0);
   });
 
@@ -107,7 +101,7 @@ describe('the coldest day', () => {
   });
 
   test('insulating the attic saves heat upstairs', () => {
-    const better = heatModel(theHouse({ attic: 'r49' }), calibrationFactor(theHouse()));
+    const better = heatModel(builtHouse({ attic: 'r49' }), calibrationFactor(builtHouse()));
     expect(coldestDay(better).heat.get('second_bath')).toBeLessThan(
       coldestDay(model).heat.get('second_bath') ?? 0,
     );
@@ -121,6 +115,6 @@ describe('the coldest day', () => {
       warm: warmSurfaces(model.house, state, heating),
     });
     const cells = model.network.grid.cellsOf.get('left_bedroom') ?? [];
-    expect(total(cells.map((k) => map[k] ?? 0)) / cells.length).toBeCloseTo(68, 0);
+    expect(sum(cells.map((k) => map[k] ?? 0)) / cells.length).toBeCloseTo(68, 0);
   });
 });

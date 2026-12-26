@@ -1,3 +1,4 @@
+import { HOURS_PER_DAY, sum } from '@niagara/basics';
 import type { Layer } from '@niagara/house';
 import { layerR } from '../envelope/resistance.ts';
 import { PIECE_DEPTH } from './settings.ts';
@@ -27,8 +28,6 @@ export type Stack = {
   ua: number;
 };
 
-const HOURS_PER_DAY = 24;
-
 /** A layer cut thin enough to follow a day's swing: by its depth against how far a day's swing reaches into it. */
 function piecesOf(layer: Layer): { r: number; capacity: number }[] {
   const r = layerR(layer);
@@ -41,7 +40,7 @@ export function slabOf(ends: Ends, { layers, innerFilmR, outerFilmR, ft2, ua }: 
   const pieces = layers.flatMap(piecesOf);
   const halves = pieces.map(({ r }) => r / 2);
   const steps = [...halves, outerFilmR].map((r, i) => r + (halves[i - 1] ?? innerFilmR));
-  const total = steps.reduce((sum, r) => sum + r, 0);
+  const total = sum(steps);
   return {
     ...ends,
     links: steps.map((r) => (ua * total) / r),

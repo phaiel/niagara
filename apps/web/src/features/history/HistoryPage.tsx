@@ -1,3 +1,4 @@
+import { MINUTES_PER_HOUR, MS_PER_MINUTE, mean } from '@niagara/basics';
 import { areaSignals, BOILER, type Cycle } from '@niagara/telemetry';
 import { useState } from 'react';
 import { useApp } from '../../data/app.tsx';
@@ -17,8 +18,6 @@ const WINDOWS: { value: Window; label: string }[] = [
 ];
 /** Shorter burns than this waste gas on starting and stopping. */
 const SHORT_MINUTES = 10;
-const MS_PER_MINUTE = 60_000;
-const MINUTES_PER_HOUR = 60;
 const SHOWN_CYCLES = 20;
 
 const minutesOf = ({ startedAt, stoppedAt }: Cycle) =>
@@ -87,7 +86,7 @@ export function HistoryPage() {
   const readings = useReadings();
   const cycles = useCycles(HOURS[window]) ?? [];
   const whole = cycles.filter((c) => c.complete).flatMap((c) => minutesOf(c) ?? []);
-  const average = whole.length ? whole.reduce((sum, m) => sum + m, 0) / whole.length : null;
+  const average = whole.length ? mean(whole) : null;
   const short = whole.filter((m) => m < SHORT_MINUTES).length;
   return (
     <Page

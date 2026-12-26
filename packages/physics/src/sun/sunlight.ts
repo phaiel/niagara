@@ -1,3 +1,4 @@
+import { RADIANS_PER_DEGREE, RIGHT_ANGLE } from '@niagara/basics';
 import type { House, Side } from '@niagara/house';
 import { type SunPosition, sunPosition } from './position.ts';
 import { BTUH_FT2_PER_WM2, DIFFUSE_ADMITTED, SLANT } from './settings.ts';
@@ -23,8 +24,6 @@ export function sunlightAt(
   };
 }
 
-const RIGHT_ANGLE = 90;
-const RAD = Math.PI / (2 * RIGHT_ANGLE);
 /** Quarter turns from the front, clockwise from above. */
 const TURNS: Record<Side, number> = { front: 0, left: 1, back: 2, right: -1 };
 
@@ -35,7 +34,8 @@ export const bearingOf = ({ frontAzimuth }: House['site'], side: Side) =>
 /** What reaches a wall, Btu/h·ft², apart by how it comes. `slant` is the cosine of the angle the beam meets it at. */
 export type Falling = { beam: number; diffuse: number; slant: number };
 
-const onFlat = ({ altitude, beam, sky }: Sunlight) => beam * Math.sin(altitude * RAD) + sky;
+const onFlat = ({ altitude, beam, sky }: Sunlight) =>
+  beam * Math.sin(altitude * RADIANS_PER_DEGREE) + sky;
 
 /** On a wall. It faces half the sky and half the ground, and both are taken as equally bright all over. */
 export function onWall(
@@ -43,7 +43,9 @@ export function onWall(
   { bearing, shade }: { bearing: number; shade: Shade },
   groundReflects: number,
 ): Falling {
-  const facing = Math.cos(light.altitude * RAD) * Math.cos((light.azimuth - bearing) * RAD);
+  const facing =
+    Math.cos(light.altitude * RADIANS_PER_DEGREE) *
+    Math.cos((light.azimuth - bearing) * RADIANS_PER_DEGREE);
   const slant = Math.max(0, facing);
   return {
     slant,

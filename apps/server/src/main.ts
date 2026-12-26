@@ -1,5 +1,5 @@
 import { serve } from '@hono/node-server';
-import { type House, houses } from '@niagara/house';
+import { builtHouse, type House } from '@niagara/house';
 import { deriveHeat, type Signal, signalsOf } from '@niagara/telemetry';
 import { createApp } from './api/app.ts';
 import { connect } from './database/connect.ts';
@@ -21,12 +21,6 @@ import { pollWeather } from './weather/collect.ts';
 
 const DERIVE_EVERY_MS = 30_000;
 const SHUTDOWN_MS = 10_000;
-
-function builtHouse(): House {
-  const house = houses().find((h) => h.built);
-  if (!house) throw new Error('No house is built, so there is nothing to monitor');
-  return house;
-}
 
 type Parts = {
   env: Environment;

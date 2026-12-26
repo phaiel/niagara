@@ -1,10 +1,10 @@
 import { z } from 'zod';
+import { request } from '../request.ts';
 import type { TokenSource } from './tokens.ts';
 
 // Read-only: this client can only GET.
 
 const BASE = 'https://api.viessmann-climatesolutions.com/iot/v2';
-const TIMEOUT_MS = 25_000;
 const UNAUTHORIZED = 401;
 const TOO_MANY = 429;
 const MIN_BACKOFF_SECONDS = 900;
@@ -53,10 +53,8 @@ export function viessmannClient(token: TokenSource, ids: Ids) {
     shape: T,
     retry = true,
   ): Promise<z.infer<T>> => {
-    const response = await fetch(BASE + path, {
+    const response = await request(BASE + path, {
       headers: { authorization: `Bearer ${await token({ refused: !retry })}` },
-      redirect: 'error',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (response.status === UNAUTHORIZED && retry) return get(path, shape, false);
     if (response.status === TOO_MANY)

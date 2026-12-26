@@ -36,3 +36,6 @@ export function readEnvironment(source = process.env): Environment {
   const names = result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
   throw new Error(`Bad environment. ${names.join('; ')}`);
 }
+
+/** A TimescaleDB the storage tests may empty. They are skipped while nothing names one. */
+export const testDatabaseUrl = process.env.TEST_DATABASE_URL;

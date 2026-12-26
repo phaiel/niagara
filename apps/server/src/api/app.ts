@@ -1,5 +1,6 @@
 import { serveStatic } from '@hono/node-server/serve-static';
 import { OpenAPIHono } from '@hono/zod-openapi';
+import { MS_PER_HOUR, SECONDS_PER_HOUR } from '@niagara/basics';
 import { BOILER, cyclesFrom, type Signal } from '@niagara/telemetry';
 import { compress } from 'hono/compress';
 import { secureHeaders } from 'hono/secure-headers';
@@ -18,8 +19,6 @@ type Parts = {
   webRoot: string;
 };
 
-const MS_PER_HOUR = 3_600_000;
-const SECONDS_PER_HOUR = 3600;
 /** Enough points for a chart as wide as a screen. */
 const POINTS_PER_SERIES = 600;
 const MIN_BUCKET_SECONDS = 60;

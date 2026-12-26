@@ -1,4 +1,4 @@
-import { houses } from '@niagara/house';
+import { builtHouse } from '@niagara/house';
 import { type Reading, signalsOf, WEATHER } from '@niagara/telemetry';
 import { expect, test } from 'vitest';
 import type { Store } from '../database/store.ts';
@@ -8,8 +8,7 @@ import { Hourly, MAX_PAST_DAYS } from './client.ts';
 import { pollWeather } from './collect.ts';
 import { readingsFrom } from './readings.ts';
 
-const house = houses()[0];
-if (!house) throw new Error('No house');
+const house = builtHouse();
 const signals = signalsOf(house);
 const NOON = Date.parse('2026-12-26T12:00Z') / 1000;
 /** Laid out as Open-Meteo answers with timeformat=unixtime. */

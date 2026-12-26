@@ -1,3 +1,4 @@
+import { sum } from '@niagara/basics';
 import { type EnergyReading, type House, OUTDOORS } from '@niagara/house';
 import { GROUND, type HeatPath, heatPaths } from './heatPaths.ts';
 
@@ -22,9 +23,7 @@ export function wholeHouseLoss(house: House, indoorF: number, climate: Climate):
       (inward + outward + down);
     return inward * (indoorF - settled);
   });
-  return (
-    direct * (indoorF - climate.outdoorF) + throughBuffers.reduce((sum, btuh) => sum + btuh, 0)
-  );
+  return direct * (indoorF - climate.outdoorF) + sum(throughBuffers);
 }
 
 const measuredLoss = (reading: EnergyReading) =>

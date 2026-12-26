@@ -1,4 +1,5 @@
-import { houses } from '@niagara/house';
+import { MINUTES_PER_DAY } from '@niagara/basics';
+import { builtHouse } from '@niagara/house';
 import { calibratedModel, runTo, startOf, tuned, worldOf } from '@niagara/physics';
 import {
   areaSignals,
@@ -17,11 +18,9 @@ import { replayOf } from './replay.ts';
 import { sensed } from './sensed.ts';
 import { tune } from './tune.ts';
 
-const house = houses().find((h) => h.built);
-if (!house) throw new Error('No built house');
+const house = builtHouse();
 const model = calibratedModel(house);
 const START = Date.parse('2027-01-05T05:00Z');
-const DAY = 1440;
 /** Tuning takes a minute or two. */
 const TUNING_MS = 600_000;
 
@@ -74,7 +73,12 @@ describe('a recorded week', () => {
   });
 
   test('loses the days a sensor was down, and those the walls need after it', () => {
-    const cut = silenced(recording, areaSignals('living').setpoint, DAY, DAY + 300);
+    const cut = silenced(
+      recording,
+      areaSignals('living').setpoint,
+      MINUTES_PER_DAY,
+      MINUTES_PER_DAY + 300,
+    );
     const down = without(cut, (s) => s === areaSignals('living').call || s === 'living_valve.open');
     expect(replayOf(house, down).usable).toEqual([true, false, true, true, true]);
     expect(comparableDays(replayOf(house, down))).toEqual([4]);
@@ -87,10 +91,10 @@ describe('a recorded week', () => {
     );
     expect(silent.usable.every(Boolean)).toBe(true);
     let agree = 0;
-    for (let minute = 0; minute < DAY; minute++)
+    for (let minute = 0; minute < MINUTES_PER_DAY; minute++)
       if (silent.inputs.valveOpen('laundry', minute) === replay.inputs.valveOpen('laundry', minute))
         agree++;
-    expect(agree / DAY).toBeGreaterThan(0.98);
+    expect(agree / MINUTES_PER_DAY).toBeGreaterThan(0.98);
   });
 
   test('without its own outdoor sensor it uses the weather service', () => {
@@ -114,8 +118,8 @@ describe('a recorded week', () => {
     const [direct] = house.plant.circuits.filter((c) => !c.mixing);
     const ids = circuitSignals(direct?.id ?? '');
     const flat = (value: number) => ({
-      at: Array.from({ length: 5 * DAY }, (_, i) => i),
-      values: Array.from({ length: 5 * DAY }, () => value),
+      at: Array.from({ length: 5 * MINUTES_PER_DAY }, (_, i) => i),
+      values: Array.from({ length: 5 * MINUTES_PER_DAY }, () => value),
     });
     const off = new Map([...recording.samples, [ids.flow, flat(0)], [ids.supply, flat(70)]]);
     const { inputs } = replayOf(house, { ...recording, samples: off });

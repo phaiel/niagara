@@ -1,3 +1,4 @@
+import { HOURS_PER_DAY, MINUTES_PER_HOUR, MS_PER_MINUTE, mean } from '@niagara/basics';
 // Answers the questions the server answers, from a simulated run. Shown only when Simulation is picked, never stored.
 import {
   BOILER,
@@ -10,9 +11,6 @@ import {
 } from '@niagara/telemetry';
 import { type Run, runFor, type Simulated } from './simulatedRun.ts';
 
-const MS_PER_MINUTE = 60_000;
-const MINUTES_PER_HOUR = 60;
-const HOURS_PER_DAY = 24;
 const POINTS = 96;
 const SHOWN_EVENTS = 50;
 
@@ -33,8 +31,6 @@ export async function simulateLatest(simulated: Simulated, now: Date): Promise<L
   }));
   return { readings, sources: [] };
 }
-
-const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 
 export async function simulateHistory(
   simulated: Simulated,

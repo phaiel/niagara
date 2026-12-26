@@ -1,3 +1,4 @@
+import { MINUTES_PER_DAY, MS_PER_MINUTE } from '@niagara/basics';
 import type { Area, Circuit, House } from '@niagara/house';
 import { type Inputs, sunlightAt, usuallyShut } from '@niagara/physics';
 import {
@@ -10,7 +11,7 @@ import {
 } from '@niagara/telemetry';
 import { type HeatSeen, heatSeen } from './heatSeen.ts';
 import { knownShare, preferring, type Recording, type Track, trackOf } from './recording.ts';
-import { KNOWN_SHARE, MIN_FLOW_GPM, MINUTES_PER_DAY, MS_PER_MINUTE } from './settings.ts';
+import { KNOWN_SHARE, MIN_FLOW_GPM } from './settings.ts';
 
 // Turns what a house reported into what the loop asks for. What the house decided for itself, its valves and its water,
 // is given to the loop as recorded; what the loop then has to get right is the rooms and the heat.

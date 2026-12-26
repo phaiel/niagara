@@ -9,13 +9,13 @@ import numpy as np
 from . import geometry as GEO
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-HOUSES = REPO / "packages/house/generated/houses.json"
 TARGET = REPO / "packages/physics/results/shade.json"
 PHASE = {"today": "current", "planned": "renovated"}
 CLADDING = {"brick": "masonry", "siding": "wood", "new_siding": "wood"}
 MERGED = 2                      # grid cells averaged along each axis: 5° of altitude by 10° of azimuth
 SECOND_FLOOR_M = 3.7            # openings whose sill is above this are on the second floor
 NEAREST_FT = 0.6                # how far apart the two descriptions may put the same opening
+SAME_SIZE_FT = 0.3              # and how much their widths and heights may differ
 OUTSIDE = ("outdoors", "sunroom_outdoors")
 
 
@@ -25,13 +25,17 @@ def _middle_ft(o) -> float:
     return (x if o.side in ("front", "back") else -z) / GEO.M_PER_FT
 
 
-def _match(openings, side: str, level: int, at: float) -> str:
-    near = [(abs(_middle_ft(o) - at), o.name) for o in openings
+def _match(openings, side: str, level: int, wanted: dict) -> str:
+    near = [o for o in openings
             if o.side == side and o.boundary in OUTSIDE and (o.origin[1] > SECOND_FLOOR_M) == (level > 1)]
-    gap, name = min(near)
+    found = min(near, key=lambda o: abs(_middle_ft(o) - wanted["at"]))
+    gap = abs(_middle_ft(found) - wanted["at"])
     if gap > NEAREST_FT:
-        raise ValueError(f"No opening on the {side} at {at} ft, level {level}: the nearest is {name}, {gap:.1f} ft off")
-    return name
+        raise ValueError(f"{wanted['name']}: nothing on the {side} at {wanted['at']} ft; the nearest is {found.name}, {gap:.1f} ft off")
+    for size, metres in (("width", found.width_m), ("height", found.height_m)):
+        if abs(metres / GEO.M_PER_FT - wanted[size]) > SAME_SIZE_FT:
+            raise ValueError(f"{wanted['name']}: {size} is {wanted[size]} ft in the house and {metres / GEO.M_PER_FT:.1f} ft in the 3D model")
+    return found.name
 
 
 def _coarse(table, name: str) -> dict:
@@ -52,7 +56,7 @@ def _surfaces(house: dict, openings) -> dict[str, str]:
             key, side = f"{area['id']}.{wall['id']}", wall["side"]
             for o in wall["openings"]:
                 try:
-                    out[f"{key}.{o['id']}"] = _match(openings, side, level, o["at"])
+                    out[f"{key}.{o['id']}"] = _match(openings, side, level, o)
                 except ValueError:
                     if o["kind"] == "window":
                         raise
@@ -62,15 +66,28 @@ def _surfaces(house: dict, openings) -> dict[str, str]:
     return out
 
 
+def _described(house: dict) -> dict[str, list]:
+    """What was said about each surface when its shade was worked out. The app's tests compare it with what is said now."""
+    out = {}
+    for area in house["areas"]:
+        for wall in area["walls"]:
+            key = f"{area['id']}.{wall['id']}"
+            out[key] = [wall["side"], wall["line"], *wall["span"], wall["height"]]
+            for o in wall["openings"]:
+                out[f"{key}.{o['id']}"] = [wall["side"], wall["line"], o["at"], o["width"], o["height"]]
+    return out
+
+
 def rebuild() -> pathlib.Path:
     cfg, result = GEO.load(), {}
-    for exported in json.loads(HOUSES.read_text()):
-        house = exported["house"]
+    for house in GEO.app_houses():
         phase = PHASE[house["id"]]
         table = GEO.shading_table(cfg, phase)
         surfaces = _surfaces(house, [o for o in GEO.building(cfg, phase).openings if o.kind != "passage"])
         names = sorted(set(surfaces.values()))
-        result[house["id"]] = {"surfaces": {k: names.index(v) for k, v in surfaces.items()},
+        described = _described(house)
+        result[house["id"]] = {"faces": house["site"]["frontAzimuth"],
+                               "surfaces": {k: {"shade": names.index(v), "of": described[k]} for k, v in surfaces.items()},
                                "shades": [_coarse(table, n) for n in names]}
     TARGET.write_text(json.dumps(result, separators=(",", ":")) + "\n")
     return TARGET

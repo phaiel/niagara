@@ -19,5 +19,5 @@
     "noPropertyAccessFromIndexSignature": false,
     "skipLibCheck": true
   },
-  "include": ["apps", "packages", "vitest.config.ts"]
+  "include": ["apps", "packages", "scripts", "vitest.config.ts"]
 }

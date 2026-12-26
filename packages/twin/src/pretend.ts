@@ -1,3 +1,9 @@
+import {
+  MINUTES_PER_DAY,
+  MINUTES_PER_HOUR,
+  MS_PER_MINUTE,
+  SECONDS_PER_MINUTE,
+} from '@niagara/basics';
 // A house that does not exist, reporting the way a real one does. The tuner is tested on it because its traits are known.
 import {
   coldestDay,
@@ -12,10 +18,8 @@ import {
 import { signalsOf, WEATHER } from '@niagara/telemetry';
 import type { Recording, Samples } from './recording.ts';
 import { sensed } from './sensed.ts';
-import { LEAD_DAYS, MINUTES_PER_DAY, MS_PER_MINUTE } from './settings.ts';
+import { LEAD_DAYS } from './settings.ts';
 
-const HOUR = 60;
-const SECONDS_PER_MINUTE = 60;
 /** Sensors speak in tenths, and stray by about this much. */
 const TENTHS = 10;
 const NOISE_F = 0.15;
@@ -65,7 +69,7 @@ export function pretendInputs({ house }: HeatModel, startMs: number, days: numbe
       return today + (next - today) * share - WEATHER_OF.dailyF * Math.cos(2 * Math.PI * share);
     },
     setpointF: (_, minute) => {
-      const hour = (minute % MINUTES_PER_DAY) / HOUR;
+      const hour = (minute % MINUTES_PER_DAY) / MINUTES_PER_HOUR;
       const night = hour >= NIGHT.from || hour < NIGHT.to;
       return house.site.indoorF - (night ? NIGHT.setbackF : 0);
     },

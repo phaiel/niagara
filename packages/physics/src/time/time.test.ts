@@ -1,4 +1,5 @@
-import { type House, houses } from '@niagara/house';
+import { MINUTES_PER_DAY, MINUTES_PER_HOUR, sum } from '@niagara/basics';
+import { builtHouse, type House } from '@niagara/house';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { calibrationFactor } from '../envelope/calibrate.ts';
 import { coldestDay, heatModel, usuallyShut } from '../model.ts';
@@ -7,15 +8,7 @@ import { type Inputs, type State, startOf } from './state.ts';
 import { runTo, SYSTEMS, step } from './step.ts';
 import { type World, worldOf } from './world.ts';
 
-const HOUR = 60;
-const DAY = 24 * HOUR;
-
-const theHouse = (answers = {}): House => {
-  const house = houses(answers).find((h) => h.id === 'today');
-  if (!house) throw new Error('No house today');
-  return house;
-};
-const CALIBRATION = calibrationFactor(theHouse());
+const CALIBRATION = calibrationFactor(builtHouse());
 const modelOf = (house: House) => heatModel(house, CALIBRATION);
 const steadyInputs = (house: House, outdoorF: number, setpointF = 68): Inputs => ({
   outdoorF: () => outdoorF,
@@ -34,7 +27,12 @@ function running(house: House, outdoorF: number, { days = 2, stepMin = 1 } = {})
   const world = worldOf(model, stepMin);
   const inputs = steadyInputs(house, outdoorF);
   const start = startOf(world, inputs, steady.temperatures);
-  return { steady, world, inputs, state: runTo(world, start, inputs, { minute: days * DAY }) };
+  return {
+    steady,
+    world,
+    inputs,
+    state: runTo(world, start, inputs, { minute: days * MINUTES_PER_DAY }),
+  };
 }
 
 /** Btu above 0 °F in the air, the walls, the emitters and the water. */
@@ -70,7 +68,7 @@ function watch(world: World, from: State, inputs: Inputs, minutes: number) {
       }
     },
   });
-  const btuh = (end.meters.burnerBtu - from.meters.burnerBtu) / (minutes / HOUR);
+  const btuh = (end.meters.burnerBtu - from.meters.burnerBtu) / (minutes / MINUTES_PER_HOUR);
   return { rooms: rooms.map((total) => total / steps), burns, btuh, end };
 }
 
@@ -78,12 +76,12 @@ describe.each([10, 38])('in steady weather at %d °F', (outdoorF) => {
   let run: ReturnType<typeof running>;
   let seen: ReturnType<typeof watch>;
   beforeAll(() => {
-    run = running(theHouse(), outdoorF, { days: 3 });
-    seen = watch(run.world, run.state, run.inputs, 3 * DAY);
+    run = running(builtHouse(), outdoorF, { days: 3 });
+    seen = watch(run.world, run.state, run.inputs, 3 * MINUTES_PER_DAY);
   });
 
   test('the boiler gives what the steady model says the house needs, within 3%', () => {
-    const needed = [...run.steady.heat.values()].reduce((sum, btuh) => sum + btuh, 0);
+    const needed = sum(run.steady.heat.values());
     expect(Math.abs(seen.btuh / needed - 1)).toBeLessThan(0.03);
   });
 
@@ -110,14 +108,14 @@ test.each([
   ['with its water recorded', { supplyF: swinging }],
   ['with a room held', { roomF: (area: string) => (area === 'living' ? 71 : null) }],
 ])('no heat is made or lost %s: what comes in is stored or leaves', (_, recorded) => {
-  const { world, state, inputs } = running(theHouse(), 20, { days: 1 });
+  const { world, state, inputs } = running(builtHouse(), 20, { days: 1 });
   const colder = {
     ...inputs,
     ...recorded,
     sunlight: clearSky(world.house),
-    outdoorF: (minute: number) => 20 - (minute % DAY) / HOUR,
+    outdoorF: (minute: number) => 20 - (minute % MINUTES_PER_DAY) / MINUTES_PER_HOUR,
   };
-  const later = runTo(world, state, colder, { minute: state.minute + DAY });
+  const later = runTo(world, state, colder, { minute: state.minute + MINUTES_PER_DAY });
   const over = (meter: 'burnerBtu' | 'gainsBtu' | 'lostBtu') =>
     later.meters[meter] - state.meters[meter];
   const change = stored(world, later) - stored(world, state);
@@ -127,15 +125,17 @@ test.each([
 describe('the rules of the loop', () => {
   let run: ReturnType<typeof running>;
   beforeAll(() => {
-    run = running(theHouse(), 38, { days: 1 });
+    run = running(builtHouse(), 38, { days: 1 });
   });
 
   test('the state is all there is: saved and loaded every minute, the day comes out the same', () => {
     const { world, inputs, state } = run;
     let reloaded = state;
-    for (let i = 0; i < DAY; i++)
+    for (let i = 0; i < MINUTES_PER_DAY; i++)
       reloaded = step(world, JSON.parse(JSON.stringify(reloaded)) as State, inputs);
-    expect(reloaded).toEqual(runTo(world, state, inputs, { minute: state.minute + DAY }));
+    expect(reloaded).toEqual(
+      runTo(world, state, inputs, { minute: state.minute + MINUTES_PER_DAY }),
+    );
   });
 
   test.each(SYSTEMS.map((system) => [system.name, system] as const))(
@@ -149,7 +149,7 @@ describe('the rules of the loop', () => {
   );
 
   test('it makes no difference which area is listed first', () => {
-    const house = theHouse();
+    const house = builtHouse();
     const turned = {
       ...house,
       areas: house.areas.toReversed().map((a) => ({ ...a, emitters: a.emitters.toReversed() })),
@@ -164,9 +164,11 @@ describe('the rules of the loop', () => {
   });
 
   test('steps of 15 seconds find the same day', () => {
-    const coarse = running(theHouse(), 38, { days: 2 });
-    const fine = running(theHouse(), 38, { days: 2, stepMin: 0.25 });
-    const [a, b] = [coarse, fine].map((r) => watch(r.world, r.state, r.inputs, 2 * DAY));
+    const coarse = running(builtHouse(), 38, { days: 2 });
+    const fine = running(builtHouse(), 38, { days: 2, stepMin: 0.25 });
+    const [a, b] = [coarse, fine].map((r) =>
+      watch(r.world, r.state, r.inputs, 2 * MINUTES_PER_DAY),
+    );
     expect(Math.abs((a?.btuh ?? 0) / (b?.btuh ?? 1) - 1)).toBeLessThan(0.02);
     for (const [i, f] of (a?.rooms ?? []).entries())
       expect(Math.abs(f - (b?.rooms[i] ?? 0))).toBeLessThan(0.2);
@@ -175,7 +177,7 @@ describe('the rules of the loop', () => {
   test('a recorded day drives it: the same valves give the same rooms, whatever the thermostats say', () => {
     const { world, inputs, state } = run;
     const recorded: boolean[][] = [];
-    const end = { minute: state.minute + DAY };
+    const end = { minute: state.minute + MINUTES_PER_DAY };
     const lived = runTo(world, state, inputs, {
       ...end,
       see: ({ controls }) => recorded.push(controls.map((c) => c.open)),
@@ -196,7 +198,7 @@ describe('the rules of the loop', () => {
     const since = state.controls.map(() => Number.POSITIVE_INFINITY);
     let before = state;
     runTo(world, state, inputs, {
-      minute: state.minute + 2 * DAY,
+      minute: state.minute + 2 * MINUTES_PER_DAY,
       see: (now) => {
         for (const [i, { calling }] of now.controls.entries()) {
           const turned = calling !== before.controls[i]?.calling;
@@ -211,9 +213,9 @@ describe('the rules of the loop', () => {
 
 describe('the sun', () => {
   const day = (sun: boolean) => {
-    const { world, state, inputs } = running(theHouse(), 30, { days: 1 });
+    const { world, state, inputs } = running(builtHouse(), 30, { days: 1 });
     const lit = sun ? { ...inputs, sunlight: clearSky(world.house) } : inputs;
-    return { world, seen: watch(world, state, lit, DAY) };
+    return { world, seen: watch(world, state, lit, MINUTES_PER_DAY) };
   };
   const [clear, dull] = [day(true), day(false)];
   const warmerBy = (area: string) => {
@@ -241,42 +243,42 @@ describe('the sun', () => {
 
 describe('recorded water', () => {
   test('goes to the emitters as recorded, and the boiler is what must have made it', () => {
-    const { world, state, inputs } = running(theHouse(), 20, { days: 1 });
+    const { world, state, inputs } = running(builtHouse(), 20, { days: 1 });
     const supplyF = (circuit: string) => (circuit === 'cast_iron' ? 130 : 95);
-    const { btuh, end } = watch(world, state, { ...inputs, supplyF }, DAY);
+    const { btuh, end } = watch(world, state, { ...inputs, supplyF }, MINUTES_PER_DAY);
     expect(end.waterF).toBeCloseTo(130, 1);
     const flowing = end.circuits.filter((c) => c.btuh > 0).map((c) => c.supplyF);
     for (const f of flowing)
       expect([130, 95].some((given) => Math.abs(f - given) < 0.1)).toBe(true);
-    const usual = watch(world, state, inputs, DAY).btuh;
+    const usual = watch(world, state, inputs, MINUTES_PER_DAY).btuh;
     expect(Math.abs(btuh / usual - 1)).toBeLessThan(0.05);
   });
 });
 
 describe('what only time shows', () => {
   test('a night setback saves gas, and the rooms are back by the afternoon', () => {
-    const { world, state, inputs } = running(theHouse(), 30, { days: 2 });
-    const night = (minute: number) => minute % DAY < 6 * HOUR;
+    const { world, state, inputs } = running(builtHouse(), 30, { days: 2 });
+    const night = (minute: number) => minute % MINUTES_PER_DAY < 6 * MINUTES_PER_HOUR;
     const setBack = { ...inputs, setpointF: (_: string, m: number) => (night(m) ? 62 : 68) };
-    const held = watch(world, state, inputs, DAY);
-    const eased = watch(world, state, setBack, DAY);
+    const held = watch(world, state, inputs, MINUTES_PER_DAY);
+    const eased = watch(world, state, setBack, MINUTES_PER_DAY);
     expect(eased.btuh).toBeLessThan(held.btuh);
     const living = world.places.indexOf('living');
-    const noon = runTo(world, state, setBack, { minute: state.minute + 14 * HOUR });
+    const noon = runTo(world, state, setBack, { minute: state.minute + 14 * MINUTES_PER_HOUR });
     expect(noon.rooms[living]).toBeGreaterThan(67);
   });
 
   test('the boiler cycles when the house takes less than its lowest fire, and not in deep cold', () => {
     const burns = (outdoorF: number) => {
-      const { world, state, inputs } = running(theHouse(), outdoorF, { days: 1 });
-      return watch(world, state, inputs, DAY).burns.length;
+      const { world, state, inputs } = running(builtHouse(), outdoorF, { days: 1 });
+      return watch(world, state, inputs, MINUTES_PER_DAY).burns.length;
     };
     expect(burns(45)).toBeGreaterThan(5);
     expect(burns(0)).toBe(0);
   });
 
   test('heavier radiators slow the house down and leave what it needs alone', () => {
-    const [light, heavy] = [theHouse(), theHouse({ radiator_water: 'more' })].map(modelOf);
+    const [light, heavy] = [builtHouse(), builtHouse({ radiator_water: 'more' })].map(modelOf);
     if (!(light && heavy)) throw new Error('No models');
     expect(coldestDay(heavy).heat).toEqual(coldestDay(light).heat);
     const held = (model: typeof light) =>

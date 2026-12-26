@@ -1,13 +1,13 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { MS_PER_SECOND } from '@niagara/basics';
 import { z } from 'zod';
+import { request } from '../request.ts';
 
 const TOKEN_URL = 'https://iam.viessmann-climatesolutions.com/idp/v3/token';
-const TIMEOUT_MS = 20_000;
 /** Refresh this long before a token runs out. */
 const MARGIN_MS = 60_000;
 const OWNER_ONLY = 0o600;
-const MS = 1000;
 
 const Answer = z.object({
   access_token: z.string(),
@@ -23,18 +23,16 @@ type Saved = z.infer<typeof Saved>;
 
 /** Trades a sign-in code or a refresh token for new tokens. */
 export async function exchange(params: Record<string, string>): Promise<Saved> {
-  const response = await fetch(TOKEN_URL, {
+  const response = await request(TOKEN_URL, {
     method: 'POST',
     body: new URLSearchParams(params),
-    redirect: 'error',
-    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`Sign-in refused (${response.status})`);
   const answer = Answer.parse(await response.json());
   return {
     accessToken: answer.access_token,
     refreshToken: answer.refresh_token ?? params.refresh_token ?? null,
-    expiresAt: Date.now() + answer.expires_in * MS,
+    expiresAt: Date.now() + answer.expires_in * MS_PER_SECOND,
   };
 }
 

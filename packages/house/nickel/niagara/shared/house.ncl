@@ -11,6 +11,7 @@
     latitude = 41.47,
     longitude = -81.82,
     groundReflects = 0.2, # lawn, pavement and now and then snow
+    # Cuyahoga County's 2017 and 2023 building footprints (91.0° both) and the assessor's sketch (90.5°).
     frontAzimuth = 91,
     designOutdoorF = -10, # the coldest the owner has seen; ASHRAE's 99.6% day for Cleveland is about 2
     groundF = 51,

@@ -1,3 +1,4 @@
+import { MINUTES_PER_DAY, MS_PER_MINUTE } from '@niagara/basics';
 import type { House } from '@niagara/house';
 import { calibratedModel, type HeatModel, type Traits, traitsOf, tuned } from '@niagara/physics';
 import type { Trial, TunedTrait } from '@niagara/telemetry';
@@ -7,10 +8,8 @@ import type { Recording } from './recording.ts';
 import { comparableDays, type Misses, rehearse } from './rehearse.ts';
 import { type Replay, replayOf } from './replay.ts';
 import {
-  MINUTES_PER_DAY,
   MODEL_ERROR,
   MOST_ALIKE,
-  MS_PER_MINUTE,
   RANGE_DEVIATIONS,
   STRAY,
   TEST_DAYS,

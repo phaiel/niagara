@@ -8,13 +8,7 @@
 
 [site]
 model_dir = "../house_model"          # relative to this file
-# Compass bearing of the model's front (+z) face, clockwise from true north. Measured on 2026-12-22 from
-# Cuyahoga County's 2023 and 2017 building footprints (91.0° both) and the assessor's sketch (90.5°).
-# The model's right side (+x) then faces 1° (north), the back 271° and the left side 181° (south).
-front_azimuth_deg = 91.0
-latitude_deg = 41.47                  # two decimals (about 1 km) is enough for sun position and weather
-longitude_deg = -81.82
-ground_albedo = 0.2                   # winter mix of lawn, pavement and occasional snow
+# Where the house is, which way it faces and what the ground reflects come from packages/house, through geometry.load.
 
 [phase]
 installed = "current"                 # the phase the sensors see; switch to "renovated" when the work is done

@@ -1,3 +1,4 @@
+import { SECONDS_PER_MINUTE } from '@niagara/basics';
 import type { BurnerPoll, Event, HistoryPoint, Reading } from '@niagara/telemetry';
 import type { Samples } from '@niagara/twin';
 import type { Database } from './connect.ts';
@@ -71,7 +72,7 @@ export function createStore(sql: Database): Store {
     async samples(signals, { from, to }) {
       const rows = await sql<({ signal: string } & Samples)[]>`
         SELECT signal, array_agg(value ORDER BY at) AS values,
-          array_agg((EXTRACT(EPOCH FROM at - ${from}::timestamptz) / 60)::float8 ORDER BY at) AS at
+          array_agg((EXTRACT(EPOCH FROM at - ${from}::timestamptz) / ${SECONDS_PER_MINUTE})::float8 ORDER BY at) AS at
         FROM reading
         WHERE signal = ANY(${signals}) AND at >= ${from} AND at < ${to} AND value IS NOT NULL
         GROUP BY signal`;

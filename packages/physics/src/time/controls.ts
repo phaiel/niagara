@@ -1,5 +1,5 @@
+import { MINUTES_PER_HOUR } from '@niagara/basics';
 import type { Circuit } from '@niagara/house';
-import { MINUTES_PER_HOUR } from '../constants.ts';
 import {
   BURNER_RESPONSE_MIN,
   CURVE_POWER,

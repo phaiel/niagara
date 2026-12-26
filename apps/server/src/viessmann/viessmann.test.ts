@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { houses } from '@niagara/house';
+import { builtHouse } from '@niagara/house';
 import { signalsOf } from '@niagara/telemetry';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { type Feature, RateLimited, viessmannClient } from './client.ts';
@@ -9,8 +9,7 @@ import { readingsFrom } from './readings.ts';
 import { codeFrom } from './redirect.ts';
 import { saveTokens, tokenSource } from './tokens.ts';
 
-const house = houses()[0];
-if (!house) throw new Error('No house');
+const house = builtHouse();
 const signals = signalsOf(house);
 const ids = { installation: '1', gateway: '2', device: '0' };
 const answer = (status: number, body: unknown, headers = {}) =>

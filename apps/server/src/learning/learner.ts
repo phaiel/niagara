@@ -1,7 +1,7 @@
+import { MS_PER_DAY, MS_PER_HOUR } from '@niagara/basics';
 import type { House } from '@niagara/house';
-import type { Traits } from '@niagara/physics';
-import type { Signal, Trial, Tuning } from '@niagara/telemetry';
-import { LOOK_BACK_DAYS, NEEDED_DAYS, type Outcome } from '@niagara/twin';
+import type { Signal, Tuning } from '@niagara/telemetry';
+import { LOOK_BACK_DAYS, NEEDED_DAYS, type Outcome, traitsLearned } from '@niagara/twin';
 import type { Store } from '../database/store.ts';
 import type { Tunings } from '../database/tunings.ts';
 import type { Log } from '../log.ts';
@@ -17,12 +17,7 @@ type Parts = {
   log: Log;
 };
 
-const MS_PER_HOUR = 3_600_000;
-const MS_PER_DAY = 86_400_000;
 const SHOWN_TRIALS = 30;
-
-const traitsFrom = (trial: Trial | null): Traits =>
-  Object.fromEntries((trial?.traits ?? []).map(({ id, value }) => [id, value]));
 
 export type Learner = {
   /** One attempt, if a day has passed since the last. Gives how long to wait before the next, in milliseconds. */
@@ -43,7 +38,7 @@ export function createLearner({ house, signals, store, tunings, tune, log }: Par
       { from, to },
     );
     const recording = { startMs: from.getTime(), days: LOOK_BACK_DAYS, samples };
-    const current = traitsFrom(await tunings.current(basis));
+    const current = traitsLearned(await tunings.current(basis));
     const outcome = await tune({ houseId: house.id, recording, current });
     days = { usable: outcome.days, needed: NEEDED_DAYS };
     if (outcome.trial) await tunings.save(basis, outcome.trial);

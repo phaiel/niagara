@@ -1,12 +1,11 @@
+import { MINUTES_PER_DAY, MINUTES_PER_HOUR, sum } from '@niagara/basics';
 import type { House } from '@niagara/house';
 import { BOILER, circuitSignals } from '@niagara/telemetry';
 import { knownShare, type Recording, type Samples, type Track } from './recording.ts';
-import { HEAT_STRETCH_MIN, KNOWN_SHARE, MINUTES_PER_DAY } from './settings.ts';
+import { HEAT_STRETCH_MIN, KNOWN_SHARE } from './settings.ts';
 
 /** Heat somebody metered: from one circuit, or null for all the boiler made. */
 export type HeatSeen = { circuit: number | null; from: number; to: number; btu: number };
-
-const MINUTES_PER_HOUR = 60;
 
 const stretches = (minutes: number, length: number) =>
   Array.from({ length: minutes / length }, (_, i) => ({ from: i * length, to: (i + 1) * length }));
@@ -18,7 +17,7 @@ function byCircuit(circuit: number, track: Track): HeatSeen[] {
       circuit,
       from,
       to,
-      btu: track.values.subarray(from, to).reduce((sum, v) => sum + v, 0) / MINUTES_PER_HOUR,
+      btu: sum(track.values.subarray(from, to)) / MINUTES_PER_HOUR,
     }));
 }
 

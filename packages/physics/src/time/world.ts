@@ -1,5 +1,6 @@
+import { MINUTES_PER_HOUR } from '@niagara/basics';
 import type { Area, Circuit, Emitter, House, Radiator } from '@niagara/house';
-import { AIR_BTU_PER_FT3_F, MINUTES_PER_HOUR } from '../constants.ts';
+import { AIR_BTU_PER_FT3_F } from '../constants.ts';
 import { radiatorEdr, radiatorOutput, ratingFor } from '../emitters/radiator.ts';
 import { warmFloorCapacity, warmFloorOutput } from '../emitters/warmFloor.ts';
 import { coldestDay, designWaterF, type HeatModel } from '../model.ts';

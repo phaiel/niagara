@@ -1,4 +1,5 @@
-import { type House, houses } from '@niagara/house';
+import { MINUTES_PER_DAY, MS_PER_MINUTE } from '@niagara/basics';
+import { houseCalled } from '@niagara/house';
 import {
   calibratedModel,
   coldestDay,
@@ -10,16 +11,12 @@ import {
   type World,
   worldOf,
 } from '@niagara/physics';
-import { sensed } from '@niagara/twin';
+import { LEAD_DAYS, sensed } from '@niagara/twin';
 import { recentAnswers } from './recent.ts';
 import { inputsOf, type Scenario } from './scenario.ts';
 
 // One house running through one scenario, up to now. It remembers what its sensors would have said every minute.
 
-const MS_PER_MINUTE = 60_000;
-const MINUTES_PER_DAY = 1440;
-/** Days run before the first one shown, for the walls to take up the weather. */
-const LEAD_DAYS = 2;
 /** Minutes worked out before the page gets a turn: a few milliseconds of work. */
 const BREATH = 120;
 
@@ -48,8 +45,7 @@ function record(run: Run): void {
 }
 
 function begin({ houseId, scenario, traits }: Simulated, days: number, now: Date): Run {
-  const house = houses(scenario.answers).find((h: House) => h.id === houseId);
-  if (!house) throw new Error(`No house called ${houseId}`);
+  const house = houseCalled(houseId, scenario.answers);
   const model = calibratedModel(house, traits);
   const world = worldOf(model);
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days - LEAD_DAYS);

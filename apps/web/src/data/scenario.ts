@@ -1,3 +1,4 @@
+import { HOURS_PER_DAY, MINUTES_PER_HOUR, MS_PER_MINUTE } from '@niagara/basics';
 import { type Answers, type House, questionsOf } from '@niagara/house';
 import { doorId, type Inputs, sunlightAt, usuallyShut } from '@niagara/physics';
 
@@ -58,9 +59,6 @@ export const USUAL: Scenario = {
 export const timingQuestions = (house: House) =>
   questionsOf(house.id).filter((question) => question.about === 'time');
 
-const MS_PER_MINUTE = 60_000;
-const MINUTES_PER_HOUR = 60;
-const HOURS_PER_DAY = 24;
 const WARMEST_HOUR = 15;
 const NIGHT = { from: 22, to: 6 };
 

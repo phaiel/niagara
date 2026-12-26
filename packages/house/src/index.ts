@@ -61,6 +61,20 @@ function answered({ house, questions }: ExportedHouse, answers: Answers): House 
 export const houses = (answers: Answers = {}): House[] =>
   EXPORTED.map((entry) => answered(entry, answers));
 
+/** The house with this id. There is no carrying on without it. */
+export function houseCalled(id: string, answers: Answers = {}): House {
+  const house = houses(answers).find((h) => h.id === id);
+  if (!house) throw new Error(`No house called ${id}`);
+  return house;
+}
+
+/** The house that stands, the one readings come from. */
+export function builtHouse(answers: Answers = {}): House {
+  const house = houses(answers).find((h) => h.built);
+  if (!house) throw new Error('No house is built, so there is nothing to monitor');
+  return house;
+}
+
 /** What is still open about a house. A question the house has settled is not among them. */
 export const questionsOf = (houseId: string): Question[] =>
   EXPORTED.find(({ house }) => house.id === houseId)?.questions ?? [];

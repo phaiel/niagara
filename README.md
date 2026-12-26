@@ -36,6 +36,7 @@ The storage tests run when `TEST_DATABASE_URL` names a TimescaleDB they may empt
 ## Where things are
 
 ```text
+packages/basics      units of time and angle, sums
 packages/house       what the house is: areas, walls, emitters, valves, plant
 packages/physics     what heat does in it: loss, flows between areas, the temperature map
 packages/telemetry   what it reports: signals, readings, and the API's shapes

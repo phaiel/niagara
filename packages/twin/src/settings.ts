@@ -1,8 +1,5 @@
 // How a house is compared with its model and tuned to match.
 
-export const MINUTES_PER_DAY = 1440;
-export const MS_PER_MINUTE = 60_000;
-
 /** A source may miss this many reports before what it said between them counts as unknown. */
 export const MISSED_REPORTS = 5;
 /** A day counts when everything that drives the house was known for this share of it. */

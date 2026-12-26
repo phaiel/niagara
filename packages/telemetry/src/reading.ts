@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '@niagara/basics';
 import { z } from 'zod';
 
 /** How far a stored value can be trusted. `estimated` is calculated from other readings. */
@@ -20,9 +21,9 @@ export type Status = 'ok' | 'stale' | 'fault' | 'unknown';
 
 /** A source may miss this many reports before its last one counts as old. */
 const MISSED_REPORTS = 3;
-const MS = 1000;
 
-export const ageSeconds = (at: string, now: Date) => (now.getTime() - Date.parse(at)) / MS;
+export const ageSeconds = (at: string, now: Date) =>
+  (now.getTime() - Date.parse(at)) / MS_PER_SECOND;
 
 export function statusOf(reading: Reading | undefined, everySeconds: number, now: Date): Status {
   if (!reading) return 'unknown';

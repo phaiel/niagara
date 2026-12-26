@@ -1,5 +1,5 @@
 // Written by `npm run house` from nickel/. Do not edit.
-// 59c36c8297cf355348556d8dbc5075b752148513e5e5afc9babde016a0183762
+// 2f83a65b7b4dbd3fa4e1329e3fcb5c8ff834a1b7e0015f8a9b8620ca82409725
 
 export type Emitter = WarmFloor | Radiator;
 /**

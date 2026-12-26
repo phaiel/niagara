@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '@niagara/basics';
 import { z } from 'zod';
 
 /** One burn. `complete` means both its start and its stop were seen, so its length can be trusted. */
@@ -13,11 +14,9 @@ export type BurnerPoll = { at: string; burning: boolean; starts: number | null }
 
 type Step = { cycles: Cycle[]; previous: BurnerPoll | null };
 
-const MS = 1000;
-
 /** Whether the burner did something between two polls that neither of them saw. */
 function missedSomething(a: BurnerPoll, b: BurnerPoll, maxGapSeconds: number): boolean {
-  if ((Date.parse(b.at) - Date.parse(a.at)) / MS > maxGapSeconds) return true;
+  if ((Date.parse(b.at) - Date.parse(a.at)) / MS_PER_SECOND > maxGapSeconds) return true;
   if (a.starts === null || b.starts === null) return false;
   const started = b.starts - a.starts;
   const seen = !a.burning && b.burning ? 1 : 0;

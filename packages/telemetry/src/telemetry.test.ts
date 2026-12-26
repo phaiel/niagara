@@ -1,4 +1,4 @@
-import { houses } from '@niagara/house';
+import { builtHouse } from '@niagara/house';
 import { describe, expect, test } from 'vitest';
 import {
   type BurnerPoll,
@@ -11,8 +11,7 @@ import {
   statusOf,
 } from './index.ts';
 
-const house = houses()[0];
-if (!house) throw new Error('No house');
+const house = builtHouse();
 const NOW = new Date('2026-12-25T12:00:00Z');
 const ago = (seconds: number) => new Date(NOW.getTime() - seconds * 1000).toISOString();
 const reading = (signal: string, value: number | null, seconds = 0): Reading => ({

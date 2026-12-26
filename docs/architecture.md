@@ -14,7 +14,7 @@
  Viessmann MQTT weather
 ```
 
-Arrows point at what is imported; a package may also use anything below what it points at. The server keeps its readings in TimescaleDB. The four packages are a functional core: data in, data out, nothing else touched. The two apps are the shell that does the reading, storing and drawing. The rule holds because each package lists its dependencies and the linter refuses any other.
+Arrows point at what is imported; a package may also use anything below what it points at. The server keeps its readings in TimescaleDB. Beneath them all, and left out of the drawing, `basics` has units of time and angle and sums. The packages are a functional core: data in, data out, nothing else touched. The two apps are the shell that does the reading, storing and drawing. The rule holds because each package lists its dependencies and the linter refuses any other.
 
 The point of the split is that a question about the house can be answered, and tested, without a server, a browser or a boiler.
 
@@ -136,7 +136,7 @@ The API has five routes, all of them reads. Its shapes are in `packages/telemetr
 
 **Let readings correct something new.** Add a trait and use it where the physics makes that value. The tuner, the storage and the Model page work from `traitsOf`.
 
-**Move a window or a wall.** Afterwards run `python -m niagara_analytics shade` in `analytics/`. A new one counts as unshaded until then, and a test says so; one that only moved keeps its old shade.
+**Move a window or a wall.** Afterwards run `python -m niagara_analytics shade` in `analytics/`. It stops if the 3D model in `analytics/house_model/` has the opening somewhere else or another size, and a test fails until it has been run. The model itself is still the first app's export: Nickel has no roof, eaves or neighbors yet. Its place and bearing come from Nickel.
 
 **Add a kind of reading.** Add it to `signalsOf`. The collector subscribes to it, the API serves it and storage takes it.
 

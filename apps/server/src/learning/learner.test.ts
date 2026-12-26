@@ -1,4 +1,5 @@
-import { houses } from '@niagara/house';
+import { MS_PER_HOUR } from '@niagara/basics';
+import { builtHouse } from '@niagara/house';
 import { signalsOf, type Trial } from '@niagara/telemetry';
 import { LOOK_BACK_DAYS, NEEDED_DAYS } from '@niagara/twin';
 import { expect, test } from 'vitest';
@@ -9,10 +10,7 @@ import { type Job, tuneApart } from './apart.ts';
 import { basisOf } from './basis.ts';
 import { createLearner } from './learner.ts';
 
-const found = houses().find((h) => h.built);
-if (!found) throw new Error('No built house');
-const house = found;
-const HOUR = 3_600_000;
+const house = builtHouse();
 
 const TRIAL: Trial = {
   trainedFrom: '2027-01-01T05:00:00.000Z',
@@ -53,7 +51,7 @@ test('keeps what it learned, and starts the next night from it', async () => {
     jobs.push(job);
     return { days: 12, trial: TRIAL };
   });
-  expect(await learner.tryAgain()).toBe(24 * HOUR);
+  expect(await learner.tryAgain()).toBe(24 * MS_PER_HOUR);
   await learner.tryAgain();
   expect(saved).toHaveLength(2);
   expect(jobs.map((j) => j.current)).toEqual([{}, { heat_loss: 0.8 }]);
@@ -67,23 +65,23 @@ test('looks back whole days, ending on the hour', async () => {
   const { learner, asked } = learning(async () => ({ days: 0, trial: null }));
   await learner.tryAgain();
   const [range] = asked;
-  expect(Number(range?.to) % HOUR).toBe(0);
-  expect((Number(range?.to) - Number(range?.from)) / (24 * HOUR)).toBe(LOOK_BACK_DAYS);
+  expect(Number(range?.to) % MS_PER_HOUR).toBe(0);
+  expect((Number(range?.to) - Number(range?.from)) / (24 * MS_PER_HOUR)).toBe(LOOK_BACK_DAYS);
 });
 
 test('a restart does not make it learn twice in a day', async () => {
   const { learner, asked } = learning(
     async () => ({ days: 12, trial: TRIAL }),
-    new Date(Date.now() - 20 * HOUR),
+    new Date(Date.now() - 20 * MS_PER_HOUR),
   );
   const wait = await learner.tryAgain();
   expect(asked).toEqual([]);
-  expect(wait / HOUR).toBeCloseTo(4, 1);
+  expect(wait / MS_PER_HOUR).toBeCloseTo(4, 1);
 });
 
 test('a night that fails is tried again in an hour, and takes nothing down', async () => {
   const { learner, saved } = learning(() => Promise.reject(new Error('Out of memory')));
-  expect(await learner.tryAgain()).toBe(HOUR);
+  expect(await learner.tryAgain()).toBe(MS_PER_HOUR);
   expect(saved).toEqual([]);
   expect(await learner.tuning()).toEqual({ current: null, trials: [], days: null });
 });
@@ -104,6 +102,5 @@ test('any change to the house as described makes for a new basis', () => {
   const basis = basisOf(house);
   expect(basisOf(house)).toBe(basis);
   expect(basisOf({ ...house, airChanges: house.airChanges * 1.01 })).not.toBe(basis);
-  const [window] = houses({ windows: 'single' }).filter((h) => h.built);
-  if (window) expect(basisOf(window)).not.toBe(basis);
+  expect(basisOf(builtHouse({ windows: 'single' }))).not.toBe(basis);
 });

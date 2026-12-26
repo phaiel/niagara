@@ -1,3 +1,4 @@
+import { PERCENT, sum } from '@niagara/basics';
 import type { Area } from '@niagara/house';
 import { type AreaFlows, designOutput, type HeatPath, rectsFt2 } from '@niagara/physics';
 import { btuh, heat } from '../../format.ts';
@@ -11,11 +12,8 @@ export const LAYERS: { value: LayerId; label: string }[] = [
   { value: 'supply', label: 'Heat supply' },
 ];
 
-const PERCENT = 100;
 /** Btu/h·ft² drawn at full strength. */
 const FULL_LOSS = 60;
-
-const sum = (values: Iterable<number>) => [...values].reduce((total, v) => total + v, 0);
 
 /** Everything that leaves an area for outdoors, the ground or an unheated buffer. */
 export function lossOf(flows: AreaFlows | undefined, buffers: ReadonlySet<string>): number {

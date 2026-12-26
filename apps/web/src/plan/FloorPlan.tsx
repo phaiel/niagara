@@ -1,3 +1,4 @@
+import { HALF_TURN } from '@niagara/basics';
 import type { Area, Floor, House } from '@niagara/house';
 import type { ReactNode } from 'react';
 import { Doors } from './Doors.tsx';
@@ -97,8 +98,6 @@ function Labels({ area, level, reading }: { area: Area; level: number; reading: 
     ) : null,
   );
 }
-
-const HALF_TURN = 180;
 
 /** The street, which is at the bottom, and the way to north. */
 function Bearings({ frontAzimuth }: { frontAzimuth: number }) {

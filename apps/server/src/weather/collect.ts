@@ -1,3 +1,4 @@
+import { MS_PER_DAY, MS_PER_HOUR } from '@niagara/basics';
 import type { Signal } from '@niagara/telemetry';
 import type { Store } from '../database/store.ts';
 import type { Health } from '../health.ts';
@@ -6,9 +7,6 @@ import { MAX_PAST_DAYS, type WeatherClient } from './client.ts';
 import { readingsFrom, variablesOf } from './readings.ts';
 
 type Parts = { client: WeatherClient; signals: Signal[]; store: Store; health: Health; log: Log };
-
-const EVERY_MS = 3_600_000;
-const MS_PER_DAY = 86_400_000;
 
 /** Days to ask for: back to the last reading of the signal that is furthest behind, or as far as it goes. */
 async function daysMissing({ signals, store }: Parts, now: Date): Promise<number> {
@@ -32,5 +30,5 @@ export const pollWeather = (parts: Parts) => async (): Promise<number> => {
     log.warn({ source: 'weather', problem }, 'poll failed');
     health.down('weather', problem);
   }
-  return EVERY_MS;
+  return MS_PER_HOUR;
 };

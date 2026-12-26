@@ -1,3 +1,4 @@
+import { PERCENT, SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@niagara/basics';
 // How the app writes every quantity and state. Screens call these; none formats a number or words a state itself.
 import type { Status, TunedTrait, Unit } from '@niagara/telemetry';
 
@@ -40,7 +41,6 @@ export const btuh = (value: Value) => write(value, STYLES['Btu/h']);
 /** The same heat where a heading already gives the unit. */
 export const heat = (value: Value) => write(value, { ...STYLES['Btu/h'], suffix: '' });
 
-const PERCENT = 100;
 const percent = (value: Value) => (typeof value === 'number' ? value * PERCENT : null);
 /** A share of something, as a percentage. */
 export const share = (value: Value) => write(percent(value), STYLES['%']);
@@ -71,13 +71,10 @@ export const clock = (at: string) =>
 export const day = (at: string) =>
   new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-const MINUTE = 60;
-const HOUR = 3600;
-const DAY = 86_400;
 /** A stretch of time in its largest sensible unit. */
 export function span(seconds: number): string {
-  if (seconds < MINUTE) return 'Now';
-  if (seconds < HOUR) return `${Math.round(seconds / MINUTE)} min`;
-  if (seconds < 2 * DAY) return `${Math.round(seconds / HOUR)} h`;
-  return `${Math.round(seconds / DAY)} d`;
+  if (seconds < SECONDS_PER_MINUTE) return 'Now';
+  if (seconds < SECONDS_PER_HOUR) return `${Math.round(seconds / SECONDS_PER_MINUTE)} min`;
+  if (seconds < 2 * SECONDS_PER_DAY) return `${Math.round(seconds / SECONDS_PER_HOUR)} h`;
+  return `${Math.round(seconds / SECONDS_PER_DAY)} d`;
 }

@@ -1,4 +1,5 @@
-import { type Answers, houses } from '@niagara/house';
+import { mean } from '@niagara/basics';
+import { type Answers, houseCalled } from '@niagara/house';
 import {
   type AreaFlows,
   calibratedModel,
@@ -30,8 +31,6 @@ export type HeatPicture = {
   /** The temperature the colors are centred on. */
   targetF: number;
 };
-
-const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 
 type Solved = Pick<HeatPicture, 'state' | 'targetF' | 'heating' | 'estimated'>;
 
@@ -79,11 +78,10 @@ function solveColdest(model: HeatModel, shut: ReadonlySet<string>): Solved {
 }
 
 export function useHeatModel(houseId: string, answers: Answers, traits: Traits): HeatModel {
-  return useMemo(() => {
-    const house = houses(answers).find((h) => h.id === houseId);
-    if (!house) throw new Error(`No house called ${houseId}`);
-    return calibratedModel(house, traits);
-  }, [houseId, answers, traits]);
+  return useMemo(
+    () => calibratedModel(houseCalled(houseId, answers), traits),
+    [houseId, answers, traits],
+  );
 }
 
 /** The house's temperatures and heat flows, now or on the coldest day; null while there is nothing to go on. */

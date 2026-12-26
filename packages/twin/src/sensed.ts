@@ -1,7 +1,7 @@
+import { PERCENT } from '@niagara/basics';
 import type { State, World } from '@niagara/physics';
 import { areaSignals, BOILER, circuitSignals, valveSignal, WATER_BTU } from '@niagara/telemetry';
 
-const PERCENT = 100;
 const bit = (on: boolean) => (on ? 1 : 0);
 
 function plantValues({ house }: World, state: State, midnightBtu: number): [string, number][] {

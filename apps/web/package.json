@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
+    "@niagara/basics": "*",
     "@niagara/house": "*",
     "@niagara/physics": "*",
     "@niagara/telemetry": "*",

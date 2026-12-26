@@ -1,3 +1,4 @@
+import { HOURS_PER_DAY } from '@niagara/basics';
 // What the server and the web app agree on. The server validates with these, the docs are generated from them, and the
 // web app takes its types from them.
 import { z } from 'zod';
@@ -5,7 +6,6 @@ import { Cycle } from './cycles.ts';
 import { Reading } from './reading.ts';
 
 const DAYS = 31;
-const HOURS_PER_DAY = 24;
 export const MAX_HISTORY_HOURS = DAYS * HOURS_PER_DAY;
 const MAX_SIGNALS = 20;
 const MAX_EVENTS = 200;

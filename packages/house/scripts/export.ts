@@ -5,13 +5,12 @@ import { createHash } from 'node:crypto';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { compile, type JSONSchema } from 'json-schema-to-typescript';
-import { evaluate, FOLDER, hasNickel, untidy } from './nickel.ts';
+import { evaluate, FOLDER, hasNickel, MAX_BYTES, untidy } from './nickel.ts';
 
 const GENERATED = join(import.meta.dirname, '..', 'generated');
 const HOUSES = join(GENERATED, 'houses.json');
 const TYPES = join(GENERATED, 'types.ts');
 const MAX_LINES = 300;
-const MAX_BYTES = 64_000_000;
 
 function stop(problem: string): never {
   console.error(problem);

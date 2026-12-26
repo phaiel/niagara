@@ -1,4 +1,4 @@
-import { MINUTES_PER_HOUR } from '../constants.ts';
+import { MINUTES_PER_HOUR, sum } from '@niagara/basics';
 import { doorConductance } from '../solve/doors.ts';
 import { add, type Balance, copyOf, emptyBalance, give, join, solve } from './balance.ts';
 import { recordedWaterF, type System, supplyTargetF } from './controls.ts';
@@ -12,8 +12,6 @@ import type { World } from './world.ts';
 //
 // The unknowns are the areas and the boiler water. Walls and emitters are worked out of the balance first and put back
 // after, since each touches only two of those.
-
-const total = (values: number[]) => values.reduce((sum, v) => sum + v, 0);
 
 /** The parts of the balance that are the same every minute. */
 const fixedParts = new WeakMap<World, Balance>();
@@ -115,8 +113,8 @@ const sunOnSlabs = ({ fabric, sunfall }: World, { sun }: State): [number, number
 
 /** Btu/h of sun the house takes in, through its glass and its outer faces. */
 const sunTakenIn = ({ fabric }: World, { sun }: State) =>
-  total(sun.rooms) +
-  total(fabric.slabs.map(({ links }, i) => (links.at(-1) ?? 0) * (sun.outerF[i] ?? 0)));
+  sum(sun.rooms) +
+  sum(fabric.slabs.map(({ links }, i) => (links.at(-1) ?? 0) * (sun.outerF[i] ?? 0)));
 
 /** The minute's balance: the fixed part, the heat everything starts with, and the emitters as they are running. */
 function balanceOf(world: World, state: State, emitters: Running[], own: number[][]): Balance {
@@ -188,8 +186,8 @@ export const heat: System = (world, state, inputs) => {
       (stored * f + waterUa * waterF + roomUa * (rooms[room] ?? 0)) / (stored + waterUa + roomUa),
   );
   const heatFrom = emitters.map((e, i) => e.waterUa * (waterF - (after[i] ?? 0)));
-  const heldUp = total(rooms.map((f, i) => holding(recorded[i], f)));
-  const gains = total(world.gains) + sunTakenIn(world, state) + heldUp;
+  const heldUp = sum(rooms.map((f, i) => holding(recorded[i], f)));
+  const gains = sum(world.gains) + sunTakenIn(world, state) + heldUp;
   // With the water recorded, the boiler is whatever kept it there.
   const burned = holding(recorded[world.water], waterF);
   return {

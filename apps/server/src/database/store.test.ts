@@ -1,12 +1,13 @@
 import type { Reading } from '@niagara/telemetry';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { testDatabaseUrl } from '../environment.ts';
 import { createLog } from '../log.ts';
 import { connect, type Database } from './connect.ts';
 import { migrate } from './migrate.ts';
 import { createStore, type Store } from './store.ts';
 
 // Runs against a real TimescaleDB: npm run test:database. It empties the database it is given.
-const url = process.env.TEST_DATABASE_URL;
+const url = testDatabaseUrl;
 
 const minutesAgo = (minutes: number) =>
   new Date(Math.floor(Date.now() / 60_000 - minutes) * 60_000);

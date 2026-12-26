@@ -1,3 +1,4 @@
+import { sum } from '@niagara/basics';
 import type { House } from '@niagara/house';
 import { rectsFt2 } from './plan/size.ts';
 
@@ -5,7 +6,7 @@ import { rectsFt2 } from './plan/size.ts';
 export function gainsByArea({ areas, gains }: House): Map<string, number> {
   const inside = areas.filter((a) => a.kind === 'interior');
   const size = (area: (typeof inside)[number]) => rectsFt2(area.outline?.rects ?? []);
-  const named = Object.values(gains.shares).reduce((sum, share) => sum + share, 0);
+  const named = sum(Object.values(gains.shares));
   const others = inside.filter((a) => !(a.id in gains.shares));
   const othersFt2 = others.reduce((sum, a) => sum + size(a), 0);
   return new Map(

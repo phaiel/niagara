@@ -1,11 +1,12 @@
 import type { Trial } from '@niagara/telemetry';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { testDatabaseUrl } from '../environment.ts';
 import { createLog } from '../log.ts';
 import { connect, type Database } from './connect.ts';
 import { migrate } from './migrate.ts';
 import { createTunings, type Tunings } from './tunings.ts';
 
-const url = process.env.TEST_DATABASE_URL;
+const url = testDatabaseUrl;
 
 const trial = (day: number, adopted: boolean): Trial => ({
   trainedFrom: `2027-01-0${day}T05:00:00.000Z`,

@@ -1,13 +1,12 @@
-import { houses } from '@niagara/house';
+import { sum } from '@niagara/basics';
+import { builtHouse } from '@niagara/house';
 import { expect, test } from 'vitest';
 import { calibratedModel, coldestDay, tuned } from './model.ts';
 import { worldOf } from './time/world.ts';
 import { traitsOf } from './traits.ts';
 
-const house = houses()[0];
-if (!house) throw new Error('No house');
+const house = builtHouse();
 const model = calibratedModel(house);
-const total = (values: Iterable<number>) => [...values].reduce((sum, v) => sum + v, 0);
 const outputs = (m: typeof model) =>
   new Map(worldOf(m).emitters.map((e) => [e.id, e.output(120, 68)]));
 
@@ -37,8 +36,8 @@ test('traits of 1 change nothing', () => {
 
 test('a tighter house needs less heat, and its radiators stay the size they were', () => {
   const tight = tuned(model, { heat_loss: 0.8 });
-  expect(total(coldestDay(tight).heat.values())).toBeLessThan(
-    0.82 * total(coldestDay(model).heat.values()),
+  expect(sum(coldestDay(tight).heat.values())).toBeLessThan(
+    0.82 * sum(coldestDay(model).heat.values()),
   );
   expect(outputs(tight)).toEqual(outputs(model));
 });

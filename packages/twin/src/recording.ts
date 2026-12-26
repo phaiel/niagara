@@ -1,4 +1,5 @@
-import { MINUTES_PER_DAY, MISSED_REPORTS } from './settings.ts';
+import { MINUTES_PER_DAY, SECONDS_PER_MINUTE } from '@niagara/basics';
+import { MISSED_REPORTS } from './settings.ts';
 
 /** What one signal said and when, in minutes from the start of the recording, oldest first. */
 export type Samples = { at: number[]; values: number[] };
@@ -15,8 +16,6 @@ export type Track = { values: Float64Array; known: Uint8Array };
 
 /** Between two readings a temperature is on its way from one to the other; a valve or a setpoint stays where it was. */
 export type Between = 'moves' | 'stays';
-
-const SECONDS_PER_MINUTE = 60;
 
 type Pair = { minute: number; from: number; to: number };
 

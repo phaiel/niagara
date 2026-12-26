@@ -1,3 +1,4 @@
+import { MINUTES_PER_DAY, MINUTES_PER_HOUR } from '@niagara/basics';
 import {
   type HeatModel,
   houseNow,
@@ -10,7 +11,7 @@ import {
 } from '@niagara/physics';
 import type { HeatSeen } from './heatSeen.ts';
 import type { Replay } from './replay.ts';
-import { COMPARE_EVERY_MIN, LEAD_DAYS, MINUTES_PER_DAY } from './settings.ts';
+import { COMPARE_EVERY_MIN, LEAD_DAYS } from './settings.ts';
 
 // Runs a model through recorded days and says how far off it was.
 
@@ -22,7 +23,6 @@ export type Misses = {
 
 /** The meter that counts all the boiler burns. */
 const GAS = 'gas';
-const HOUR = 60;
 
 /** Days in a row that can be used, the first and last of them included. */
 type Stretch = { first: number; last: number };
@@ -53,7 +53,10 @@ function startAt(model: HeatModel, world: World, replay: Replay, minute: number)
     temperatureF: track.values[minute] ?? model.house.site.indoorF,
     heating: false,
   }));
-  const hours = Array.from({ length: MINUTES_PER_DAY / HOUR }, (_, i) => minute + i * HOUR);
+  const hours = Array.from(
+    { length: MINUTES_PER_DAY / MINUTES_PER_HOUR },
+    (_, i) => minute + i * MINUTES_PER_HOUR,
+  );
   const outdoorF = hours.reduce((sum, m) => sum + inputs.outdoorF(m), 0) / hours.length;
   const climate = { outdoorF, groundF: model.house.site.groundF };
   const settled = houseNow(model, readings, climate, inputs.shut).temperatures;

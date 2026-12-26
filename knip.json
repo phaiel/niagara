@@ -3,7 +3,7 @@
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
-      "entry": []
+      "entry": ["scripts/*.ts"]
     },
     "packages/physics": {
       "entry": ["scripts/*.ts"]

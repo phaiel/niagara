@@ -1,36 +1,30 @@
 import { describe, expect, test } from 'vitest';
 import { evaluate, hasNickel } from '../scripts/nickel.ts';
-import { houses, questionsOf } from './index.ts';
-
-const today = (answers = {}) => {
-  const house = houses(answers).find((h) => h.id === 'today');
-  if (!house) throw new Error('No house today');
-  return house;
-};
+import { builtHouse, houses, questionsOf } from './index.ts';
 
 test('an emitter may wait for its valve to be found', () => {
-  const bath = today().areas.find((a) => a.id === 'second_bath');
+  const bath = builtHouse().areas.find((a) => a.id === 'second_bath');
   expect(bath?.emitters.map((e) => e.valve)).toEqual([null]);
 });
 
 test('three radiators share the living valve', () => {
-  const living = today().areas.find((a) => a.id === 'living');
+  const living = builtHouse().areas.find((a) => a.id === 'living');
   expect(living?.emitters.map((e) => e.valve)).toEqual(Array(3).fill('living_valve'));
 });
 
 describe('answers', () => {
   test('change only what they are about, and never the house itself', () => {
-    const before = structuredClone(today());
-    const { constructions, ...rest } = today({ windows: 'single' });
+    const before = structuredClone(builtHouse());
+    const { constructions, ...rest } = builtHouse({ windows: 'single' });
     expect(constructions.window).toMatchObject({ name: 'Window', u: 0.89 });
-    const { constructions: usual, ...usualRest } = today();
+    const { constructions: usual, ...usualRest } = builtHouse();
     expect(rest).toEqual(usualRest);
     expect({ ...constructions, window: usual.window }).toEqual(usual);
-    expect(today()).toEqual(before);
+    expect(builtHouse()).toEqual(before);
   });
 
   test('add up: a foundation and its lining are two questions about one wall', () => {
-    const { foundation } = today({
+    const { foundation } = builtHouse({
       foundation: 'brick',
       basement_walls: 'foam_2in',
     }).constructions;
@@ -41,7 +35,7 @@ describe('answers', () => {
   });
 
   test('are refused when nobody offers them', () => {
-    expect(() => today({ windows: 'triple' })).toThrow('windows has no answer called triple');
+    expect(() => builtHouse({ windows: 'triple' })).toThrow('windows has no answer called triple');
   });
 
   test('no two questions change the same place, or one inside the other', () => {

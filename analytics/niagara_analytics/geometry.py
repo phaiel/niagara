@@ -37,6 +37,8 @@ import numpy as np
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+APP_HOUSES = pathlib.Path(__file__).resolve().parents[2] / "packages/house/generated/houses.json"
+SITE_FACTS = {"front_azimuth_deg": "frontAzimuth", "latitude_deg": "latitude", "longitude_deg": "longitude", "ground_albedo": "groundReflects"}
 DEFAULT_PATH = pathlib.Path(__file__).resolve().parents[1] / "config" / "house_model.toml"
 M_PER_FT = 0.3048
 M2_PER_FT2 = M_PER_FT ** 2
@@ -338,9 +340,20 @@ class HouseModel(Strict):
         return self
 
 
+def app_houses() -> list[dict]:
+    """The houses as the app reads them, exported from Nickel."""
+    return [exported["house"] for exported in json.loads(APP_HOUSES.read_text())]
+
+
+def _site() -> dict:
+    site = next(house for house in app_houses() if house["built"])["site"]
+    return {key: site[name] for key, name in SITE_FACTS.items()}
+
+
 def load(path: str | pathlib.Path = DEFAULT_PATH, **overrides) -> HouseModel:
-    """Read and validate house_model.toml; overrides replace keys section by section."""
+    """Read and validate house_model.toml, with the site from the app's own house; overrides replace keys section by section."""
     data = tomllib.loads(pathlib.Path(path).read_text())
+    data["site"] = {**data["site"], **_site()}
     for section, values in overrides.items():
         data[section] = {**data.get(section, {}), **values} if isinstance(values, dict) else values
     return HouseModel.model_validate(data)

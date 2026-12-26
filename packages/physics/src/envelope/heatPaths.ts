@@ -1,5 +1,6 @@
+import { MINUTES_PER_HOUR } from '@niagara/basics';
 import { type Area, type House, OUTDOORS, type Wall } from '@niagara/house';
-import { AIR_BTU_PER_FT3_F, MINUTES_PER_HOUR } from '../constants.ts';
+import { AIR_BTU_PER_FT3_F } from '../constants.ts';
 import { areaVolume } from '../plan/size.ts';
 import { groundConductance } from './ground.ts';
 import { uValue } from './resistance.ts';

@@ -1,11 +1,11 @@
+import { HOURS_PER_DAY, mean } from '@niagara/basics';
 import { expect, test } from 'vitest';
 import { STEP_MIN } from './settings.ts';
 import { onTheirOwn, type ReadySlab, readySlab, slabOf } from './slab.ts';
 
 // Walls against answers from outside this project. Units are the standard's: W, m², °C, hours.
 
-const DAY = 24;
-const TURN = (2 * Math.PI) / DAY;
+const TURN = (2 * Math.PI) / HOURS_PER_DAY;
 const stepH = STEP_MIN / 60;
 
 /** ISO 13786:2017, case D.1: 200 mm of concrete. */
@@ -47,13 +47,13 @@ function swing(slab: ReadySlab, side: 'room' | 'outer', flow: 'into' | 'out') {
   const run = side === 'room' ? living(slab, daily, still) : living(slab, still, daily);
   let [along, across] = [0, 0];
   for (const { hour, ...flows } of run) {
-    if (hour > 9 * DAY) {
+    if (hour > 9 * HOURS_PER_DAY) {
       along += flows[flow] * Math.cos(TURN * hour);
       across -= flows[flow] * Math.sin(TURN * hour);
     }
-    if (hour >= 10 * DAY) break;
+    if (hour >= 10 * HOURS_PER_DAY) break;
   }
-  const size = (Math.hypot(along, across) * 2 * stepH) / DAY;
+  const size = (Math.hypot(along, across) * 2 * stepH) / HOURS_PER_DAY;
   return { size, ahead: Math.atan2(across, along) / TURN };
 }
 
@@ -73,7 +73,7 @@ test("a daily swing goes into and through ISO 13786's concrete wall as the stand
   // Heat into the outer face is heat leaving the wall the other way: half a day round.
   const atOuter = swing(slab, 'outer', 'out');
   within(0.02, atOuter.size, 11.59);
-  expect(Math.abs(atOuter.ahead + DAY / 2 - 1.87)).toBeLessThan(0.1);
+  expect(Math.abs(atOuter.ahead + HOURS_PER_DAY / 2 - 1.87)).toBeLessThan(0.1);
 });
 
 /** Average temperature of a plane wall whose two sides are warmed by one degree at once (Carslaw and Jaeger, §3.11). */
@@ -101,8 +101,8 @@ test('a wall warmed suddenly follows the exact answer within 1% of the change', 
   const slab = wall(ROOM_FILM, ROOM_FILM);
   const one = () => 1;
   for (const { hour, pieces } of living(slab, one, one)) {
-    const average = pieces.reduce((sum, f) => sum + f, 0) / pieces.length;
+    const average = mean(pieces);
     expect(Math.abs(average - exactAverage(hour))).toBeLessThan(0.01);
-    if (hour > 2 * DAY) break;
+    if (hour > 2 * HOURS_PER_DAY) break;
   }
 });

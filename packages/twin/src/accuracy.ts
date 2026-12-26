@@ -1,8 +1,8 @@
+import { mean } from '@niagara/basics';
 import type { Accuracy } from '@niagara/telemetry';
 import type { Misses } from './rehearse.ts';
 import { BETTER_BY, TOLERANCE } from './settings.ts';
 
-const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 export const rootMeanSquare = (values: number[]) => Math.sqrt(mean(values.map((v) => v * v)));
 
 /** Each miss of a heat meter as a share of what that meter usually shows. */
